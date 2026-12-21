@@ -1397,6 +1397,20 @@ app.include_router(build_auth_router(db))
 app.include_router(build_coding_router(db))
 app.include_router(api)
 
+# api.salesmars.si is not a website: tell crawlers to stay out instead of answering "/" with 405,
+# which Search Console reported as "Blocked due to other 4xx issue" for the salesmars.si domain.
+_NOINDEX = {"X-Robots-Tag": "noindex, nofollow"}
+
+
+@app.get("/robots.txt", include_in_schema=False)
+async def api_robots():
+    return PlainTextResponse("User-agent: *\nDisallow: /\n", headers=_NOINDEX)
+
+
+@app.get("/", include_in_schema=False)
+async def api_root():
+    return PlainTextResponse("SalesMars API. The website is https://salesmars.si", headers=_NOINDEX)
+
 # API Gateway can forward OPTIONS through a greedy/default Lambda route.  It
 # adds the configured CORS headers itself, but still needs a successful status
 # from the integration.  Keep this response header-free so Function URL and

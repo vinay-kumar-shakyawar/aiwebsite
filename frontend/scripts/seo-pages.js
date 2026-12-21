@@ -197,7 +197,9 @@ function verification() {
 function homeHtml(base) {
   if (!base.includes('<div id="root"></div>')) throw new Error("seo-pages: empty #root not found in index.html");
   // Vercel serves this same file for app routes; there the home-only text and entries remove themselves before anything renders.
-  const onlyHome = `<script>if(location.pathname!=="/"){var h=document.getElementById("seo-home");if(h)h.remove();document.querySelectorAll("script[data-home]").forEach(function(n){n.remove()})}</script>`;
+  // Every public page has its own file, so any other address here (login, register, the app, a wrong link) is not for search:
+  // noindex and no canonical pointing at the home page (Search Console showed /register?plan=... as an "alternate" of /).
+  const onlyHome = `<script>if(location.pathname!=="/"){var h=document.getElementById("seo-home");if(h)h.remove();document.querySelectorAll("script[data-home]").forEach(function(n){n.remove()});var r=document.querySelector('meta[name="robots"]');if(r)r.setAttribute("content","noindex");var c=document.querySelector('link[rel="canonical"]');if(c)c.remove()}</script>`;
   return base.replace("</head>", `${verification()}${jsonLd(true)}${hreflang()}</head>`).replace('<div id="root"></div>', `<div id="root">${homeText()}</div>${onlyHome}`);
 }
 

@@ -20,7 +20,7 @@ export function useMeta({ title = TITLE, description = DESCRIPTION, path = "/", 
     setTag('meta[property="og:url"]', "property", "og:url", `${SITE_URL}${path}`);
     setTag('meta[name="twitter:title"]', "name", "twitter:title", title);
     setTag('meta[name="twitter:description"]', "name", "twitter:description", description);
-    setTag('meta[name="robots"]', "name", "robots", index ? "index, follow, max-image-preview:large" : "noindex");
+    setTag('meta[name="robots"]', "name", "robots", index ? "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" : "noindex");
     setTag('link[rel="canonical"]', "rel", "canonical", `${SITE_URL}${path}`);
     return () => { document.title = before; };
   }, [title, description, path, index]);

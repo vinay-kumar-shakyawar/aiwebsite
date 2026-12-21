@@ -1,5 +1,5 @@
 /* Leads — list, pipeline board, split view and phone cards (Leads, Pipeline, LeadSplit, LeadsPhone boards). */
-.sm.ld { padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 100%; }
+.sm.ld { padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 100%; }
 .sm.ld[data-split] { height: 100%; }
 /* Fixed, not absolute: an absolute input with no positioned parent sits far down the page, and focusing it scrolled the whole screen. */
 .ld-hidden { position: fixed; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); pointer-events: none; }
@@ -7,6 +7,25 @@
 .ld-head h1 { margin: 0; font-size: 26px; line-height: 34px; font-weight: 700; }
 .ld-head p { margin: 0; font-size: 14px; line-height: 20px; color: var(--sm-text-secondary); }
 .ld-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Title, Leads | Customers switch and (on Pipeline) the board line, in one slim header row. */
+.ld-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; min-width: 0; }
+.ld-title p { flex-basis: 100%; }
+.ld-title .ld-switch { padding: 3px; }
+.sm .ld-title .ld-switch a { height: 30px; padding: 0 12px; }
+.sm .ld-head-actions .ld-icon-btn { width: 40px; height: 40px; border-color: var(--sm-text-muted); }
+/* Leads row 1: the stages take the left and scroll sideways if there are many; the switch and buttons keep the right. */
+.ld-head-actions .ld-switch { padding: 3px; align-self: center; }
+.sm .ld-head-actions .ld-switch a { height: 32px; padding: 0 12px; }
+@media (min-width: 761px) {
+  .sm.ld:not(.cu) > .ld-head { flex-wrap: nowrap; }
+  .ld-head > .ld-tabs { flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; align-self: center; }
+  .ld-head > .ld-tabs button { flex: none; white-space: nowrap; }
+  .sm.ld:not(.cu) > .ld-head > .ld-head-actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
+  /* Row 2: search on the left, Select, Filters and List | Pipeline on the right, never wrapping. */
+  .ld:not(.cu) .ld-bar .ld-tools { flex: 1 1 auto; flex-wrap: nowrap; align-items: center; min-width: 0; }
+  .ld:not(.cu) .ld-bar .ld-tools > .ld-search { margin-right: auto; min-width: 0; flex: 0 1 320px; }
+  .ld:not(.cu) .ld-bar .ld-tools > .ld-search input { width: 100%; }
+}
 .ld-muted { margin: 0; font-size: 13px; line-height: 19px; color: var(--sm-text-secondary); }
 
 .sm .ld-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: var(--sm-radius-button); border: 1px solid var(--sm-text-muted); background: var(--sm-surface); color: var(--sm-warm-ivory); font: 500 13px/18px var(--sm-font); text-decoration: none; cursor: pointer; white-space: nowrap; }
@@ -26,7 +45,7 @@
 .ld-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .ld-search { position: relative; display: inline-flex; }
 .ld-search-icon { position: absolute; left: 12px; top: 12px; display: inline-flex; }
-.ld-search input { width: 260px; height: 40px; padding: 0 12px 0 36px; border-radius: var(--sm-radius-button); border: 1px solid var(--sm-text-muted); background: var(--sm-surface); color: var(--sm-warm-ivory); font: 400 14px/20px var(--sm-font); }
+.ld-search input { width: 220px; height: 40px; padding: 0 12px 0 36px; border-radius: var(--sm-radius-button); border: 1px solid var(--sm-text-muted); background: var(--sm-surface); color: var(--sm-warm-ivory); font: 400 14px/20px var(--sm-font); }
 .ld-search input::placeholder { color: var(--sm-text-muted); }
 .ld-view { display: flex; padding: 4px; border-radius: 12px; background: var(--sm-bg-secondary); border: 1px solid var(--sm-border); }
 .ld-view button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--sm-text-secondary); font: 500 13px var(--sm-font); cursor: pointer; }
@@ -136,17 +155,41 @@
 .ld-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: var(--sm-radius-panel); background: var(--sm-bg-secondary); border: 1px solid var(--sm-border); overflow: hidden; }
 .ld-center { align-items: center; justify-content: center; color: var(--sm-text-secondary); }
 .ld-pad { padding: 20px; }
-.ld-panel-head { padding: 18px 20px; border-bottom: 1px solid var(--sm-surface-hover); display: flex; flex-direction: column; gap: 12px; }
+.ld-panel-head { padding: 16px 20px 14px; border-bottom: 1px solid var(--sm-surface-hover); display: flex; flex-direction: column; gap: 10px; }
+.ld-panel-who { min-width: 0; }
+.ld-panel-top .ld-panel-who h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; line-height: 28px; overflow-wrap: anywhere; }
+.ld-contact { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 20px; color: var(--sm-text-secondary); }
+.ld-contact li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.ld-contact svg { flex: none; color: var(--sm-text-muted); }
+.ld-contact a { color: var(--sm-warm-ivory); text-decoration: none; }
+.ld-contact a:hover { text-decoration: underline; }
+.sm .ld-icon-btn { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: var(--sm-radius-button); border: 1px solid var(--sm-border); background: var(--sm-surface); color: var(--sm-text-secondary); cursor: pointer; text-decoration: none; }
+.sm .ld-icon-btn:hover { color: var(--sm-warm-ivory); border-color: var(--sm-text-muted); background: var(--sm-surface-hover); }
+.sm .ld-icon-btn:focus-visible { outline: 2px solid var(--sm-mars-orange); outline-offset: 2px; }
+/* A hint under an icon button on hover or keyboard focus, e.g. "Open full view". */
+.sm [data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; padding: 5px 9px; border-radius: 6px; background: var(--sm-surface-elevated); border: 1px solid var(--sm-border); color: var(--sm-warm-ivory); font: 500 12px/16px var(--sm-font); white-space: nowrap; pointer-events: none; opacity: 0; transform: translateY(-2px); transition: opacity 0.12s, transform 0.12s; }
+.sm [data-tip]:hover::after, .sm [data-tip]:focus-visible::after { opacity: 1; transform: none; }
+.sm .ld-panel-actions .ld-btn svg { flex: none; color: var(--sm-text-secondary); }
+.sm .ld-panel-actions .ld-btn:hover:not(:disabled) svg { color: currentColor; }
+.sm .ld-panel-actions .ld-danger { margin-left: auto; }
+.sm .ld-panel-actions .ld-danger:hover:not(:disabled) { border-color: var(--sm-error); color: var(--sm-error); }
 .ld-panel-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .ld-panel-top h2 { margin: 0; font-size: 22px; font-weight: 700; }
 .ld-panel-top p { margin: 2px 0 0; font-size: 13px; color: var(--sm-text-secondary); overflow-wrap: anywhere; }
-.ld-panel-buttons { display: flex; gap: 8px; }
+.ld-panel-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; flex: 0 1 auto; }
+.ld-panel-top > .ld-panel-who { flex: 1 1 220px; }
+.ld-tool-gap { width: 1px; height: 24px; margin: 0 4px; background: var(--sm-border); }
+.ld-stage-pick { position: relative; display: inline-flex; }
+.ld-stage-pick select { height: 36px; max-width: 150px; padding: 0 8px; border-radius: var(--sm-radius-button); border: 1px solid var(--sm-text-muted); background: var(--sm-deep-space); color: var(--sm-warm-ivory); font: 500 13px var(--sm-font); cursor: pointer; }
+.sm .ld-icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.sm .ld-icon-btn.ld-wa:hover:not(:disabled) { color: #25D366; border-color: #25D366; }
+.sm .ld-icon-btn.ld-danger:hover:not(:disabled) { color: var(--sm-error); border-color: var(--sm-error); }
 .sm .ld-panel-buttons .ld-btn { font-weight: 600; }
 .ld-close { width: 36px; height: 36px; border-radius: var(--sm-radius-button); border: 1px solid var(--sm-border); background: none; color: var(--sm-text-secondary); font-size: 20px; line-height: 1; cursor: pointer; }
 .ld-close:hover { color: var(--sm-warm-ivory); }
 .ld-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ld-panel-actions select { height: 36px; padding: 0 10px; border-radius: var(--sm-radius-button); border: 1px solid var(--sm-text-muted); background: var(--sm-deep-space); color: var(--sm-warm-ivory); font: 500 13px var(--sm-font); }
-.ld-panel-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.ld-panel-body { padding: 0 20px 18px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .ld-box { padding: 16px; border-radius: var(--sm-radius-card); background: var(--sm-surface); border: 1px solid var(--sm-border); }
 .ld-box[data-tone="warn"] { border-color: var(--sm-warning); }
 .ld-box[data-tone="hot"] { background: linear-gradient(135deg, #24120D, #1D1411); border-color: rgba(255, 90, 31, 0.4); }
@@ -189,6 +232,8 @@
   .sm.ld[data-split] { height: auto; }
   .ld-split { grid-template-columns: 1fr; }
   .ld-side { display: none; }
+  /* On a phone the open lead fills the screen, so the list's stages and tools stay out of the way. */
+  .sm.ld[data-split] :is(.ld-switch, .ld-bar, .ld-filters, .ld-head > .ld-tabs) { display: none; }
 }
 @media (max-width: 760px) {
   .sm.ld { padding: 14px 16px; gap: 12px; }
@@ -225,12 +270,13 @@
   .ld-panel-top > :first-child { min-width: 0; }
   .ld-panel-buttons { flex-wrap: wrap; }
   .ld-panel-head, .ld-panel-body { padding-left: 16px; padding-right: 16px; }
+  .sm .ld-panel-body > .lt > .lt-tabs { margin: 0 -16px; padding: 0 16px; }
 }
 
 /* Phone pass 2 (360-400px). The phone list is cards, so the bar keeps only Filters and List | Pipeline (stage chips and search sit above the cards). */
 @media (max-width: 760px) {
   .ld:not(.cu) .ld-bar { display: flex; }
-  .ld-bar > .ld-tabs, .ld-bar .ld-tools > .ld-search, .ld-bar .ld-select { display: none; }
+  .ld-bar > .ld-tabs, .ld-head > .ld-tabs, .ld-bar .ld-tools > .ld-search, .ld-bar .ld-select { display: none; }
   .ld-bar, .ld-tools { width: 100%; }
   .ld-tools { justify-content: space-between; }
   .ld-filters { padding: 12px; }
@@ -285,3 +331,13 @@
 .ld-list tbody tr.ld-row-wait td { height: 66px; box-sizing: border-box; }
 .ld-card-wait { display: flex; flex-direction: column; gap: 8px; min-height: 62px; box-sizing: border-box; cursor: default; }
 .ld-wait-pills { display: flex; gap: 8px; }
+
+/* The latest AI call's result beside a lead's name: AI Qualified, Junk, Call failed, No answer, Busy, Not connected. */
+.sm.ld .ld-result { display: inline-flex; align-items: center; width: fit-content; margin: 0 0 0 6px; padding: 1px 8px; border-radius: var(--sm-radius-pill); border: 1px solid currentColor; font-size: 11px; line-height: 16px; font-weight: 600; white-space: nowrap; vertical-align: middle; color: var(--sm-text-secondary); }
+.sm.ld .ld-result[data-tone="success"] { color: var(--sm-success); }
+.sm.ld .ld-result[data-tone="error"] { color: var(--sm-error); }
+.sm.ld .ld-result[data-tone="warn"] { color: var(--sm-warning); }
+.sm.ld .ld-result[data-tone="info"] { color: var(--sm-info); }
+.sm.ld .ld-phone-card .ld-result { margin: 6px 0 0; }
+.ld-row-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.ld-note-input { min-height: 110px; height: auto; padding-top: 10px; padding-bottom: 10px; resize: vertical; font-family: var(--sm-font); line-height: 20px; }

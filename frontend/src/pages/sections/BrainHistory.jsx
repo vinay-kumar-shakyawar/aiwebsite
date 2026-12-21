@@ -108,7 +108,7 @@ export default function BrainHistory() {
   const ideaBest = idea && versions.find((version) => version.id === idea.best_id);
 
   return <div className="sm bn">
-    <header className="bn-head"><div><h1>Brain version history</h1><p>Every update is saved as a version. Compare, restore, or let the AI keep the best one.</p></div>
+    <header className="bn-head"><div><p>Every update is saved as a version. Compare, restore, or let the AI keep the best one.</p></div>
       <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Business brain</Link></div></header>
     {error ? <p role="alert" className="sm-alert">{error}</p> : !data ? <div role="status" aria-label="Loading versions"><Rows count={5} rowHeight={60} avatar={false} /></div>
       : versions.length === 0 ? <section className="bn-card"><p className="bn-muted">No versions yet. The first one is saved the next time the brain changes: an edit, a website re-train, the brain conversation or a pipeline update.</p></section>

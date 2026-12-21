@@ -36,7 +36,15 @@ const ICONS = {
   menu: icon(<path d="M4 6h16M4 12h16M4 18h16" />),
   close: icon(<path d="M6 6l12 12M18 6L6 18" />),
   bell: icon(<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" />),
+  sidebar: icon(<><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></>),
+  up: icon(<path d="M7 14l5-5 5 5" />),
+  down: icon(<path d="M7 10l5 5 5-5" />),
 };
+// The person's layout choices on a computer: a collapsed sidebar and a hidden top bar stay that way on every page and visit.
+const SIDEBAR_KEY = "sm_sidebar_collapsed";
+const TOPBAR_KEY = "sm_topbar_hidden";
+const readFlag = (key) => { try { return window.localStorage.getItem(key) === "1"; } catch { return false; } };
+const writeFlag = (key, on) => { try { window.localStorage.setItem(key, on ? "1" : "0"); } catch { /* private mode */ } };
 const chevron = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B9A99C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>;
 
 // The pages a workspace owner opens most. The paths match the lazy imports in App.js, so each is the same file.
@@ -172,6 +180,10 @@ export default function WorkspaceLayout() {
   const [panel, setPanel] = useState(""); // "notes" | "account"
   // Phone: the sidebar opens as a drawer from the menu button in the top bar.
   const [drawer, setDrawer] = useState(false);
+  const [sideCollapsed, setSideCollapsed] = useState(() => readFlag(SIDEBAR_KEY));
+  const [barHidden, setBarHidden] = useState(() => readFlag(TOPBAR_KEY));
+  const toggleSide = () => setSideCollapsed((on) => { writeFlag(SIDEBAR_KEY, !on); return !on; });
+  const showBar = (on) => { writeFlag(TOPBAR_KEY, !on); setBarHidden(!on); };
   const drawerRef = useRef(null);
   const menuButton = useRef(null);
   const [analytics, setAnalytics] = useState(null);
@@ -327,11 +339,13 @@ export default function WorkspaceLayout() {
   </>;
 
   return (
-    <div className="app-shell sh" data-home={isHome || undefined} data-own-header={ownHeader || undefined} data-ai={agentMode || undefined}>
+    <div className="app-shell sh" data-home={isHome || undefined} data-own-header={ownHeader || undefined} data-ai={agentMode || undefined} data-collapsed={sideCollapsed || undefined} data-bar-hidden={barHidden || undefined}>
       <a href="#workspace-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-background focus:p-3 focus:rounded-lg">Skip to content</a>
       {drawer && <div className="sh-drawer-veil" data-testid="drawer-veil" aria-hidden="true" onMouseDown={() => setDrawer(false)} />}
       <aside id="sh-drawer" ref={drawerRef} aria-label="Sidebar" className="sm sh-side" data-open={drawer || undefined} {...(drawer ? { role: "dialog", "aria-modal": "true" } : {})}>
-        <div className="sh-logo"><SalesMarsLogo to={base} /><button type="button" className="sh-icon sh-drawer-close" aria-label="Close menu" onClick={() => setDrawer(false)}>{ICONS.close}</button></div>
+        <div className="sh-logo"><SalesMarsLogo to={base} />
+          <button type="button" className="sh-icon sh-collapse" data-testid="sidebar-toggle" aria-label={sideCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sideCollapsed} title={sideCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={toggleSide}>{ICONS.sidebar}</button>
+          <button type="button" className="sh-icon sh-drawer-close" aria-label="Close menu" onClick={() => setDrawer(false)}>{ICONS.close}</button></div>
         {switcher(false)}
         {/* Phone only: what the desktop top bar carries. */}
         <div className="sh-drawer-only sh-drawer-tools">
@@ -342,10 +356,10 @@ export default function WorkspaceLayout() {
           <ModelPicker compact value={ws.model_id} onChange={changeModel} />
           {freeCalls && <Link className="sh-free" to={`/app/plans?ws=${wsId}`}>{freeCalls}</Link>}
         </div>
-        <nav aria-label="Main" className="sh-nav">{items.map((item) => navLink(item))}</nav>
+        <nav aria-label="Main" className="sh-nav">{items.map((item) => navLink(item, sideCollapsed ? { title: item.label } : {}))}</nav>
         <div className="sh-side-foot">
           {isOwner && <PlanCard plan={plan} wsId={wsId} />}
-          <Link className="sh-settings" to={`${base}/settings`} aria-current={active === "settings" ? "page" : undefined} data-testid="nav-settings">{ICONS.settings}Settings</Link>
+          <Link className="sh-settings" to={`${base}/settings`} aria-current={active === "settings" ? "page" : undefined} data-testid="nav-settings" title={sideCollapsed ? "Settings" : undefined}>{ICONS.settings}<span>Settings</span></Link>
           <div className="sh-drawer-only sh-drawer-account">
             <div className="sh-who"><span className="sh-avatar" aria-hidden="true">{initial}</span><span><b>{user?.name || "Account"}</b><span>{user?.email}</span></span></div>
             <div className="sh-links"><Link to={`/app/plans?ws=${wsId}`}>Plans</Link><Link to={`${base}/settings/billing`}>Billing and invoices</Link><Link to={`${base}/settings/workspace`}>Workspaces</Link>
@@ -371,17 +385,21 @@ export default function WorkspaceLayout() {
         </header>}
         <header className="sm sh-top">
           <div className="sh-top-phone"><button type="button" ref={menuButton} className="sh-icon" data-testid="drawer-open" aria-label="Open menu" aria-controls="sh-drawer" aria-expanded={drawer} onClick={() => { setPanel(""); setDrawer(true); }}>{ICONS.menu}</button><SalesMarsLogo to={base} /></div>
-          {ownHeader ? <nav aria-label="Breadcrumb" className="sh-top-title sh-trail">
-            {subPage ? <><Link to={`${base}${home?.to ? `/${home.to}` : ""}`}>{home?.label || "Workspace"}</Link><span aria-hidden="true">›</span><span aria-current="page">{subPage}</span></> : <span aria-current="page">{home?.label || title}</span>}
-          </nav> : <div className="sh-top-title">{parent && <Link className="sh-crumb" to={`${base}${parent[0] ? `/${parent[0]}` : ""}`}>← {parent[1]}</Link>}{isHome && !agentMode ? <h1>{title}</h1> : <p className="sh-h1">{title}</p>}{isHome && <p>{today} · {zoneLabel}</p>}</div>}
+          {/* Every section's headline lives here, not inside the page: the section name, or on a sub-page the trail back to it. */}
+          {ownHeader ? subPage ? <nav aria-label="Breadcrumb" className="sh-top-title sh-trail">
+            <Link to={`${base}${home?.to ? `/${home.to}` : ""}`}>{home?.label || "Workspace"}</Link><span aria-hidden="true">›</span><h1 aria-current="page">{subPage}</h1>
+          </nav> : <div className="sh-top-title"><h1>{home?.label || title}</h1></div> :<div className="sh-top-title">{parent && <Link className="sh-crumb" to={`${base}${parent[0] ? `/${parent[0]}` : ""}`}>← {parent[1]}</Link>}{isHome && !agentMode ? <h1>{title}</h1> : <p className="sh-h1">{title}</p>}{isHome && <p>{today} · {zoneLabel}</p>}</div>}
           <div className="sh-top-actions">
             <div role="group" aria-label="Mode" className="sh-mode">
               <button type="button" aria-pressed={!agentMode} onClick={() => setAgentMode(false)}>Human mode</button>
               <button type="button" aria-pressed={agentMode} onClick={() => { setAgentVisited(true); setAgentMode(true); }}>AI mode</button>
             </div>
             {!agentMode && tools}
+            <button type="button" className="sh-icon sh-bar-toggle" data-testid="topbar-hide" aria-label="Hide top bar" title="Hide top bar" onClick={() => showBar(false)}>{ICONS.up}</button>
           </div>
         </header>
+        {/* With the top bar hidden, a small tab at the top edge brings it back. */}
+        {barHidden && !agentMode && <button type="button" className="sh-bar-show" data-testid="topbar-show" aria-label="Show top bar" title="Show top bar" onClick={() => showBar(true)}>{ICONS.down}</button>}
 
         <main id="workspace-content" tabIndex={-1} hidden={agentMode} className={`sh-main ${agentMode ? "hidden" : ""} ${isFullHeight ? "sh-main-fixed" : ""}`}>
           {/* A page file that is still downloading shows a spinner here; the sidebar and top bar stay on screen. */}

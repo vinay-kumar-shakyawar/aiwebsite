@@ -7,7 +7,7 @@ import { shortMoney } from "./Customers";
 import "../../styles/salesmars.css";
 import "./Leads.css";
 import "./FollowUps.css";
-import { Bone } from "../../components/Skeleton";
+import { Bone } from "../../components/Skeleton";
 import "./Reports.css";
 
 const iso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -239,7 +239,7 @@ export default function Reports() {
     ...bars.map((bar) => [`Trend · ${grouping} · ${bar.id}`, `${bar.leads} new leads`, `${bar.won} of them won`])]);
 
   return <div className="sm ld rp">
-    <header className="ld-head"><div><h1>Reports</h1><p>How leads move over time and where they stall. Today’s numbers are on Home.</p></div>
+    <header className="ld-head"><div><p>How leads move over time and where they stall. Today’s numbers are on Home.</p></div>
       <div className="ld-head-actions"><button type="button" className="ld-btn" data-size="lg" disabled={!data} onClick={download}>Export</button></div></header>
     <div className="rp-toolbar">
       <div role="tablist" aria-label="Period" className="ld-tabs">{[["month", "This month"], ["quarter", "Last 3 months"], ["year", "This year"], ["custom", "Custom"]].map(([key, text]) =>

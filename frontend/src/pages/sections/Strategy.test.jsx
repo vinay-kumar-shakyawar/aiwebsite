@@ -26,7 +26,7 @@ test("asks one question and shows the polished answer without saving an incomple
   api.post.mockResolvedValue({ data: { ...ready, ready: false, answered: 2, draft: { organisation: "Studio", offerings: "Website design for local businesses" },
     messages: [{ role: "user", content: "we build websites" }, { role: "assistant", content: "Website design for local businesses" }], question: { field: "ideal_customer", text: "Who buys?", optional: false } } });
   await act(async () => root.render(<Strategy />));
-  expect(container.querySelector("h1").textContent).toBe("Sales strategy");
+  expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   expect(container.querySelector('a[href="/app/w/workspace/brain"]').textContent).toBe("← Business brain");
   expect(container.textContent).toContain("What do you sell?");
   expect(container.textContent).toContain("0 of 6");

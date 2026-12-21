@@ -27,7 +27,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 test("projects show price, timeline, stock and how many leads are linked", async () => {
   await act(async () => root.render(<ProductsServices />));
   await flush();
-  expect(container.querySelector("h1").textContent).toBe("Projects");
+  expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   const cards = [...container.querySelectorAll(".ct-card")].map((card) => card.textContent);
   expect(cards[0]).toContain("Website redesign");
   expect(cards[0]).toContain("Timeline6–8 weeks");
@@ -64,7 +64,7 @@ test("a business that is neither an agency nor real estate gets Products & servi
   mockWs = { id: "w1", currency: "INR", modules: {} };
   await act(async () => root.render(<ProductsServices />));
   await flush();
-  expect(container.querySelector("h1").textContent).toBe("Products & services");
+  expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   expect(button("+ Add item")).toBeTruthy();
   expect(container.textContent).toContain("Website redesign");
 });

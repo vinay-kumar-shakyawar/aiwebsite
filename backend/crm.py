@@ -356,6 +356,8 @@ LEAD_SUMMARY_FIELDS = {
     "qualification_call.scheduled_for": 1,
     "qualification_call.qualification_status": 1,
     "qualification_call.qualification_category": 1,
+    # The latest AI call's result, shown on each lead row (no answer, busy, call failed, AI Qualified, junk).
+    "qualification_call.last_error": 1, "last_call_outcome": 1, "last_call_at": 1, "lead_status": 1,
     "created_at": 1, "updated_at": 1, "deleted_at": 1, "delete_after": 1,
 }
 

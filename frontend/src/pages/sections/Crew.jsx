@@ -75,7 +75,7 @@ export default function Crew() {
   return <OpenAgent.Provider value={openAgent}>
     <div className="sm cw ct-page">
       <header className="ct-head">
-        <div><h1>AI crew</h1><p>{INTRO[view]}</p></div>
+        <div><p>{INTRO[view]}</p></div>
       </header>
       {error && <p role="alert" className="sm-alert">{error}</p>}
       <Kpis flow={flow} feed={feed} questions={questions} />

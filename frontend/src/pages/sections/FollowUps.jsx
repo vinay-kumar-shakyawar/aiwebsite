@@ -235,7 +235,7 @@ export default function FollowUps() {
     : tab === "overdue" ? "Nothing is overdue." : "Nothing is due. New follow-ups appear here when you or your AI Manager plan them.";
 
   return <div className="sm ld fu">
-    <header className="ld-head"><div><h1>Follow-ups</h1><p>Calls, meetings and tasks due — yours and the AI’s.</p></div>
+    <header className="ld-head"><div><p>Calls, meetings and tasks due — yours and the AI’s.</p></div>
       <div className="ld-head-actions"><button type="button" className="ld-btn" data-kind="primary" data-size="lg" onClick={() => setAdding(true)}>+ Add follow-up</button></div></header>
     <div className="fu-bar">
       {view === "list" ? <div role="tablist" aria-label="When" className="ld-tabs">{TABS.map(([key, label, count]) => <button key={key} role="tab" type="button" aria-selected={tab === key} onClick={() => setTab(key)}>{label}{count != null ? ` ${count}` : ""}</button>)}</div> : <span />}

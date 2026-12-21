@@ -158,8 +158,11 @@ export function OpportunityField({ wsId, lead, disabled, onUpdated }) {
 }
 
 /** Coloured tag chips with a dashed “+ Tag” button that opens the workspace's reusable tags. */
-export function TagChips({ wsId, lead, library = defaultTagLibrary, disabled, onUpdated, onLibraryUpdated = () => {} }) {
-  const [open, setOpen] = useState(false);
+/** `menuOpen`/`onMenuOpen` let a page open the tag menu from its own button (the lead panel's toolbar); `hideAdd` drops the "+ Tag" chip then. */
+export function TagChips({ wsId, lead, library = defaultTagLibrary, disabled, onUpdated, onLibraryUpdated = () => {}, menuOpen, onMenuOpen, hideAdd = false }) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = menuOpen ?? ownOpen;
+  const setOpen = onMenuOpen || setOwnOpen;
   const [draft, setDraft] = useState("");
   const [color, setColor] = useState("blue");
   const [busy, setBusy] = useState(false);
@@ -184,7 +187,7 @@ export function TagChips({ wsId, lead, library = defaultTagLibrary, disabled, on
   return <div className="lx-tags" aria-label="Tags">
     {tags.map((tag) => <span key={tag} className="lx-tag" style={chip(tag)} data-ai={byAi.has(tag.toLowerCase()) || undefined} title={byAi.has(tag.toLowerCase()) ? "Added by AI" : "Added by your team"}>
       {byAi.has(tag.toLowerCase()) && <Sparkles size={11} aria-label="AI" />}{tag}{!disabled && <button type="button" aria-label={`Remove tag ${tag}`} disabled={busy} onClick={() => save(tags.filter((item) => item !== tag))}>×</button>}</span>)}
-    {!disabled && <button type="button" className="lx-tag-add" aria-expanded={open} onClick={() => setOpen(!open)}>+ Tag</button>}
+    {!disabled && !hideAdd && <button type="button" className="lx-tag-add" aria-expanded={open} onClick={() => setOpen(!open)}>+ Tag</button>}
     {open && !disabled && <div className="lx-tag-menu">
       <div className="lx-tags">{library.map((item) => <button key={item.label} type="button" className="lx-tag" aria-pressed={has(item.label)} aria-label={`Toggle tag ${item.label}`} disabled={busy} style={chip(item.label)}
         onClick={() => save(has(item.label) ? tags.filter((tag) => tag.toLowerCase() !== item.label.toLowerCase()) : [...tags, item.label])}>{has(item.label) ? "✓ " : ""}{item.label}</button>)}</div>
@@ -207,14 +210,16 @@ export function stageMover(entry) {
 const when = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 
 /** Tags and the latest stage move, at the top of a lead: what the AI did is marked, what people did is not. */
-export function LeadLabels({ wsId, lead, settings = {}, onSettings = () => {}, onLead, disabled }) {
+export function LeadLabels({ wsId, lead, settings = {}, onSettings = () => {}, onLead, disabled, tagMenu, onTagMenu, hideAdd = false }) {
   const states = settings.states || [];
   const label = (key) => states.find((state) => state.key === key)?.label || key || "New";
   const last = (lead.stage_history || []).slice(-1)[0];
   const aiTags = (lead.ai_tags || []).filter((tag) => (lead.tags || []).some((item) => item.toLowerCase() === String(tag).toLowerCase())).length;
   const mover = stageMover(last);
+  // With the add button elsewhere, nothing to show means no empty row.
+  if (hideAdd && !(lead.tags || []).length && !tagMenu && !last) return null;
   return <div className="lx-labels">
-    <TagChips wsId={wsId} lead={lead} library={settings.tag_library} disabled={disabled}
+    <TagChips wsId={wsId} lead={lead} library={settings.tag_library} disabled={disabled} menuOpen={tagMenu} onMenuOpen={onTagMenu} hideAdd={hideAdd}
       onLibraryUpdated={(library) => onSettings({ ...settings, tag_library: library })}
       onUpdated={(updated) => { const fresh = updated?.lead || updated || {}; onLead({ tags: fresh.tags, ai_tags: fresh.ai_tags }); }} />
     {(aiTags > 0 || last) && <p className="lx-labels-note">

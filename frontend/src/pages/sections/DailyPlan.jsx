@@ -115,7 +115,7 @@ export default function DailyPlan() {
   const runNow = <button type="button" className="dp-btn" data-size="lg" disabled={busy === "run" || preparing} onClick={() => act("run", () => api.post(`/workspaces/${wsId}/ai-ops/run`), "Reading your CRM. The plan appears here in a minute or two.")}>
     {(busy === "run" || preparing) && <Loader2 size={16} className="sm-spin" />}{preparing ? "Preparing plan…" : "Run now"}</button>;
   const header = <header className="dp-head">
-    <div><h1>Today’s plan</h1><p>{today} · prepared by your AI Manager</p></div>
+    <div><p>{today} · prepared by your AI Manager</p></div>
     <div className="dp-head-actions"><Link className="dp-btn" data-size="lg" to={base}>← AI Manager</Link>{settings.enabled && runNow}</div>
   </header>;
 

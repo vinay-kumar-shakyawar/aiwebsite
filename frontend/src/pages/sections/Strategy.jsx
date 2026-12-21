@@ -5,7 +5,7 @@ import api, { formatError } from "../../lib/api";
 import Modal from "../../components/Modal";
 import { ContextBar, documentMessage, useBrainContext } from "../../components/BrainContextTools";
 import "../../styles/salesmars.css";
-import "./Brain.css";
+import "./Brain.css";
 import { Bone } from "../../components/Skeleton";
 
 const topics = {
@@ -134,7 +134,7 @@ export default function Strategy() {
   const eyebrow = `Your sales strategy${!drafted ? "" : age === 0 ? " · draft from this month" : age === 1 ? " · draft from last month" : ` · draft from ${drafted.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`}`;
 
   return <div className="sm bn">
-    <header className="bn-head"><div><h1>Sales strategy</h1><p>Your sales leadership team: revenue, pipeline and conversion priorities.</p></div>
+    <header className="bn-head"><div><p>Your sales leadership team: revenue, pipeline and conversion priorities.</p></div>
       <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Business brain</Link></div></header>
     <div className="bn-split">
       <section ref={chat} aria-label="Sales strategy conversation" className="bn-chat">

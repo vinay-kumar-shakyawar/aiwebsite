@@ -45,7 +45,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 test("the brain shows every section with its status, and saves edits without losing hidden data", async () => {
   await act(async () => root.render(<Brain />));
   await flush();
-  expect(container.querySelector("h1").textContent).toBe("Business brain");
+  expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   expect([...container.querySelectorAll('[aria-label="Brain sections"] a')].map((node) => node.textContent)).toEqual(["Organisation✓", "Brand identity✓", "Audience & ICPs1", "Goals & constraintsAdd", "Rules and lessons2"]);
   expect(field("Offers").value).toBe("Website redesign · Brand identity");
   expect(container.querySelector('[aria-label="ICP name"]').value).toBe("Funded startup founders");

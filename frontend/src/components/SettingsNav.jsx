@@ -20,7 +20,7 @@ export const canManage = (ws, user) => !ws.access_role || ws.access_role === "ow
 /** Page title and section tabs shared by the Settings screens. */
 export default function SettingsNav({ ws, current, title = "Settings", subtitle, actions }) {
   return <>
-    <header className="sn-head"><div><h1>{title}</h1><p>{subtitle || `${ws.name} workspace`}</p></div><div className="sn-actions"><a className="st-btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Help with SalesMars settings")}`}>Help</a>{actions}</div></header>
+    <header className="sn-head"><div><p>{subtitle || `${ws.name} workspace`}</p></div><div className="sn-actions"><a className="st-btn" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Help with SalesMars settings")}`}>Help</a>{actions}</div></header>
     <nav aria-label="Settings sections" className="sn-nav">{SETTINGS_SECTIONS.map(([key, label, to]) => <Link key={key} to={`/app/w/${ws.id}/${to}`} aria-current={current === key ? "page" : undefined}>{label}</Link>)}</nav>
   </>;
 }

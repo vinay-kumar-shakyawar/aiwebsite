@@ -76,7 +76,9 @@
 .sm .lt-note-add .lt-area { min-height: 56px; }
 
 /* Side panel: the panel body is the one scroll. The tab bar stays at its top, and on Notes the add box stays right under it. */
-.ld-panel-body > .lt > .lt-tabs { position: sticky; top: 0; z-index: 3; background: var(--sm-bg-secondary); }
+/* The bar spans the panel's full width and the body has no top padding, so nothing shows above it while scrolling. */
+.ld-panel-body > .lt > .lt-tabs { position: sticky; top: 0; z-index: 3; margin: 0 -20px; padding: 0 20px; background: var(--sm-bg-secondary); box-shadow: 0 6px 10px -8px rgba(0, 0, 0, 0.6); }
+.lt-intro { padding-top: 16px; }
 .ld-panel-body .lt-notes-tab .lt-note-add { position: sticky; top: 45px; z-index: 2; padding: 8px 0; margin: -8px 0 0; background: var(--sm-bg-secondary); }
 
 /* Qualification review */

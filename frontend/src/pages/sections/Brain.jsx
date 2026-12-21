@@ -5,7 +5,7 @@ import api, { formatError } from "../../lib/api";
 import BrainConversation from "../../components/BrainConversation";
 import { ContextBar, SuggestionList, useBrainContext } from "../../components/BrainContextTools";
 import "../../styles/salesmars.css";
-import "./Brain.css";
+import "./Brain.css";
 import { cachedGet } from "../../lib/cache";
 
 export const BRAIN_TEMPLATE = {
@@ -175,7 +175,7 @@ export default function Brain() {
 
   return <>
     <div className="sm bn">
-      <header className="bn-head"><div><h1>Business brain</h1><p>{rules && rules.frequency !== "off" ? "What the AI knows about your business. It learns from your pipeline on the schedule you set." : "What the AI knows about your business. Learning from your pipeline is off until you set a schedule."}</p></div>
+      <header className="bn-head"><div><p>{rules && rules.frequency !== "off" ? "What the AI knows about your business. It learns from your pipeline on the schedule you set." : "What the AI knows about your business. Learning from your pipeline is off until you set a schedule."}</p></div>
         <div className="bn-actions"><Link className="bn-btn" to={`${base}/agents`}>← AI crew</Link>
           {coach && <button type="button" className="bn-btn" onClick={() => setCoach(false)}>Back to the brain</button>}
           <Link className="bn-btn" data-kind={dirty ? undefined : "primary"} data-update="sales-strategy" to={`${base}/brain/strategy`}>Build sales strategy</Link>

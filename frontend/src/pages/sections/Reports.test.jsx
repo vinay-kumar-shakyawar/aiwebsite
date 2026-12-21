@@ -55,7 +55,7 @@ test("a period is compared with the same number of days before it, and the slowe
 test("the report shows the period tiles, the funnel, sources with won, AI roles, call results and the trend, with no Overview switch", async () => {
   await act(async () => root.render(<Reports />));
   await flush(); await flush();
-  expect(container.querySelector("h1").textContent).toBe("Reports");
+  expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   expect(container.querySelector('[aria-label="Report"]')).toBeNull();   // the Overview · Performance switch is gone
   const tiles = [...container.querySelectorAll(".cu-stats > div")].map((tile) => tile.textContent);
   const range = periodRange("month"), before = rangeLabel(range.previousStart, range.previousEnd);

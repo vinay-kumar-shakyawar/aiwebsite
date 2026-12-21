@@ -67,7 +67,7 @@ test("plan and usage shows the plan, this month's meters, add-ons for the plan a
 test("workspaces lists campaigns, switches a module on and opens another workspace", async () => {
   await act(async () => root.render(<Workspaces />));
   await flush();
-  expect(document.querySelector("h1").textContent).toBe("Workspaces");
+  expect(document.querySelector("h1")).toBeNull(); // the page name is in the top bar
   expect(container.textContent).toContain("trained from northlight.studio");
   expect([...document.querySelectorAll(".st-ws")].map((card) => card.querySelector(".st-ws-head").textContent)).toEqual(["Website leadsCurrent", "Partner referralsShared"]);
   await act(async () => button("Install & activate").click());

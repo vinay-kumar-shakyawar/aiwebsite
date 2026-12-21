@@ -55,7 +55,7 @@ export default function Autonomy() {
   }, [ws.id]);
 
   const back = <Link className="cw-btn" data-size="lg" to={`/app/w/${ws.id}/agents`}>← AI crew</Link>;
-  const head = (actions) => <header className="cw-head"><div><h1>How much the AI does on its own</h1><p>Daily run, approvals and limits for this workspace.</p></div><div className="cw-actions">{actions}</div></header>;
+  const head = (actions) => <header className="cw-head"><div><p>Daily run, approvals and limits for this workspace.</p></div><div className="cw-actions">{actions}</div></header>;
   if (!form) return <div className="sm cw">{head(back)}{error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading"><Card height={180} lines={4} /><Card height={220} lines={5} /></div>}</div>;
 
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));

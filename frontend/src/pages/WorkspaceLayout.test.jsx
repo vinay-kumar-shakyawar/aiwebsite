@@ -106,16 +106,17 @@ test("other pages keep the floating chat and team members get their own portal",
 
 test("every page keeps the top bar: trail on the left, AI model, activity and account on the right", async () => {
   serve();
-  for (const [pathname, trail] of [["/app/w/w1/leads", "Leads"], ["/app/w/w1/agents/automations/a1", "AI crew›Automations"], ["/app/w/w1/settings/usage", "Settings›Plan and usage"], ["/app/w/w1/leads/l1", "Leads›Lead"]]) {
+  for (const [pathname, trail, heading] of [["/app/w/w1/leads", null, "Leads"], ["/app/w/w1/agents/automations/a1", "AI crew›Automations", "Automations"], ["/app/w/w1/settings/usage", "Settings›Plan and usage", "Plan and usage"], ["/app/w/w1/leads/l1", "Leads›Lead", "Lead"]]) {
     mockLocation = { pathname, search: "" };
     await act(async () => root.render(<WorkspaceLayout />));
     await flush();
     const bar = container.querySelector(".sh-top");
-    expect(bar.querySelector('[aria-label="Breadcrumb"]').textContent).toBe(trail);
+    // Every section's headline is in the top bar: the section name, or the page at the end of the trail.
+    expect(bar.querySelector('[aria-label="Breadcrumb"]')?.textContent ?? null).toBe(trail);
     expect(bar.querySelectorAll('[data-testid="model-picker"][data-compact="true"]')).toHaveLength(1);
     expect(bar.querySelector('[data-testid="notifications-btn"]')).not.toBeNull();
     expect(bar.querySelector('[aria-label="Mode"]')).not.toBeNull();
-    expect(container.querySelector("h1")).toBeNull();
+    expect(bar.querySelector("h1").textContent).toBe(heading);
   }
   await act(async () => container.querySelector('[data-testid="account-menu-btn"]').click());
   const menu = container.querySelector('[aria-label="Account"]');
@@ -164,4 +165,29 @@ test("on a phone the menu button opens the sidebar as a drawer holding the mode,
   await act(async () => root.render(<WorkspaceLayout />));
   await flush();
   expect(side.hasAttribute("data-open")).toBe(false);
+});
+
+test("the sidebar collapses to icons and the top bar hides, and both choices are remembered", async () => {
+  window.localStorage.removeItem("sm_sidebar_collapsed"); window.localStorage.removeItem("sm_topbar_hidden");
+  serve();
+  mockLocation = { pathname: "/app/w/w1/leads", search: "" };
+  await act(async () => root.render(<WorkspaceLayout />));
+  await flush();
+  const shell = container.querySelector(".sh");
+  const toggle = container.querySelector('[data-testid="sidebar-toggle"]');
+  expect(toggle.getAttribute("aria-label")).toBe("Collapse sidebar");
+  await act(async () => toggle.click());
+  expect(shell.hasAttribute("data-collapsed")).toBe(true);
+  expect(toggle.getAttribute("aria-label")).toBe("Expand sidebar");
+  expect(container.querySelector('[data-testid="nav-leads"]').getAttribute("title")).toBe("Leads");
+  expect(window.localStorage.getItem("sm_sidebar_collapsed")).toBe("1");
+  expect(container.querySelector('[data-testid="topbar-show"]')).toBeNull();
+  await act(async () => container.querySelector('[data-testid="topbar-hide"]').click());
+  expect(shell.hasAttribute("data-bar-hidden")).toBe(true);
+  expect(window.localStorage.getItem("sm_topbar_hidden")).toBe("1");
+  await act(async () => container.querySelector('[data-testid="topbar-show"]').click());
+  expect(shell.hasAttribute("data-bar-hidden")).toBe(false);
+  await act(async () => toggle.click());
+  expect(shell.hasAttribute("data-collapsed")).toBe(false);
+  expect(window.localStorage.getItem("sm_sidebar_collapsed")).toBe("0");
 });

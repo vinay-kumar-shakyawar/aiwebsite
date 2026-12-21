@@ -8,7 +8,7 @@ import { formatMoney } from "../../lib/currency";
 import { shortMoney } from "./ProductsServices";
 import PropertyUnits from "../../components/PropertyUnits";
 import "../../styles/salesmars.css";
-import "./Catalog.css";
+import "./Catalog.css";
 import { Card } from "../../components/Skeleton";
 
 const SUBTYPES = {
@@ -161,7 +161,7 @@ export default function Properties() {
 
   if (!enabled) return <div className="sm ct"><div className="ct-empty"><Building2 className="hidden" /><h1>Properties is not active</h1><p className="ct-muted">Turn on Real Estate under Settings › Workspace › Business type to manage projects, towers and units.</p><Link to={`/app/w/${ws.id}/settings/workspace`} className="ct-btn ct-pri ct-lg">Open settings</Link></div></div>;
   return <div className="sm ct">
-    {!selectedProperty && <><header className="ct-head"><div><div className="hidden"><Building2 className="w-4 h-4" /> Property management</div><h1 className="ct-title">Properties</h1><p className="ct-sub">Your inventory, linked to the leads who want it.</p></div><button onClick={startNew} className="ct-btn ct-pri ct-lg"><Plus className="w-4 h-4" /> Add property</button></header>
+    {!selectedProperty && <><header className="ct-head"><div><div className="hidden"><Building2 className="w-4 h-4" /> Property management</div><p className="ct-sub">Your inventory, linked to the leads who want it.</p></div><button onClick={startNew} className="ct-btn ct-pri ct-lg"><Plus className="w-4 h-4" /> Add property</button></header>
     <p className="ct-intro">What you sell. The AI uses these to answer pricing questions and match leads to the right offer. Open a property to manage its units and plan.</p>
     <div className="ct-searchbox"><Search size={16} aria-hidden="true" /><input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search properties" placeholder="Search properties or locations" className="sm-input" /></div>
     {loading ? <div className="ct-grid ct-grid-2" role="status" aria-label="Loading properties"><Card height={220} lines={4} /><Card height={220} lines={4} /></div> : properties.length === 0 ? <EmptyState onAdd={startNew} /> : <div className="ct-grid ct-grid-2">{properties.map((property) => <PropertyCard key={property.id} property={property} currency={currency} linked={linked[property.id] || 0} onEdit={startEdit} onManage={setSelectedProperty} onGenerate={generate} onDelete={(item) => { setDeleteError(""); setDeleteTarget(item); }} />)}</div>}</>}

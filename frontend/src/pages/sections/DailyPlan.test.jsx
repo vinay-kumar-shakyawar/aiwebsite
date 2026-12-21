@@ -40,7 +40,7 @@ test("the plan waits for approval, in time order, and unticked actions are left 
   api.get.mockResolvedValue({ data: plan() });
   await act(async () => root.render(<DailyPlan />));
   await flush();
-  expect(container.querySelector("h1").textContent).toBe("Today’s plan");
+  expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   expect(container.textContent).toContain("Today’s plan is waiting for your approval");
   expect(container.textContent).toContain("3 actions · 1 AI call, 1 email, 1 reminder.");
   const rows = [...container.querySelectorAll('[aria-label="Today’s actions"] li')];

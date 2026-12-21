@@ -146,7 +146,7 @@ function LostReason({ saved, disabled, onSave }) {
  * `member`: a shared team member's view. Only the member endpoints under `base` are called; owner-only parts
  * (lead plan, profile choice, tags editing, ownership, do-not-call switch, test lead, review, note removal) are not shown.
  */
-export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "INR", revision = 0, onLead, onSettings = () => {}, onChanged = () => {}, onCopyLink, member = false }) {
+export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "INR", revision = 0, onLead, onSettings = () => {}, onChanged = () => {}, onCopyLink, member = false, intro = null }) {
   const [tab, setTab] = useState(rememberedTab);
   const [busy, setBusy] = useState("");
   const [reminders, setReminders] = useState([]);
@@ -170,12 +170,16 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
 
   const bar = useRef(null);
   const panel = useRef(null);
-  /** In the side panel the tab bar sticks to the top while the panel scrolls: a newly chosen tab starts right under it, not scrolled past. */
+  /** In the side panel the tab bar sticks to the top while the panel scrolls: a chosen tab's content starts right under it,
+   *  in the upper part of the screen where it is easy to read, not below the lead summary at the bottom of the screen. */
   const reveal = () => {
     const scroller = panel.current?.closest(".ld-panel-body");
     if (!scroller || !bar.current) return;
-    const hidden = panel.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top - bar.current.offsetHeight;
-    if (hidden < 0) scroller.scrollTop += hidden;
+    const offset = panel.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top - bar.current.offsetHeight;
+    if (Math.abs(offset) > 1) {
+      const top = scroller.scrollTop + offset;
+      if (typeof scroller.scrollTo === "function") scroller.scrollTo({ top, behavior: "smooth" }); else scroller.scrollTop = top;
+    }
   };
   const choose = (next, focus) => { setTab(next); rememberTab(next); if (focus) buttons.current[next]?.focus({ preventScroll: true }); reveal(); };
   const onKey = (event) => {
@@ -221,6 +225,7 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
       {LEAD_TABS.map((name, index) => <button key={name} type="button" role="tab" id={`lt-tab-${index}`} aria-selected={tab === name} aria-controls="lt-panel" tabIndex={tab === name ? 0 : -1}
         ref={(node) => { buttons.current[name] = node; }} onClick={() => choose(name)}>{name}</button>)}
     </div>
+    {intro && <div className="lt-intro">{intro}</div>}
     <div className="lt-panel" role="tabpanel" id="lt-panel" aria-labelledby={`lt-tab-${LEAD_TABS.indexOf(tab)}`} tabIndex={0} ref={panel}>
       {tab === "AI Insights" && (trashed ? <p className="ld-muted">Restore this lead to see AI insights.</p> : <>
         {!member && <LeadPlanCard wsId={wsId} leadId={lead.id} />}

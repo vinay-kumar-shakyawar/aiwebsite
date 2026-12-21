@@ -1,6 +1,6 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import Leads, { pageList, contactTimes, dayLabel, filterParams, leadStatusLine, nextOwner, parseCsv, stageTone } from "./Leads";
+import Leads, { callResult, sourceName, pageList, contactTimes, dayLabel, filterParams, leadStatusLine, nextOwner, parseCsv, stageTone } from "./Leads";
 import api from "../../lib/api";
 
 let mockParams = new URLSearchParams("");
@@ -29,6 +29,7 @@ const SNAPSHOTS = { l1: { last_response: "Send the proposal by Wednesday.", last
 let root, container;
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
 const button = (text) => [...container.querySelectorAll("button")].find((node) => node.textContent.includes(text));
+const tool = (label) => container.querySelector(`.ld-panel-buttons [aria-label="${label}"]`) || undefined;
 const serve = () => api.get.mockImplementation((url, options) => Promise.resolve({ data:
   url.endsWith("/settings") ? { states: STATES, fields: FIELDS }
   : url.endsWith("/follow-ups/snapshots") ? SNAPSHOTS
@@ -55,7 +56,7 @@ test("helpers describe stages, days, call states and CSV rows", () => {
   expect(dayLabel("2026-12-04T14:30:00", true, now)).toBe("Today 14:30");
   expect(dayLabel("2026-12-05T09:00:00", false, now)).toBe("Tomorrow");
   expect(leadStatusLine(MEERA, null, now)).toEqual(["AI call in progress", "hot"]);
-  expect(leadStatusLine({ qualification_call: { status: "no_answer" } }, null, now)).toEqual(["Called · no answer", "muted"]);
+  expect(leadStatusLine({ qualification_call: { status: "no_answer" } }, null, now)).toEqual(["", "muted"]); // a call result is not a next action: the badge beside the name shows it
   expect(leadStatusLine({}, { next_action: { title: "Call back", due_at: "2026-12-03T09:00:00" } }, now)[1]).toBe("error");
   expect(parseCsv('Name,Phone\n"Shah, Karan",+91 98\n')).toEqual({ headers: ["Name", "Phone"], rows: [["Shah, Karan", "+91 98"]] });
 });
@@ -65,7 +66,7 @@ test("the list shows stage tabs with counts, last response and next action, and 
   expect([...container.querySelectorAll(".ld-tabs button")].map((tab) => tab.textContent)).toEqual(["All 38", "New 14", "Qualified 9", "Won 6"]);
   // The stage cell is a dropdown; its option names are left out of the row text.
   const rows = [...container.querySelectorAll("tbody tr")].map((row) => { const copy = row.cloneNode(true); copy.querySelectorAll("select").forEach((select) => select.replaceWith(row.querySelector(`select[aria-label="${select.getAttribute("aria-label")}"]`).selectedOptions[0].textContent)); return copy.textContent; });
-  expect(rows[0]).toContain("Priya SharmaLumen Labs · Meta adQualifiedSend the proposal by Wednesday.call · TodayApprove proposal emailTomorrow");
+  expect(rows[0]).toContain("Priya SharmaAI QualifiedLumen Labs · Meta adQualifiedSend the proposal by Wednesday.call · TodayApprove proposal emailTomorrow");
   expect(rows[0]).toContain(" · You");
   expect(rows[1]).toContain("Meera JoshiAtlas LearningNew—AI call in progress · AI");
   expect(container.querySelector(".ld-foot").textContent).toBe("Filters include created date, lead source, acquisition channel, sales agent, channel partner, tags, Lost, Junk, test leads and Trash. Select several leads to change stage, assign or ask the AI Manager to act on them together.");
@@ -84,16 +85,15 @@ test("the pipeline shows a column per open stage with a few leads and a way to s
   expect(columns[0].textContent).toContain("Meera JoshiAtlas LearningAI call in progress");
   expect(columns[0].textContent).toContain("Show 13 more");
   expect(api.get).toHaveBeenCalledWith("/workspaces/w1/crm/leads", { params: { status: "new", page: 1, limit: 3 } });
-  expect(container.querySelector("h1").textContent).toBe("Pipeline");
-  expect(container.querySelector(".ld-head p").textContent).toBe("Sales Superintelligence Pipeline · Northwind Studio");
+  expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   expect(container.querySelector(".ld-hint").textContent).toBe("Drag a card to change its stage");
   expect(container.querySelector(".ld-value").textContent).toMatch(/^Pipeline value .*12,500/);
   // The Calling button sits in the header row beside Add lead and opens Settings › CRM settings › Calling.
   const calling = container.querySelector(".ld-head-actions .ld-calling");
   expect(calling.getAttribute("href")).toBe("/app/w/w1/settings/crm/calling");
-  expect(calling.textContent).toBe("Calling · Scheduled · 09:30");
+  expect([calling.getAttribute("data-tip"), calling.getAttribute("aria-label")]).toEqual(["Calling · Scheduled · 09:30", "Calling: Scheduled · 09:30. Open calling settings"]);
   expect(button("Filters")).toBeTruthy();
-  expect(button("Import CSV")).toBeUndefined();
+  expect(container.querySelector('[aria-label="Import CSV"]')).toBeNull();
   // A card opens the full lead page.
   await act(async () => columns[0].querySelector(".ld-card-open").click());
   expect(mockNavigate).toHaveBeenCalledWith("/app/w/w1/leads/l2");
@@ -119,10 +119,25 @@ test("a selected lead opens beside the list with stage, contact actions and a fo
   api.post.mockResolvedValue({ data: {} });
   await render();
   const panel = container.querySelector('[aria-label="Lead: Priya Sharma"]');
-  expect(panel.textContent).toContain("Lumen Labs · +919820144518 · priya@lumenlabs.io");
-  expect(panel.querySelector('a[href="/app/w/w1/leads/l1"]').textContent).toBe("Open full view");
-  expect([...panel.querySelectorAll(".ld-panel-actions a")].map((link) => link.getAttribute("href"))).toEqual(["mailto:priya@lumenlabs.io"]);
-  expect([...panel.querySelectorAll(".ld-panel-actions button")].map((node) => node.textContent)).toEqual(["WhatsApp", "SMS", "Call with AI", "Trash"]);
+  expect([...panel.querySelectorAll(".ld-contact li")].map((item) => item.textContent).slice(0, 3)).toEqual(["Lumen Labs", "+919820144518", "priya@lumenlabs.io"]);
+  // Open full view is an icon with a hover hint, beside the close icon.
+  const fullView = panel.querySelector('a[href="/app/w/w1/leads/l1"]');
+  expect([fullView.getAttribute("aria-label"), fullView.getAttribute("data-tip"), fullView.textContent]).toEqual(["Open full view", "Open full view", ""]);
+  expect(panel.querySelector('button[aria-label="Close lead panel"]')).not.toBeNull();
+  // The lead menu comes first in the scrolling body, above the lead summary, so a tab is always one click away.
+  const body = panel.querySelector(".ld-panel-body");
+  expect(body.querySelector(".lt").firstElementChild.getAttribute("role")).toBe("tablist");
+  expect(body.querySelector(".lt-intro > .ld-box")).not.toBeNull();
+  // Tag, stage, WhatsApp, SMS, call, email and trash are icons left of Open full view and Close, each named on hover.
+  const toolbar = [...panel.querySelector('[role="toolbar"][aria-label="Lead actions"]').querySelectorAll("button, a, select")];
+  expect(toolbar.map((node) => node.getAttribute("aria-label"))).toEqual(["Add tag", "Lead stage", "WhatsApp", "SMS", "Call with AI", "Email", "Move to Trash", "Open full view", "Close lead panel"]);
+  expect(toolbar.filter((node) => node.tagName !== "SELECT").every((node) => node.querySelector("svg") && node.textContent === "")).toBe(true);
+  expect(tool("Email").getAttribute("href")).toBe("mailto:priya@lumenlabs.io");
+  expect(panel.querySelector(".lx-tag-add")).toBeNull();
+  await act(async () => tool("Add tag").click());
+  expect(panel.querySelector(".lx-tag-menu")).not.toBeNull();
+  await act(async () => tool("Add tag").click());
+  expect(panel.querySelector(".lx-tag-menu")).toBeNull();
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
   expect(tabs.map((tab) => tab.textContent)).toEqual(["AI Insights", "Details", "Qualification", "Follow-up", "Payments", "Receipts", "Invoice", "Notes"]);
   expect(panel.querySelector('[role="tab"][aria-selected="true"]').textContent).toBe("Details");
@@ -133,9 +148,9 @@ test("a selected lead opens beside the list with stage, contact actions and a fo
   await act(async () => tabs[0].click());
   await flush();
   expect(panel.textContent).toContain("Lead with the 6-week launch plan.");
-  await act(async () => button("WhatsApp").click());
+  await act(async () => tool("WhatsApp").click());
   expect(container.querySelector('[data-testid="whatsapp"]')).not.toBeNull();
-  await act(async () => button("SMS").click());
+  await act(async () => tool("SMS").click());
   expect(container.querySelector('[data-testid="sms"]')).not.toBeNull();
   const select = panel.querySelector("select");
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(select, "won"); select.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -228,9 +243,20 @@ test("the split panel offers approve and send, record outcome and suggest with A
   api.post.mockResolvedValue({ data: { title: "Call to confirm", reason: "She asked for a call" } });
   await render();
   const panel = container.querySelector('[aria-label="Lead: Priya Sharma"]');
-  expect(container.querySelector(".ld-head p").textContent).toBe("Northwind Studio · 38 leads");
-  expect([...panel.querySelector(".ld-panel-body > .ld-box").querySelectorAll(".ld-box-actions button")].map((node) => node.textContent)).toEqual(["Approve and send", "Record outcome", "Suggest with AI"]);
-  expect([...container.querySelectorAll(".ld-chips button")].map((tab) => tab.textContent)).toEqual(["All 38", "New 14", "Qualified 9"]);
+  // The page keeps the same header, switch, stage tabs and tools as the list while a lead is open beside it.
+  // Row 1: the stages on the left; Calling, Import CSV, the Leads | Customers switch and Add lead on the right.
+  expect(container.querySelector(".ld-head > .ld-tabs")).not.toBeNull();
+  expect(container.querySelector(".ld-head-actions nav[aria-label=\"Leads and customers\"]")).not.toBeNull();
+  // Row 2: search, Filters and List | Pipeline only.
+  expect(container.querySelector(".ld-bar .ld-tabs")).toBeNull();
+  expect(container.querySelector(".ld-bar .ld-tools .ld-search")).not.toBeNull();
+  expect(container.querySelector(".ld-head p")).toBeNull();
+  expect(container.querySelector('.ld-head-actions [aria-label="Import CSV"]').getAttribute("data-tip")).toBe("Import CSV");
+  expect(container.querySelector('nav[aria-label="Leads and customers"]')).not.toBeNull();
+  expect([...container.querySelectorAll(".ld-tabs button")].map((tab) => tab.textContent)).toEqual(["All 38", "New 14", "Qualified 9", "Won 6"]);
+  expect(container.querySelector(".ld-side .ld-search, .ld-side .ld-chips")).toBeNull();
+  expect(button("Select")).toBeUndefined();
+  expect([...panel.querySelector(".ld-panel-body .lt-intro > .ld-box").querySelectorAll(".ld-box-actions button")].map((node) => node.textContent)).toEqual(["Approve and send", "Record outcome", "Suggest with AI"]);
   await act(async () => button("Approve and send").click());
   await flush();
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/ai-ops/actions/x1/approve", {});
@@ -249,10 +275,10 @@ test("the panel starts an AI call, moves the lead to Trash, restores a trashed l
   let panel = container.querySelector('[aria-label="Lead: Priya Sharma"]');
   await act(async () => [...panel.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Notes").click());
   expect(panel.textContent).toContain("Proposal drafted");
-  await act(async () => button("Call with AI").click());
+  await act(async () => tool("Call with AI").click());
   await flush();
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1/calls/outbound", {});
-  await act(async () => button("Trash").click());
+  await act(async () => tool("Move to Trash").click());
   await flush();
   expect(api.delete).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1");
   expect(mockSetParams).toHaveBeenCalled();
@@ -266,11 +292,11 @@ test("the panel starts an AI call, moves the lead to Trash, restores a trashed l
   panel = container.querySelector('[aria-label="Lead: Priya Sharma"]');
   expect(panel.querySelector('[role="tab"][aria-selected="true"]').textContent).toBe("Notes");
   expect(panel.textContent).toContain("This lead is in trash and can be restored until 31 Dec 2026.");
-  expect(button("Call with AI")).toBeUndefined();
+  expect(tool("Call with AI")).toBeUndefined();
   await act(async () => button("Restore").click());
   await flush();
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1/restore", {});
-  expect(button("Call with AI").disabled).toBe(false);
+  expect(tool("Call with AI").disabled).toBe(false);
 });
 
 test("the stage in a table row changes from its dropdown, without opening the lead", async () => {
@@ -297,4 +323,44 @@ test("a booked meeting and the next AI call show in the lead's status line and i
   expect(rows[1][1]).toBe("None planned");
   expect(rows[2][1]).toMatch(/· confirmed$/);
   expect(rows[2][2]).toBe("Decided · no more calls to you");
+});
+
+test("each lead row names what its latest AI call found", () => {
+  expect(callResult({ last_call_outcome: "NO_ANSWER", qualification_call: { status: "scheduled" } })).toEqual(["No answer", "warn"]); // a retry is booked, the result still shows
+  expect(callResult({ last_call_outcome: "BUSY", qualification_call: { status: "failed" } })).toEqual(["Busy", "warn"]);
+  expect(callResult({ last_call_outcome: "UNREACHABLE" })).toEqual(["Not connected", "warn"]);
+  expect(callResult({ qualification_call: { status: "failed", last_error: "Provider rejected call request" } })).toEqual(["Call failed", "error"]);
+  expect(callResult({ last_call_outcome: "CONNECTED", lead_status: "QUALIFIED", status: "ai_qualified" })).toEqual(["AI Qualified", "success"]);
+  expect(callResult({ last_call_outcome: "CONNECTED", lead_status: "UNQUALIFIED" })).toEqual(["Not qualified", "muted"]);
+  expect(callResult({ lead_status: "JUNK", last_call_outcome: "INVALID_NUMBER", qualification_call: { status: "failed", qualification_category: "junk" } })).toEqual(["Junk", "error"]);
+  expect(callResult({ last_call_outcome: "NO_ANSWER", qualification_call: { status: "ringing" } })).toEqual(["", ""]);
+  expect(callResult({ qualification_call: { status: "scheduled" } })).toEqual(["", ""]);
+});
+
+test("the lead source reads in plain words", () => {
+  expect(sourceName("manual")).toBe("Added by hand");
+  expect(sourceName("MANUAL")).toBe("Added by hand");
+  expect(sourceName("website_chat")).toBe("Website chat");
+  expect(sourceName("sarvam_inbound")).toBe("Inbound call");
+  expect(sourceName("Meta ad")).toBe("Meta ad");
+  expect(sourceName("")).toBe("");
+});
+
+test("Add note on a row opens a note box and saves the note on that lead without opening it", async () => {
+  await render();
+  const row = container.querySelector("tbody tr");
+  mockSetParams.mockClear();
+  await act(async () => [...row.querySelectorAll("button")].find((node) => node.textContent === "Add note").click());
+  const dialog = container.querySelector('[role="dialog"]');
+  expect(dialog.querySelector("h2").textContent).toBe("Add a note for Priya Sharma");
+  const save = [...dialog.querySelectorAll("button")].find((node) => node.textContent === "Save note");
+  expect(save.disabled).toBe(true);
+  const box = dialog.querySelector("textarea");
+  await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, "Wants the price list on WhatsApp"); box.dispatchEvent(new Event("input", { bubbles: true })); });
+  api.post.mockResolvedValue({ data: {} });
+  await act(async () => save.click());
+  await flush();
+  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1/notes", { body: "Wants the price list on WhatsApp" });
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(mockSetParams.mock.calls.filter(([next]) => typeof next !== "function" && next.get("lead"))).toEqual([]);
 });

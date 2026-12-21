@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { ChevronDown, Loader2, PhoneCall } from "lucide-react";
+import { Building2, CalendarClock, ChevronDown, Loader2, Mail, Maximize2, MessageSquareText, Phone, PhoneCall, RotateCcw, Tag, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatError } from "../../lib/api";
 import { cachedGet } from "../../lib/cache";
@@ -63,7 +63,17 @@ const searchIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 
 export const leadName = (lead) => lead.field_values?.full_name || lead.full_name || lead.field_values?.email || lead.field_values?.phone || "Unnamed lead";
 const company = (lead) => lead.field_values?.company || lead.field_values?.company_name || lead.field_values?.organization || "";
-const source = (lead) => lead.field_values?.source || lead.source || "";
+const SOURCE_NAMES = { manual: "Added by hand", landing_form: "Landing page", website_chat: "Website chat", google_sheet: "Google Sheet", sheet: "Google Sheet",
+  meta: "Meta", fb: "Facebook", ig: "Instagram", google: "Google", booking: "Booking page", csv: "CSV import", csv_import: "CSV import", check_demo: "Demo", referral: "Referral" };
+/** Where the lead came from, in plain words: "manual" reads "Added by hand"; a source someone typed stays as typed. */
+export function sourceName(value = "") {
+  const key = String(value).trim().toLowerCase();
+  if (!key) return "";
+  if (SOURCE_NAMES[key]) return SOURCE_NAMES[key];
+  if (/inbound/.test(key)) return "Inbound call";
+  return /^[a-z_]+$/.test(String(value).trim()) ? key.replace(/_/g, " ").replace(/^./, (letter) => letter.toUpperCase()) : String(value).trim();
+}
+const source = (lead) => sourceName(lead.field_values?.source || lead.source || "");
 /** Colour of a stage pill, from the kind of stage it is. */
 export function stageTone(key = "") {
   if (/won|customer/.test(key)) return "won";
@@ -95,9 +105,31 @@ export function leadStatusLine(lead, snapshot, now = new Date()) {
     const overdue = next.due_at && new Date(next.due_at) < now;
     return [`${next.title}${next.due_at ? ` · ${dayLabel(next.due_at, true, now)}` : ""}`, overdue ? "error" : "info"];
   }
-  if (["failed", "no_answer", "busy"].includes(call)) return ["Called · no answer", "muted"];
   if (snapshot?.suggested_action) return [snapshot.suggested_action, "warn"];
   return ["", "muted"];
+}
+
+const CALL_RESULTS = { NO_ANSWER: ["No answer", "warn"], BUSY: ["Busy", "warn"], SWITCHED_OFF: ["Switched off", "warn"], UNREACHABLE: ["Not connected", "warn"],
+  DROPPED_CALL: ["Call dropped", "warn"], TECHNICAL_ISSUE: ["Call failed", "error"], CALLBACK_REQUESTED: ["Callback asked", "info"], DND_REQUESTED: ["Do not call", "error"],
+  WRONG_NUMBER: ["Wrong number", "error"], INVALID_NUMBER: ["Invalid number", "error"], DUPLICATE_OR_SPAM: ["Spam", "error"], CONNECTED: ["Answered", "info"] };
+/** What the latest AI call found, for the badge beside a lead's name: Junk, AI Qualified, Call failed, No answer, Busy, Not connected… */
+export function callResult(lead) {
+  const call = lead?.qualification_call || {};
+  if (call.qualification_category === "junk" || lead?.lead_status === "JUNK") return ["Junk", "error"];
+  if (["queued", "initiated", "ringing", "in_progress", "calling"].includes(call.status)) return ["", ""]; // the status line already says the call is on
+  if (call.status === "failed" && call.last_error) return ["Call failed", "error"]; // the call never got through to the phone network
+  if (call.status === "reconcile_required") return ["Call needs review", "warn"];
+  const status = lead?.lead_status;
+  if (status === "QUALIFIED" || status === "SALES_READY" || lead?.status === "ai_qualified") return ["AI Qualified", "success"];
+  const outcome = lead?.last_call_outcome;
+  if (outcome === "CONNECTED" && status === "UNQUALIFIED") return ["Not qualified", "muted"];
+  if (outcome === "CONNECTED" && status === "PARTIALLY_QUALIFIED") return ["Partly qualified", "info"];
+  return CALL_RESULTS[outcome] || (call.status === "failed" ? ["Call failed", "error"] : ["", ""]);
+}
+
+function CallResult({ lead }) {
+  const [label, tone] = callResult(lead);
+  return label ? <span className="ld-result" data-tone={tone} title={`Last AI call: ${label}`}>{label}</span> : null;
 }
 
 const OUTCOMES = { CONNECTED: "answered", CALLBACK_REQUESTED: "asked for a callback", NO_ANSWER: "no answer", BUSY: "busy", SWITCHED_OFF: "switched off",
@@ -118,6 +150,9 @@ export function contactTimes(snapshot, lead) {
     OWNER_CALL[meeting.owner_call] || ""]);
   return rows;
 }
+
+/** The WhatsApp logo (Simple Icons, CC0), in the button's own colour. */
+const WhatsAppLogo = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" /></svg>;
 
 function StagePill({ stage, states }) {
   return <span className="ld-pill" data-tone={stageTone(stage)}>{states.find((state) => state.key === stage)?.label || stage || "New"}</span>;
@@ -232,6 +267,26 @@ export function ImportCsv({ base, fields, onClose, onDone }) {
 }
 
 /** Schedule a follow-up for a lead, or record the outcome of the one that is due. */
+/** A note on the lead straight from its row, without opening the lead. It appears in the lead's Notes tab. */
+function AddNote({ base, lead, onClose, onSaved }) {
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    setBusy(true);
+    try { await api.post(`${base}/leads/${lead.id}/notes`, { body: body.trim() }); toast.success("Note added"); onSaved(); }
+    catch (e) { toast.error(formatError(e.response?.data?.detail || e.message)); setBusy(false); }
+  };
+  return <div className="sm ld-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="ld-dialog" role="dialog" aria-modal="true" aria-labelledby="ld-note-title">
+      <h2 id="ld-note-title">Add a note for {leadName(lead)}</h2>
+      <label className="sm-field">Note<textarea className="sm-input ld-note-input" autoFocus rows={5} value={body} maxLength={5000} onChange={(event) => setBody(event.target.value)}
+        onKeyDown={(event) => { if (event.key === "Escape") onClose(); if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && body.trim() && !busy) save(); }}
+        placeholder="For example: spoke to him, wants the price list on WhatsApp" /></label>
+      <div className="ld-dialog-actions"><button type="button" className="ld-btn" onClick={onClose}>Cancel</button>
+        <button type="button" className="ld-btn" data-kind="primary" disabled={!body.trim() || busy} onClick={save}>{busy ? "Saving…" : "Save note"}</button></div>
+    </div></div>;
+}
+
 function FollowUp({ base, lead, snapshot, autoSuggest, onClose, onSaved }) {
   const next = snapshot?.next_action;
   const [title, setTitle] = useState("");
@@ -272,6 +327,7 @@ function LeadPanel({ base, wsId, leadId, settings, currency, revision, snapshot,
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [compose, setCompose] = useState(""); // "whatsapp" | "sms"
+  const [tagMenu, setTagMenu] = useState(false);
   useEffect(() => {
     let live = true; setLead(null); setError("");
     cachedGet(`${base}/leads/${leadId}`, undefined, (data) => { if (live) setLead(data.lead || data); }).catch((e) => { if (live) setError(formatError(e.response?.data?.detail || e.message)); });
@@ -325,33 +381,44 @@ function LeadPanel({ base, wsId, leadId, settings, currency, revision, snapshot,
     catch (e) { fail(e); }
   };
   const callTitle = junk ? "Junk leads cannot be called" : phone ? "Call with AI" : "Phone number required";
+  const captured = lead.created_at ? new Date(lead.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const summary = <section className="ld-box" data-tone="warn"><div className="ld-two">
+    <div><p className="ld-eyebrow">LAST RESPONSE{snapshot?.last_response_at ? ` · ${dayLabel(snapshot.last_response_at).toUpperCase()}` : ""}</p><p>{snapshot?.last_response || "Nothing recorded yet."}</p></div>
+    <div><p className="ld-eyebrow" data-tone="warn">NEXT ACTION{next?.due_at ? ` · ${dayLabel(next.due_at).toUpperCase()}` : ""}</p><p><b>{next?.title || snapshot?.suggested_action || "No follow-up planned"}</b></p></div></div>
+    <dl className="ld-times">{contactTimes(snapshot, lead).map(([label, value, note]) => <div key={label}><dt className="ld-eyebrow">{label}</dt><dd>{value}{note && <span>{note}</span>}</dd></div>)}</dl>
+    {approval?.status === "awaiting_approval" && <p className="ld-muted">Waiting for your yes: {approval.purpose_label || approval.reason || `AI ${approval.kind}`}{approval.agent_name ? ` · ${approval.agent_name}` : ""}</p>}
+    {!trashed && <div className="ld-box-actions">{approval?.status === "awaiting_approval" && <button type="button" className="ld-btn" data-kind="primary" onClick={approve}>Approve and send</button>}
+      <button type="button" className="ld-btn" data-kind={approval?.status === "awaiting_approval" ? undefined : "primary"} onClick={() => onFollowUp(lead)}>{next ? "Record outcome" : "Plan follow-up"}</button>
+      <button type="button" className="ld-btn" onClick={() => onFollowUp(lead, true)}>Suggest with AI</button></div>}</section>;
   return <section className="ld-panel" aria-label={`Lead: ${leadName(lead)}`}>
     <header className="ld-panel-head">
-      <div className="ld-panel-top"><div><h2>{leadName(lead)}</h2><p>{[company(lead), values.phone, values.email].filter(Boolean).join(" · ")}</p>
-        {lead.created_at && <p>Captured on {new Date(lead.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}{junk ? " · Junk" : ""}{lead.is_test_lead ? " · Test lead" : ""}</p>}
-        <LeadLabels wsId={wsId} lead={lead} settings={settings} onSettings={onSettings} onLead={merge} disabled={trashed} /></div>
-        <div className="ld-panel-buttons"><Link className="ld-btn" to={full}>Open full view</Link><button type="button" className="ld-close" aria-label="Close lead panel" onClick={onClose}>×</button></div></div>
-      {trashed ? <div className="ld-panel-actions"><button type="button" className="ld-btn" data-kind="primary" disabled={busy === "restore"} onClick={restore}>{busy === "restore" ? "Restoring…" : "Restore"}</button>
-        <p className="ld-muted">This lead is in trash{lead.delete_after ? ` and can be restored until ${new Date(lead.delete_after).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}.</p></div>
-        : <div className="ld-panel-actions">
-          <label><span className="ld-hidden">Stage</span><select value={lead.status || "new"} onChange={(event) => setStage(event.target.value)}>{states.map((state) => <option key={state.key} value={state.key}>{state.label}</option>)}</select></label>
-          <button type="button" className="ld-btn" disabled={!phone} title={phone ? "Send a WhatsApp message" : "Phone number required"} onClick={() => setCompose("whatsapp")}>WhatsApp</button>
-          <button type="button" className="ld-btn" disabled={!phone} title={phone ? "Send an SMS" : "Phone number required"} onClick={() => setCompose("sms")}>SMS</button>
-          <button type="button" className="ld-btn" disabled={!phone || junk || busy === "call"} title={callTitle} onClick={callWithAi}>{busy === "call" ? "Calling…" : "Call with AI"}</button>
-          {values.email && <a className="ld-btn" href={`mailto:${values.email}`}>Email</a>}
-          <button type="button" className="ld-btn" disabled={busy === "trash"} onClick={trash}>Trash</button>
-        </div>}
+      <div className="ld-panel-top"><div className="ld-panel-who"><h2>{leadName(lead)}<CallResult lead={lead} /></h2>
+        <ul className="ld-contact" aria-label="Contact">
+          {company(lead) && <li><Building2 size={14} aria-hidden="true" />{company(lead)}</li>}
+          {values.phone && <li><Phone size={14} aria-hidden="true" /><a href={`tel:${phone}`}>{values.phone}</a></li>}
+          {values.email && <li><Mail size={14} aria-hidden="true" /><a href={`mailto:${values.email}`}>{values.email}</a></li>}
+          {captured && <li><CalendarClock size={14} aria-hidden="true" />Captured {captured}{junk ? " · Junk" : ""}{lead.is_test_lead ? " · Test lead" : ""}</li>}
+        </ul></div>
+        {/* Every lead action as an icon, left of Open full view and Close; hovering an icon names it. */}
+        <div className="ld-panel-buttons" role="toolbar" aria-label="Lead actions">
+          {trashed ? <button type="button" className="ld-btn" data-kind="primary" disabled={busy === "restore"} onClick={restore}><RotateCcw size={15} aria-hidden="true" />{busy === "restore" ? "Restoring…" : "Restore"}</button> : <>
+            <button type="button" className="ld-icon-btn" aria-label="Add tag" data-tip="Add tag" aria-expanded={tagMenu} onClick={() => setTagMenu(!tagMenu)}><Tag size={16} aria-hidden="true" /></button>
+            <label className="ld-stage-pick" data-tip="Lead stage"><span className="ld-hidden">Stage</span><select aria-label="Lead stage" value={lead.status || "new"} onChange={(event) => setStage(event.target.value)}>{states.map((state) => <option key={state.key} value={state.key}>{state.label}</option>)}</select></label>
+            <button type="button" className="ld-icon-btn ld-wa" aria-label="WhatsApp" data-tip={phone ? "Send a WhatsApp message" : "Phone number required"} disabled={!phone} onClick={() => setCompose("whatsapp")}><WhatsAppLogo /></button>
+            <button type="button" className="ld-icon-btn" aria-label="SMS" data-tip={phone ? "Send an SMS" : "Phone number required"} disabled={!phone} onClick={() => setCompose("sms")}><MessageSquareText size={16} aria-hidden="true" /></button>
+            <button type="button" className="ld-icon-btn" aria-label="Call with AI" data-tip={callTitle} disabled={!phone || junk || busy === "call"} onClick={callWithAi}>{busy === "call" ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <PhoneCall size={16} aria-hidden="true" />}</button>
+            {values.email && <a className="ld-icon-btn" href={`mailto:${values.email}`} aria-label="Email" data-tip="Send an email"><Mail size={16} aria-hidden="true" /></a>}
+            <button type="button" className="ld-icon-btn ld-danger" aria-label="Move to Trash" data-tip="Move to Trash" disabled={busy === "trash"} onClick={trash}><Trash2 size={16} aria-hidden="true" /></button>
+          </>}
+          <span className="ld-tool-gap" aria-hidden="true" />
+          <Link className="ld-icon-btn" to={full} aria-label="Open full view" data-tip="Open full view"><Maximize2 size={16} aria-hidden="true" /></Link>
+          <button type="button" className="ld-icon-btn" aria-label="Close lead panel" data-tip="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button></div></div>
+      <LeadLabels wsId={wsId} lead={lead} settings={settings} onSettings={onSettings} onLead={merge} disabled={trashed} tagMenu={tagMenu} onTagMenu={setTagMenu} hideAdd />
+      {trashed && <p className="ld-muted">This lead is in trash{lead.delete_after ? ` and can be restored until ${new Date(lead.delete_after).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}.</p>}
     </header>
+    {/* The lead menu sits right under the header and stays there while the panel scrolls; the summary scrolls under it. */}
     <div className="ld-panel-body">
-      <section className="ld-box" data-tone="warn"><div className="ld-two">
-        <div><p className="ld-eyebrow">LAST RESPONSE{snapshot?.last_response_at ? ` · ${dayLabel(snapshot.last_response_at).toUpperCase()}` : ""}</p><p>{snapshot?.last_response || "Nothing recorded yet."}</p></div>
-        <div><p className="ld-eyebrow" data-tone="warn">NEXT ACTION{next?.due_at ? ` · ${dayLabel(next.due_at).toUpperCase()}` : ""}</p><p><b>{next?.title || snapshot?.suggested_action || "No follow-up planned"}</b></p></div></div>
-        <dl className="ld-times">{contactTimes(snapshot, lead).map(([label, value, note]) => <div key={label}><dt className="ld-eyebrow">{label}</dt><dd>{value}{note && <span>{note}</span>}</dd></div>)}</dl>
-        {approval?.status === "awaiting_approval" && <p className="ld-muted">Waiting for your yes: {approval.purpose_label || approval.reason || `AI ${approval.kind}`}{approval.agent_name ? ` · ${approval.agent_name}` : ""}</p>}
-        {!trashed && <div className="ld-box-actions">{approval?.status === "awaiting_approval" && <button type="button" className="ld-btn" data-kind="primary" onClick={approve}>Approve and send</button>}
-          <button type="button" className="ld-btn" data-kind={approval?.status === "awaiting_approval" ? undefined : "primary"} onClick={() => onFollowUp(lead)}>{next ? "Record outcome" : "Plan follow-up"}</button>
-          <button type="button" className="ld-btn" onClick={() => onFollowUp(lead, true)}>Suggest with AI</button></div>}</section>
-      <LeadTabs wsId={wsId} base={base} lead={lead} settings={settings} currency={currency} revision={revision} onLead={merge} onSettings={onSettings} onChanged={onChanged} />
+      <LeadTabs wsId={wsId} base={base} lead={lead} settings={settings} currency={currency} revision={revision} onLead={merge} onSettings={onSettings} onChanged={onChanged} intro={summary} />
     </div>
     <LeadWhatsAppCompose open={compose === "whatsapp"} onOpenChange={(open) => setCompose(open ? "whatsapp" : "")} phone={values.phone} leadName={leadName(lead)} onMarkSent={markSent} />
     <LeadSmsCompose open={compose === "sms"} onOpenChange={(open) => setCompose(open ? "sms" : "")} wsId={wsId} lead={lead} />
@@ -527,16 +594,19 @@ export default function Leads() {
     <input type="search" placeholder={placeholder} value={query} onChange={(event) => setQuery(event.target.value)} /></label>;
 
   return <div className="sm ld" data-split={selected ? true : undefined}>
-    <header className="ld-head"><div><h1>{pipeline ? "Pipeline" : "Leads"}</h1><p>{pipeline ? `Sales Superintelligence Pipeline · ${ws.name || "this workspace"}` : selected ? `${ws.name || "This workspace"} · ${total} lead${total === 1 ? "" : "s"}` : "Every enquiry in this campaign, from new to won."}</p></div>
-      <div className="ld-head-actions"><Link to={`/app/w/${ws.id}/settings/crm/calling`} className="ld-btn ld-calling" data-size="lg" aria-label={`Calling: ${calling || "settings"}. Open calling settings`} title="New-lead calling settings"><PhoneCall size={15} aria-hidden="true" /><span>{calling ? `Calling · ${calling}` : "Calling"}</span></Link>{!pipeline && !selected && <button type="button" className="ld-btn" data-size="lg" onClick={() => setDialog("import")}>Import CSV</button>}<button type="button" className="ld-btn" data-kind="primary" data-size="lg" onClick={() => setDialog("add")}>+ Add lead</button></div></header>
+    {/* Row 1: the stages where the title used to be (the section name is in the top bar), and on the right the shortcuts, the Leads | Customers switch and Add lead. */}
+    <header className="ld-head">{pipeline ? <div className="ld-board-info">{pipelineValue && <p className="ld-value">Pipeline value <b>{formatMoneyMinor(pipelineValue.value_minor, pipelineValue.currency)}</b></p>}<p className="ld-hint">Drag a card to change its stage</p></div> : stageTabs(false)}
+      <div className="ld-head-actions"><Link to={`/app/w/${ws.id}/settings/crm/calling`} className="ld-icon-btn ld-calling" aria-label={`Calling: ${calling || "settings"}. Open calling settings`} data-tip={calling ? `Calling · ${calling}` : "Calling settings"}><PhoneCall size={17} aria-hidden="true" /></Link>
+        {!pipeline && <button type="button" className="ld-icon-btn" aria-label="Import CSV" data-tip="Import CSV" onClick={() => setDialog("import")}><Upload size={17} aria-hidden="true" /></button>}
+        <nav aria-label="Leads and customers" className="ld-switch"><Link to={`/app/w/${ws.id}/leads`} aria-current="page">Leads</Link><Link to={`/app/w/${ws.id}/customers`}>Customers</Link></nav>
+        <button type="button" className="ld-btn" data-kind="primary" data-size="lg" onClick={() => setDialog("add")}>+ Add lead</button></div></header>
 
-    {!selected && <>
-      <nav aria-label="Leads and customers" className="ld-switch"><Link to={`/app/w/${ws.id}/leads`} aria-current="page">Leads</Link><Link to={`/app/w/${ws.id}/customers`}>Customers</Link></nav>
-      <div className="ld-bar">{pipeline ? <div className="ld-board-info">{pipelineValue && <p className="ld-value">Pipeline value <b>{formatMoneyMinor(pipelineValue.value_minor, pipelineValue.currency)}</b></p>}<p className="ld-hint">Drag a card to change its stage</p></div> : stageTabs(false)}
-        <div className="ld-tools">{searchBox("Search name, phone or campaign")}
-          {!pipeline && !filters.trashed && <button type="button" className="ld-btn ld-select" data-size="lg" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? "Cancel" : "Select"}</button>}
+    {/* Row 2: search, Select, Filters and List | Pipeline in one line. They stay on top when a lead is open beside the list. */}
+    <>
+      <div className="ld-bar"><div className="ld-tools">{searchBox("Search name, phone or campaign")}
+          {!pipeline && !selected && !filters.trashed && <button type="button" className="ld-btn ld-select" data-size="lg" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? "Cancel" : "Select"}</button>}
           <button type="button" className="ld-btn" data-size="lg" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>Filters{activeFilters ? ` · ${activeFilters}` : ""}</button>
-          <div role="group" aria-label="View" className="ld-view"><button type="button" aria-pressed={view === "list"} onClick={() => patch({ view: "" })}>List</button><button type="button" aria-pressed={view === "pipeline"} onClick={() => patch({ view: "pipeline" })}>Pipeline</button></div></div></div>
+          <div role="group" aria-label="View" className="ld-view"><button type="button" aria-pressed={!pipeline} onClick={() => patch({ view: "" })}>List</button><button type="button" aria-pressed={pipeline} onClick={() => patch({ view: "pipeline", lead: "" })}>Pipeline</button></div></div></div>
       {showFilters && <section className="ld-filters" aria-label="Filters">
         <label className="sm-field">Lead source<input className="sm-input" value={filters.source} onChange={setFilter("source")} placeholder="Meta ad, Website…" /></label>
         <label className="sm-field">Campaign<input className="sm-input" value={filters.campaign} onChange={setFilter("campaign")} placeholder="Campaign name" /></label>
@@ -551,14 +621,14 @@ export default function Leads() {
         <div className="ld-filter-checks">{[["lost", "Lost"], ["junk", "Junk"], ["test_leads", "Test leads"], ["trashed", "Trash"]].filter(([key]) => !pipeline || !["lost", "trashed"].includes(key)).map(([key, label]) => <label key={key} className="ld-check"><input type="checkbox" checked={filters[key]} onChange={setFilter(key)} />{label}</label>)}
           {activeFilters > 0 && <button type="button" className="sm-link" onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>}</div>
       </section>}
-    </>}
+    </>
 
     {error && <p role="alert" className="sm-alert">{error}</p>}
     {view === "pipeline" && !selected ? <Pipeline base={base} stages={open} counts={counts} revision={revision} search={search} filters={boardQuery} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => navigate(`/app/w/${ws.id}/leads/${id}`)} /> : selected ? (
       <div className="ld-split">
-        <section className="ld-side" aria-label="Leads"><div className="ld-side-top">{searchBox("Search leads")}{stageTabs(true)}</div>
+        <section className="ld-side" aria-label="Leads">
           <ol>{leads.map((lead) => { const [line, tone] = leadStatusLine(lead, snapshots[lead.id]); return <li key={lead.id}><button type="button" aria-current={lead.id === selected || undefined} onClick={() => patch({ lead: lead.id })}>
-            <span className="ld-side-row"><span><b>{leadName(lead)}</b>{company(lead) && <span> · {company(lead)}</span>}</span><StagePill stage={lead.status} states={states} /></span>
+            <span className="ld-side-row"><span><b>{leadName(lead)}</b>{company(lead) && <span> · {company(lead)}</span>}<CallResult lead={lead} /></span><StagePill stage={lead.status} states={states} /></span>
             {snapshots[lead.id]?.last_response && <span className="ld-side-text">{snapshots[lead.id].last_response}</span>}{line && <span className="ld-side-line" data-tone={tone}>{line}</span>}</button></li>; })}</ol></section>
         <LeadPanel key={selected} base={base} wsId={ws.id} leadId={selected} settings={settings} currency={ws.currency || "INR"} revision={revision} snapshot={snapshots[selected]} approval={aiActions[selected]} onSettings={setSettings} onClose={() => patch({ lead: "" })} onChanged={refresh} onFollowUp={(lead, autoSuggest) => setDialog({ followUp: lead, autoSuggest })} />
       </div>
@@ -578,14 +648,14 @@ export default function Leads() {
             return <tr key={lead.id} className="ld-row" tabIndex={0} aria-label={`Open ${leadName(lead)}`} data-picked={picked.includes(lead.id) || undefined}
               onClick={(event) => openRow(event, lead.id)} onKeyDown={(event) => rowKey(event, lead.id)}>
               {ticks && <td className="ld-tick"><input type="checkbox" aria-label={`Select ${leadName(lead)}`} checked={picked.includes(lead.id)} onChange={() => toggle(lead.id)} /></td>}
-              <td><button type="button" className="ld-name" onClick={() => patch({ lead: lead.id })}>{leadName(lead)}</button><div>{[company(lead), source(lead)].filter(Boolean).join(" · ")}</div></td>
+              <td><button type="button" className="ld-name" onClick={() => patch({ lead: lead.id })}>{leadName(lead)}</button><CallResult lead={lead} /><div>{[company(lead), source(lead)].filter(Boolean).join(" · ")}</div></td>
               <td>{filters.trashed ? <StagePill stage={lead.status} states={states} /> : <StageSelect lead={lead} states={states} onChange={changeStage} />}</td>
               <td className="ld-last">{snapshot?.last_response ? <><p>{snapshot.last_response}</p><p>{[snapshot.last_response_source, dayLabel(snapshot.last_response_at)].filter(Boolean).join(" · ")}</p></> : <p className="ld-muted">—</p>}</td>
               <td>{next ? <><p><b>{next.title}</b></p><p><span data-tone={tone}>{dayLabel(next.due_at, true)}</span>{ownerText}</p></>
                 : snapshot?.meeting && action?.status !== "awaiting_approval" ? <p><span data-tone={tone}>{line}</span></p>
                 : action ? <><p><b>{action.purpose_label || action.reason || `AI ${action.kind}`}</b></p><p><span data-tone={action.status === "awaiting_approval" ? "warn" : "amber"}>{action.status === "awaiting_approval" ? "Waiting for your yes" : action.scheduled_for ? dayLabel(action.scheduled_for, true) : "Today"}</span>{ownerText}</p></>
                 : line ? <p><span data-tone={tone}>{line}</span>{ownerText}</p> : <p className="ld-muted">—</p>}</td>
-              <td>{!filters.trashed && <button type="button" className="ld-mini" onClick={() => setDialog({ followUp: lead })}>Follow up</button>}</td>
+              <td>{!filters.trashed && <div className="ld-row-actions"><button type="button" className="ld-mini" onClick={() => setDialog({ note: lead })}>Add note</button><button type="button" className="ld-mini" onClick={() => setDialog({ followUp: lead })}>Follow up</button></div>}</td>
             </tr>; })}
           {data && leads.length === 0 && <tr><td colSpan={columns} className="ld-none">{search || activeFilters || stage !== "all" ? "No leads match. Try another stage or clear the search." : "No leads yet. Add your first lead or connect a lead source in Settings."}</td></tr>}
           {!data && !error && Array.from({ length: Math.min(size, 10) }, (_, i) => <tr key={`wait${i}`} className="ld-row-wait" aria-hidden="true">
@@ -594,7 +664,7 @@ export default function Leads() {
         </tbody></table></div></section>
       <div className="ld-cards">{stageTabs(true)}{searchBox("Search leads")}
         {leads.map((lead) => { const [line, tone] = leadStatusLine(lead, snapshots[lead.id]); return <button type="button" key={lead.id} className="ld-phone-card" onClick={() => patch({ lead: lead.id })}>
-          <span><span>{leadName(lead)}</span><span>{company(lead) || source(lead)}</span>{line && <span data-tone={tone}>{line}</span>}</span><StagePill stage={lead.status} states={states} /></button>; })}</div>
+          <span><span>{leadName(lead)}</span><span>{company(lead) || source(lead)}</span><CallResult lead={lead} />{line && <span data-tone={tone}>{line}</span>}</span><StagePill stage={lead.status} states={states} /></button>; })}</div>
       {listTotal > 0 && <nav className="ld-pager" aria-label="Pages">
         <span className="ld-pager-count" role="status">Showing {Math.min((page - 1) * size + 1, listTotal)}–{Math.min(page * size, listTotal)} of {listTotal}</span>
         {pages > 1 && <div className="ld-pager-pages">
@@ -608,6 +678,7 @@ export default function Leads() {
 
     {dialog === "add" && <AddLead base={base} fields={settings.fields || []} onClose={() => setDialog(null)} onSaved={(lead) => { setDialog(null); refresh(); toast.success(`${leadName(lead.lead || lead)} added`); }} />}
     {dialog === "import" && <ImportCsv base={base} fields={settings.fields || []} onClose={() => setDialog(null)} onDone={refresh} />}
+    {dialog?.note && <AddNote base={base} lead={dialog.note} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
     {dialog?.followUp && <FollowUp base={base} lead={dialog.followUp} snapshot={snapshots[dialog.followUp.id]} autoSuggest={dialog.autoSuggest} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
   </div>;
 }

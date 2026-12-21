@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
-import api from "../../lib/api";
+import api from "../../lib/api";
+
 import { cachedGet } from "../../lib/cache";
 import "../../styles/salesmars.css";
 import "./Leads.css";
-import "./FollowUps.css";
+import "./FollowUps.css";
+
 import { Bone } from "../../components/Skeleton";
 
 const searchIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B9A99C" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>;
@@ -55,9 +57,9 @@ export default function Customers() {
   const bought = (customer) => (customer.deals || []).filter((deal) => deal.status === "won" || deal.kind === "initial").map((deal) => deal.product || deal.request).filter(Boolean).filter((name, index, all) => all.indexOf(name) === index).slice(0, 3).join(" · ") || "—";
 
   return <div className="sm ld cu">
-    <header className="ld-head"><div><h1>Customers</h1><p>Customer relationships, lifetime value and repeat opportunities.</p></div>
-      <div className="ld-head-actions"><label className="ld-search"><span className="ld-hidden">Search customers</span><span className="ld-search-icon">{searchIcon}</span><input type="search" aria-label="Search customers" placeholder="Search name, phone or email" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label></div></header>
-    <nav aria-label="Leads and customers" className="ld-switch"><Link to={`/app/w/${ws.id}/leads`}>Leads</Link><Link to={`/app/w/${ws.id}/customers`} aria-current="page">Customers</Link></nav>
+    {/* The name is in the top bar; search on the left, the Leads | Customers switch on the right, as on Leads. */}
+    <header className="ld-head"><label className="ld-search"><span className="ld-hidden">Search customers</span><span className="ld-search-icon">{searchIcon}</span><input type="search" aria-label="Search customers" placeholder="Search name, phone or email" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></label>
+      <div className="ld-head-actions"><nav aria-label="Leads and customers" className="ld-switch"><Link to={`/app/w/${ws.id}/leads`}>Leads</Link><Link to={`/app/w/${ws.id}/customers`} aria-current="page">Customers</Link></nav></div></header>
     <div className="cu-stats">
       <div><p>CUSTOMERS</p><p>{data ? data.total : "…"}</p></div>
       <div><p>COLLECTED</p><p>{data ? total(data.collected_total) : "…"}</p></div>

@@ -356,7 +356,7 @@ test("autonomy loads the daily run settings and saves them only when asked", asy
   api.put.mockImplementation((url, body) => Promise.resolve({ data: { ...body, configured: true } }));
   await act(async () => root.render(<Autonomy />));
   await flush();
-  expect(container.querySelector("h1").textContent).toBe("How much the AI does on its own");
+  expect(container.querySelector("h1")).toBeNull(); // the page name is in the top bar
   expect(api.put).not.toHaveBeenCalled();
   const pressed = (label) => [...container.querySelectorAll(`[aria-label="${label}"] button`)].find((node) => node.getAttribute("aria-pressed") === "true").textContent;
   expect(pressed("Approving the daily plan")).toBe("Run the plan automatically");

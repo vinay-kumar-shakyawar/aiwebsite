@@ -107,12 +107,11 @@ test("sign-up links open the app's sign-up with the plan, partner code and UTMs"
   expect([...container.querySelectorAll("a")].find((node) => node.textContent === "Sign in").getAttribute("href")).toBe("/login");
 });
 
-test("the site shell sets the dark page and structured data", async () => {
+test("the site shell sets the dark page and adds no second set of structured data", async () => {
   await act(async () => root.render(<SiteLayout />));
   expect(document.documentElement.classList.contains("site-html")).toBe(true);
   expect(container.querySelector(".site [data-testid='page']")).not.toBeNull();
-  const ld = JSON.parse(container.querySelector("script[type='application/ld+json']").textContent);
-  expect(ld.map((item) => item["@type"])).toEqual(["Organization", "WebSite", "SoftwareApplication", "FAQPage"]);
+  expect(container.querySelector("script[type='application/ld+json']")).toBeNull();
   act(() => root.unmount()); root = createRoot(container);
   expect(document.documentElement.classList.contains("site-html")).toBe(false);
 });

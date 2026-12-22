@@ -152,7 +152,11 @@ function pageText(route) {
     const sections = g.sections.map(([h, ps, list]) => `<section>${h ? `<h2>${e(h)}</h2>` : ""}${ps.map((p) => `<p>${e(p)}</p>`).join("")}${list ? `<ul>${list.map((li) => `<li>${e(li)}</li>`).join("")}</ul>` : ""}</section>`).join("");
     const faqs = `<section><h2>Questions, answered.</h2>${g.faqs.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join("")}</section>`;
     const sources = `<section><h2>Sources</h2><ol>${g.sources.map(([label, href]) => `<li><a href="${e(href)}">${e(label)}</a></li>`).join("")}</ol><p>Checked on ${e(GUIDES_CHECKED)}.</p></section>`;
-    body = `<h1>${e(g.h1.join(" "))}</h1><p>${e(g.lead)}</p><p>By the SalesMars team · Updated ${e(GUIDES_CHECKED)}</p>${sections}${faqs}${sources}`;
+    // Same "related guides" links people see under the article, so crawlers follow the guides to each other.
+    const { GUIDES } = siteData("guides.js");
+    const related = (g.related || []).map((slug) => GUIDES.find((x) => x.slug === slug)).filter(Boolean);
+    const more = related.length ? `<section><h2>Related guides</h2><ul>${related.map((r) => `<li><a href="/guides/${r.slug}">${e(r.h1.join(" "))}</a></li>`).join("")}</ul><p><a href="/guides">All guides</a></p></section>` : "";
+    body = `<h1>${e(g.h1.join(" "))}</h1><p>${e(g.lead)}</p><p>By the SalesMars team · Updated ${e(GUIDES_CHECKED)}</p>${sections}${faqs}${sources}${more}`;
   } else if (route === "calculator") {
     body = "<h1>How much do slow replies cost you?</h1><p>Leads called within 5 minutes are far more likely to qualify. Put in your numbers to see what waiting costs each month.</p>";
   } else {
@@ -179,11 +183,14 @@ function hreflang() {
   return `<link rel="alternate" hreflang="en" href="${SITE}/" /><link rel="alternate" hreflang="en-IN" href="${SITE}/india" /><link rel="alternate" hreflang="x-default" href="${SITE}/" />`;
 }
 
-/** Every public page with today's build date. Login, signup and the app are not listed. */
+/**
+ * Every public page. Login, signup and the app are not listed. lastmod only where we know the real date the text changed
+ * (the guides' "checked" date): a build date on every page teaches Google to ignore lastmod. Google ignores priority.
+ */
 function sitemap(routes) {
-  const day = new Date().toISOString().slice(0, 10);
-  const pri = { "": "1.0", pricing: "0.9", calculator: "0.7", privacy: "0.3", terms: "0.3", "data-policy": "0.3" };
-  const urls = ["", ...routes].map((r) => `  <url><loc>${SITE}/${r}</loc><lastmod>${day}</lastmod><priority>${pri[r] ?? "0.8"}</priority></url>`).join("\n");
+  const { GUIDES_CHECKED } = siteData("guides.js");
+  const guidesDay = new Date(`${GUIDES_CHECKED} UTC`).toISOString().slice(0, 10);
+  const urls = ["", ...routes].map((r) => `  <url><loc>${SITE}/${r}</loc>${r.startsWith("guides") ? `<lastmod>${guidesDay}</lastmod>` : ""}</url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

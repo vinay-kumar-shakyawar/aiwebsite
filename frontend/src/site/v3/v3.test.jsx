@@ -66,7 +66,7 @@ test("audience pages: own h1, India page priced in rupees with a +91 demo, links
   expect(text(el.querySelector("h1"))).toBe("Every lead called in 5 minutes, priced in rupees for Indian businesses.");
   expect(el.querySelector('select[aria-label="Country code"]').value).toBe("IN");
   expect(el.textContent).toContain("₹5,000");
-  expect([...el.querySelectorAll('nav[aria-label="SalesMars for other teams"] a')].map((a) => a.getAttribute("href"))).toEqual(["/agencies", "/real-estate", "/consultants", "/startups", "/pricing", "/about"]);
+  expect([...el.querySelectorAll('nav[aria-label="SalesMars for other teams"] a')].map((a) => a.getAttribute("href"))).toEqual(["/agencies", "/real-estate", "/consultants", "/startups", "/pricing", "/about", "/contact"]);
   expect(document.head.querySelector('link[rel="canonical"]').getAttribute("href")).toMatch(/\/india$/);
   await act(async () => root.render(<AudiencePage slug="agencies" />));
   expect(text(el.querySelector("h1"))).toMatch(/^You’re on client calls all day\./);

@@ -54,8 +54,12 @@ function jsonLd(home, page) {
   const org = {
     "@type": "Organization", "@id": `${SITE}/#org`, name: COMPANY.brand, legalName: COMPANY.legalName, url: `${SITE}/`,
     logo: `${SITE}/site/logo.png`, email: COMPANY.email, telephone: COMPANY.phone,
-    address: { "@type": "PostalAddress", streetAddress: "7th Avenue, Gaur City 1", addressLocality: "Greater Noida West", addressRegion: "Uttar Pradesh", addressCountry: "IN" },
-    parentOrganization: { "@type": "Organization", name: COMPANY.tradeName, legalName: COMPANY.legalName, url: COMPANY.parentUrl },
+    address: { "@type": "PostalAddress", streetAddress: "7th Avenue, Gaur City 1", addressLocality: "Greater Noida West", addressRegion: "Uttar Pradesh", postalCode: COMPANY.postalCode, addressCountry: "IN" },
+    contactPoint: [
+      { "@type": "ContactPoint", contactType: "sales", telephone: COMPANY.salesPhone, email: COMPANY.salesEmail, areaServed: "Worldwide", availableLanguage: ["English", "Hindi"] },
+      { "@type": "ContactPoint", contactType: "customer support", telephone: COMPANY.phone, email: COMPANY.email, availableLanguage: ["English", "Hindi"] },
+    ],
+    parentOrganization: { "@type": "Organization", name: COMPANY.tradeName, legalName: COMPANY.legalName, url: COMPANY.parentUrl, sameAs: COMPANY.parentProfiles },
   };
   // Official profiles (LinkedIn, Product Hunt, G2, Crunchbase...): tells Google and AI assistants these are all the same SalesMars.
   if (COMPANY.profiles.length) org.sameAs = COMPANY.profiles;
@@ -75,6 +79,10 @@ function jsonLd(home, page) {
     const guide = guideFor(page.route);
     const crumbs = [[COMPANY.brand, `${SITE}/`], ...(guide ? [["Guides", `${SITE}/guides`]] : []), [page.title.split(" · ")[0], url]];
     graph.push({ "@type": "BreadcrumbList", itemListElement: crumbs.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
+    if (page.route === "about" || page.route === "contact") {
+      const { TEAM } = siteData("company.js");
+      TEAM.forEach((m) => graph.push({ "@type": "Person", name: m.name, jobTitle: m.role, description: m.about, worksFor: { "@id": `${SITE}/#org` }, ...(m.linkedin ? { sameAs: [m.linkedin] } : {}) }));
+    }
     if (guide) {
       const { GUIDES_CHECKED } = siteData("guides.js");
       const day = new Date(`${GUIDES_CHECKED} UTC`).toISOString().slice(0, 10);
@@ -124,7 +132,7 @@ function homeText() {
 /** Links every pre-rendered page carries, so crawlers can reach all of them. */
 function pageLinks() {
   const { AUDIENCE_PAGES } = siteData("pages.js");
-  return `<nav><a href="/">Home</a> · ${AUDIENCE_PAGES.map((p) => `<a href="/${p.slug}">${escape(p.nav)}</a>`).join(" · ")} · <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/guides">Guides</a> · <a href="/calculator">Lead loss calculator</a></nav>`;
+  return `<nav><a href="/">Home</a> · ${AUDIENCE_PAGES.map((p) => `<a href="/${p.slug}">${escape(p.nav)}</a>`).join(" · ")} · <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/guides">Guides</a> · <a href="/calculator">Lead loss calculator</a></nav>`;
 }
 
 /** Pre-rendered text for the other site pages (same words the page shows), placed in #root and replaced by React on load. */
@@ -142,7 +150,10 @@ function pageText(route) {
   } else if (route === "pricing") {
     body = `<h1>${e(PRICING_PAGE.h1.join(" "))}</h1><p>${e(PRICING_PAGE.lead)}</p>${planText()}<section><h2>What a call costs at the voice providers.</h2>${CALL_COSTS.rows.map(([n, p, t]) => `<h3>${e(n)}: ${e(p)}</h3><p>${e(t)}</p>`).join("")}<p>${e(CALL_COSTS.example)} Prices checked on ${e(CALL_COSTS.checked)}; GST extra.</p></section>${faq}`;
   } else if (route === "about") {
-    body = `<h1>${e(ABOUT_PAGE.h1.join(" "))}</h1><p>${e(ABOUT_PAGE.lead)}</p>${ABOUT_PAGE.points.map(([t, d]) => `<h2>${e(t)}</h2><p>${e(d)}</p>`).join("")}<h2>Talk to the team</h2><p>${e(COMPANY.tradeName)}, a brand of ${e(COMPANY.legalName)}. Office: ${e(COMPANY.operationalAddress)}. SalesMars support: ${e(COMPANY.email)}. Phone: ${e(COMPANY.phone)}.</p>`;
+    body = `<h1>${e(ABOUT_PAGE.h1.join(" "))}</h1><p>${e(ABOUT_PAGE.lead)}</p>${ABOUT_PAGE.points.map(([t, d]) => `<h2>${e(t)}</h2><p>${e(d)}</p>`).join("")}${contactText()}${teamText()}`;
+  } else if (route === "contact") {
+    const { CONTACT_PAGE } = siteData("pages.js");
+    body = `<h1>${e(CONTACT_PAGE.h1.join(" "))}</h1><p>${e(CONTACT_PAGE.lead)}</p>${contactText()}${teamText()}`;
   } else if (route === "guides") {
     const { GUIDES, GUIDES_PAGE } = siteData("guides.js");
     body = `<h1>${e(GUIDES_PAGE.h1.join(" "))}</h1><p>${e(GUIDES_PAGE.lead)}</p><ul>${GUIDES.map((g) => `<li><a href="/guides/${g.slug}">${e(g.h1.join(" "))}</a>: ${e(g.description)}</li>`).join("")}</ul>`;
@@ -163,6 +174,20 @@ function pageText(route) {
     return "";
   }
   return `<div style="position:absolute;left:-10000px;top:0;width:1px;height:1px;overflow:hidden">${body}${pageLinks()}</div>`;
+}
+
+/** Phone numbers, emails and addresses (same as the About and Contact pages, from arevei.com/contact). */
+function contactText() {
+  const { COMPANY } = siteData("company.js");
+  const e = escape;
+  return `<section><h2>Talk to the team</h2><ul><li>Sales and partnerships: <a href="tel:${COMPANY.salesPhone.replace(/\s/g, "")}">${e(COMPANY.salesPhone)}</a></li><li>SalesMars support: <a href="tel:${COMPANY.phone.replace(/\s/g, "")}">${e(COMPANY.phone)}</a>, <a href="mailto:${e(COMPANY.email)}">${e(COMPANY.email)}</a></li><li>Marketing and sales email: ${e(COMPANY.salesEmail)}</li><li>General enquiries: ${e(COMPANY.generalEmail)}</li><li>Office: ${e(COMPANY.operationalAddress)}</li><li>Registered address: ${e(COMPANY.registeredAddress)}</li><li>${e(COMPANY.brand)} is made by ${e(COMPANY.tradeName)}, a brand of ${e(COMPANY.legalName)}.</li></ul></section>`;
+}
+
+/** The team (arevei.com/team). */
+function teamText() {
+  const { TEAM } = siteData("company.js");
+  const e = escape;
+  return `<section><h2>Who builds SalesMars? The Arevei team.</h2>${TEAM.map((m) => `<h3>${e(m.name)}, ${e(m.role)}</h3><p>${e(m.about)}${m.linkedin ? ` <a href="${e(m.linkedin)}">LinkedIn</a>` : ""}</p>`).join("")}</section>`;
 }
 
 /** The plans with their prices (same data and wording as the pricing section), in US dollars and Indian rupees. */
@@ -238,8 +263,8 @@ function guideFor(route) {
 
 /** All pre-rendered routes: the fixed pages above plus the audience pages and /pricing from src/site/lib/pages.js. */
 function allPages() {
-  const { AUDIENCE_PAGES, PRICING_PAGE, ABOUT_PAGE } = siteData("pages.js");
-  return [...AUDIENCE_PAGES.map((p) => [p.slug, p.title, p.description]), ["pricing", PRICING_PAGE.title, PRICING_PAGE.description], ["about", ABOUT_PAGE.title, ABOUT_PAGE.description], ...guidePages(), ...PAGES];
+  const { AUDIENCE_PAGES, PRICING_PAGE, ABOUT_PAGE, CONTACT_PAGE } = siteData("pages.js");
+  return [...AUDIENCE_PAGES.map((p) => [p.slug, p.title, p.description]), ["pricing", PRICING_PAGE.title, PRICING_PAGE.description], ["about", ABOUT_PAGE.title, ABOUT_PAGE.description], ["contact", CONTACT_PAGE.title, CONTACT_PAGE.description], ...guidePages(), ...PAGES];
 }
 
 function subpageHtml(base, route, title, description) {

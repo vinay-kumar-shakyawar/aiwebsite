@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { detectCountry } from "../lib/country";
 import { useMeta } from "../lib/meta";
-import { ABOUT_PAGE, AUDIENCE_PAGES, CALL_COSTS, PRICING_PAGE } from "../lib/pages";
-import { COMPANY } from "../lib/company";
+import { ABOUT_PAGE, AUDIENCE_PAGES, CALL_COSTS, CONTACT_PAGE, PRICING_PAGE } from "../lib/pages";
+import { COMPANY, TEAM } from "../lib/company";
 import { Nav } from "../components/Nav";
 import { SetupModal } from "../components/SetupModal";
 import { Footer } from "../components/Sections";
@@ -47,6 +47,7 @@ function OtherPages({ current }) {
       {AUDIENCE_PAGES.filter((p) => p.slug !== current).map((p) => (<li key={p.slug}><a href={`/${p.slug}`} className="v3-btn v3-sec-btn h-11 text-[14px]">{p.nav}</a></li>))}
       {current !== "pricing" && <li><a href="/pricing" className="v3-btn v3-sec-btn h-11 text-[14px]">Pricing</a></li>}
       {current !== "about" && <li><a href="/about" className="v3-btn v3-sec-btn h-11 text-[14px]">About SalesMars</a></li>}
+      {current !== "contact" && <li><a href="/contact" className="v3-btn v3-sec-btn h-11 text-[14px]">Contact</a></li>}
     </ul>
   </nav>);
 }
@@ -128,17 +129,55 @@ export function CallCosts() {
   </section>);
 }
 
-/** /about: who makes SalesMars, what it does and how to reach the team. */
+const tel = (n) => `tel:${n.replace(/\s/g, "")}`;
+const A = ({ href, children }) => <a href={href} className="text-site-amber hover:underline">{children}</a>;
+
+/** Phone numbers, emails and addresses, the same on About and Contact (source: arevei.com/contact). */
+function contactFacts() {
+  return [
+    ["Sales and partnerships", <A key="s" href={tel(COMPANY.salesPhone)}>{COMPANY.salesPhone}</A>],
+    ["SalesMars support", <span key="p"><A href={tel(COMPANY.phone)}>{COMPANY.phone}</A> · <A href={`mailto:${COMPANY.email}`}>{COMPANY.email}</A></span>],
+    ["Marketing and sales email", <A key="m" href={`mailto:${COMPANY.salesEmail}`}>{COMPANY.salesEmail}</A>],
+    ["General enquiries", <A key="g" href={`mailto:${COMPANY.generalEmail}`}>{COMPANY.generalEmail}</A>],
+    ["Book a meeting", <A key="b" href={COMPANY.meetingUrl}>Pick a time with the team</A>],
+    ["Office", COMPANY.operationalAddress],
+    ["Registered address", COMPANY.registeredAddress],
+    ["Company", `${COMPANY.brand} is made by ${COMPANY.tradeName}, a brand of ${COMPANY.legalName}`],
+  ];
+}
+
+function Facts({ id, title, facts }) {
+  return (<section aria-labelledby={id} className="v3-panel px-7 py-6">
+    <h2 id={id} className="text-[20px] font-[450] leading-[28px] tracking-[-0.02em]">{title}</h2>
+    <dl className="mt-4 grid gap-4">
+      {facts.map(([k, v]) => (<div key={k} className="grid gap-1 border-t border-[var(--v-line)] pt-4 sm:grid-cols-[200px_1fr]">
+        <dt className="v3-label">{k}</dt><dd className="text-[15px] leading-6">{v}</dd>
+      </div>))}
+    </dl>
+  </section>);
+}
+
+/** The people behind SalesMars (arevei.com/team), with their LinkedIn profiles. */
+function Team() {
+  return (<section aria-labelledby="teamh" className="py-20">
+    <div className="wrap">
+      <Head id="teamh" a="Who builds SalesMars?" b="The Arevei team." side={<p className="v3-body">Real people you can look up. SalesMars is built and supported by the team at Arevei in Greater Noida, India.</p>} />
+      <ul className="mt-10 grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+        {TEAM.map((m) => (<li key={m.name} className="v3-panel flex flex-col gap-2 px-7 py-6">
+          <h3 className="text-[20px] font-[450] leading-[28px] tracking-[-0.02em]">{m.name}</h3>
+          <p className="v3-label">{m.role}</p>
+          <p className="v3-body flex-1 text-[15px]">{m.about}</p>
+          {m.linkedin && <a href={m.linkedin} target="_blank" rel="noopener noreferrer" className="text-[14px] text-site-amber hover:underline">LinkedIn profile</a>}
+        </li>))}
+      </ul>
+    </div>
+  </section>);
+}
+
+/** /about: who makes SalesMars, what it does, the team and how to reach them. */
 export function AboutPage() {
   useMeta({ title: ABOUT_PAGE.title, description: ABOUT_PAGE.description, path: "/about" });
   const country = useMemo(detectCountry, []);
-  const facts = [
-    ["Made by", `${COMPANY.tradeName}, a brand of ${COMPANY.legalName}`],
-    ["Office", COMPANY.operationalAddress],
-    ["Registered address", COMPANY.registeredAddress],
-    ["SalesMars support", <a key="e" href={`mailto:${COMPANY.email}`} className="text-site-amber hover:underline">{COMPANY.email}</a>],
-    ["Phone", <a key="p" href={`tel:${COMPANY.phone.replace(/\s/g, "")}`} className="text-site-amber hover:underline">{COMPANY.phone}</a>],
-  ];
   return (<div className="rf v3">
     <Nav />
     <main>
@@ -150,19 +189,41 @@ export function AboutPage() {
               <p className="v3-body mt-1.5">{d}</p>
             </li>))}
           </ul>
-          <section aria-labelledby="contacth" className="v3-panel px-7 py-6">
-            <h2 id="contacth" className="text-[20px] font-[450] leading-[28px] tracking-[-0.02em]">Talk to the team</h2>
-            <dl className="mt-4 grid gap-4">
-              {facts.map(([k, v]) => (<div key={k} className="grid gap-1 border-t border-[var(--v-line)] pt-4 sm:grid-cols-[180px_1fr]">
-                <dt className="v3-label">{k}</dt><dd className="text-[15px] leading-6">{v}</dd>
-              </div>))}
-            </dl>
-          </section>
+          <Facts id="contacth" title="Talk to the team" facts={contactFacts()} />
         </div>
       </PageHero>
+      <Team />
       <HowItWorks />
       <LiveDemo country={country} />
       <OtherPages current="about" />
+      <FinalCta />
+    </main>
+    <Footer />
+    <SetupModal />
+  </div>);
+}
+
+/** /contact: every way to reach the team, the same details as arevei.com/contact. */
+export function ContactPage() {
+  useMeta({ title: CONTACT_PAGE.title, description: CONTACT_PAGE.description, path: "/contact" });
+  const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(COMPANY.operationalAddress)}`;
+  return (<div className="rf v3">
+    <Nav />
+    <main>
+      <PageHero h1={CONTACT_PAGE.h1} lead={CONTACT_PAGE.lead}>
+        <div className="mt-16 grid gap-2 lg:grid-cols-[1.4fr_1fr]">
+          <Facts id="contacth" title="Phone, email and address" facts={contactFacts()} />
+          <section aria-labelledby="visith" className="v3-panel flex flex-col gap-3 px-7 py-6">
+            <h2 id="visith" className="text-[20px] font-[450] leading-[28px] tracking-[-0.02em]">Visit the office</h2>
+            <p className="v3-body">{COMPANY.operationalAddress}</p>
+            <a href={map} target="_blank" rel="noopener noreferrer" className="text-[14px] text-site-amber hover:underline">Open in Google Maps</a>
+            <p className="v3-body mt-4 text-[15px]">Calls are answered on working days. For a faster start, try the product: your first 5 AI calls are free.</p>
+            <SignupLink plan="free" className="v3-btn v3-pri mt-2 self-start">Start free</SignupLink>
+          </section>
+        </div>
+      </PageHero>
+      <Team />
+      <OtherPages current="contact" />
       <FinalCta />
     </main>
     <Footer />

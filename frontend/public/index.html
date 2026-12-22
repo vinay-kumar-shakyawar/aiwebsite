@@ -5,7 +5,10 @@
         <!-- Google Tag Manager (not on localhost, so local testing does not count as visits) -->
         <script>
           if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-            (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5VR6RW85');
+            // Tag Manager starts 2.5 s after the page has loaded (when the browser is idle), so it does not hold up the first paint (it blocked the main thread for ~750 ms).
+            // Events pushed to dataLayer before then are queued and sent once it loads.
+            window.dataLayer=window.dataLayer||[];
+            (function(w,d,s,l,i){var go=function(){w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);};var later=function(){setTimeout(function(){(w.requestIdleCallback||setTimeout)(go)},2500)};if(d.readyState==='complete')later();else w.addEventListener('load',later);})(window,document,'script','dataLayer','GTM-5VR6RW85');
           }
         </script>
         <!-- End Google Tag Manager -->
@@ -50,11 +53,11 @@
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <!-- Inter: the public SalesMars site (src/site) and the app's SalesMars screens. -->
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" /></noscript>
         <!-- Older screens and the code editor: Manrope, JetBrains Mono, Cabinet Grotesk (all display=swap, so text shows at once). -->
-        <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+        <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" /><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" /></noscript>
         <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-        <link href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@900,800,700,500&display=swap" rel="stylesheet" />
+        <link rel="preload" as="style" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@900,800,700,500&display=swap" onload="this.onload=null;this.rel='stylesheet'" /><noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@900,800,700,500&display=swap" /></noscript>
         <!--
         manifest.json provides metadata used when your web app is installed on a
         user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/

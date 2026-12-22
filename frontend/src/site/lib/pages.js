@@ -99,6 +99,13 @@ export const CALL_COSTS = {
 };
 
 // /about: who makes SalesMars (site audit, trust). Facts only, from company.js and the product itself.
+export const CONTACT_PAGE = {
+  title: "Contact SalesMars · sales, support and office",
+  description: "Call SalesMars sales on +91 962 5440 855 or support on +91 120 4534 296, email the team, or visit the Arevei office in Greater Noida West.",
+  h1: ["Contact SalesMars.", "Talk to a real person."],
+  lead: "Questions about plans, a setup for your team or help with your account: call, email or book a meeting. SalesMars is made by Arevei, a brand of Shakyawar Mediatech LLP.",
+};
+
 export const ABOUT_PAGE = {
   title: "About SalesMars · AI sales team by Arevei",
   description: "SalesMars is an AI sales team that calls and qualifies every new lead within 5 minutes. Built by Arevei (Shakyawar Mediatech LLP) in Greater Noida, India.",

@@ -28,7 +28,7 @@ test("/preview/v3 renders every section in the home page order, one heading styl
   const root = createRoot(el);
   await act(async () => root.render(<V3Home />));
   const ids = [...el.querySelectorAll("section")].map((s) => s.id || s.getAttribute("aria-labelledby"));
-  expect(ids).toEqual(["hero", "watch", "super", "problem", "calculator", "how-it-works", "live-demo", "crew", "industries", "feat", "pricing", "faq", "final"]);
+  expect(ids).toEqual(["hero", "watch", "super", "problem", "calculator", "how-it-works", "live-demo", "crew", "industries", "customers", "feat", "pricing", "faq", "final"]);
   const h = [...el.querySelectorAll("h1, h2")].map(text);
   expect(h[0]).toBe("Qualify every lead in 5 minutes, while you focus on strategy.");
   expect(h).toEqual(expect.arrayContaining(["Be the lead. Watch SalesMars close you.", "Questions, answered.", "Start free. Grow when it works."]));

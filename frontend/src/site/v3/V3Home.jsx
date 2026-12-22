@@ -7,6 +7,7 @@ import { Footer } from "../components/Sections";
 import { Calculator } from "./Calculator";
 import { LiveDemo } from "./LiveDemo";
 import { Pricing } from "./Pricing";
+import { Testimonials } from "./Testimonials";
 import { Crew, Features, FaqSection, FinalCta, Hero, HowItWorks, Industries, Problem, ProductVideo, Superintelligence } from "./Sections";
 import "../refined/refined.css";
 import "./v3.css";
@@ -28,6 +29,7 @@ export default function V3Home({ live = false }) {
         <LiveDemo country={country}/>
         <Crew />
         <Industries />
+        <Testimonials />
         <Features />
         <Pricing country={country}/>
         <FaqSection />

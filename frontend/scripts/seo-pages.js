@@ -135,6 +135,7 @@ function homeText() {
     `<h1>${e(HERO_LINE)}</h1>`, `<p>${e(DESCRIPTION)}</p>`,
     `<p><a href="/register?plan=free">Start free: 5 AI calls included</a> · <a href="#live-demo">Get a demo call now</a></p>`,
     ...sections.map(([h, ps]) => `<section><h2>${e(h)}</h2>${ps.map((p) => `<p>${e(p)}</p>`).join("")}</section>`),
+    `<section><h2>Teams that stopped chasing leads. In their own words.</h2>${siteData("testimonials.js").TESTIMONIALS.map((t) => `<blockquote><p>${e(t.quote)}</p><footer>${e([t.name, t.role, t.company].filter(Boolean).join(", "))}, rated ${t.stars} out of 5</footer></blockquote>`).join("")}</section>`,
     `<section><h2>Questions, answered.</h2>${FAQS.map(([q, a]) => `<h3>${e(q)}</h3><p>${e(a)}</p>`).join("")}</section>`,
     pageLinks(),
   ].join("");

@@ -46,6 +46,18 @@ function siteData(file) {
   return box.__out;
 }
 
+/** One team member as a schema.org Person (arevei.com/team). */
+function person(m) {
+  return { "@type": "Person", name: m.name, jobTitle: m.role, description: m.about, image: `${SITE}${m.photo}`, url: `${SITE}/about#team`, worksFor: { "@id": `${SITE}/#org` }, ...(m.linkedin ? { sameAs: [m.linkedin] } : {}) };
+}
+
+/** The guides' named author as a Person. */
+function guideAuthor() {
+  const { GUIDES_AUTHOR } = siteData("guides.js");
+  const { TEAM } = siteData("company.js");
+  return person(TEAM.find((m) => m.name === GUIDES_AUTHOR));
+}
+
 /** Structured data for search engines and AI assistants. The FAQ and product entries are for the home page only. */
 function jsonLd(home, page) {
   const { FAQS, DESCRIPTION } = siteData("content.js");
@@ -81,7 +93,7 @@ function jsonLd(home, page) {
     graph.push({ "@type": "BreadcrumbList", itemListElement: crumbs.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
     if (page.route === "about" || page.route === "contact") {
       const { TEAM } = siteData("company.js");
-      TEAM.forEach((m) => graph.push({ "@type": "Person", name: m.name, jobTitle: m.role, description: m.about, worksFor: { "@id": `${SITE}/#org` }, ...(m.linkedin ? { sameAs: [m.linkedin] } : {}) }));
+      TEAM.forEach((m) => graph.push(person(m)));
     }
     if (guide) {
       const { GUIDES_CHECKED } = siteData("guides.js");
@@ -89,7 +101,7 @@ function jsonLd(home, page) {
       graph.push({
         "@type": "Article", "@id": `${url}#article`, headline: guide.h1.join(" "), description: guide.description, url, mainEntityOfPage: { "@id": `${url}#page` },
         datePublished: day, dateModified: day, inLanguage: "en", image: `${SITE}/site/og-image.png`,
-        author: { "@type": "Organization", "@id": `${SITE}/#org`, name: `${COMPANY.brand} team` }, publisher: { "@id": `${SITE}/#org` },
+        author: guideAuthor(), publisher: { "@id": `${SITE}/#org` },
         citation: guide.sources.map(([, href]) => href),
       });
       graph.push({ "@type": "FAQPage", mainEntity: guide.faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
@@ -167,7 +179,7 @@ function pageText(route) {
     const { GUIDES } = siteData("guides.js");
     const related = (g.related || []).map((slug) => GUIDES.find((x) => x.slug === slug)).filter(Boolean);
     const more = related.length ? `<section><h2>Related guides</h2><ul>${related.map((r) => `<li><a href="/guides/${r.slug}">${e(r.h1.join(" "))}</a></li>`).join("")}</ul><p><a href="/guides">All guides</a></p></section>` : "";
-    body = `<h1>${e(g.h1.join(" "))}</h1><p>${e(g.lead)}</p><p>By the SalesMars team · Updated ${e(GUIDES_CHECKED)}</p>${sections}${faqs}${sources}${more}`;
+    body = `<h1>${e(g.h1.join(" "))}</h1><p>${e(g.lead)}</p><p>By ${e(guideAuthor().name)}, ${e(guideAuthor().jobTitle)} · Updated ${e(GUIDES_CHECKED)}</p>${sections}${faqs}<section><h2>Written by</h2><p>${e(guideAuthor().name)}, ${e(guideAuthor().jobTitle)}, Arevei. ${e(guideAuthor().description)} <a href="/about#team">The team</a></p></section>${sources}${more}`;
   } else if (route === "calculator") {
     body = "<h1>How much do slow replies cost you?</h1><p>Leads called within 5 minutes are far more likely to qualify. Put in your numbers to see what waiting costs each month.</p>";
   } else {
@@ -187,7 +199,7 @@ function contactText() {
 function teamText() {
   const { TEAM } = siteData("company.js");
   const e = escape;
-  return `<section><h2>Who builds SalesMars? The Arevei team.</h2>${TEAM.map((m) => `<h3>${e(m.name)}, ${e(m.role)}</h3><p>${e(m.about)}${m.linkedin ? ` <a href="${e(m.linkedin)}">LinkedIn</a>` : ""}</p>`).join("")}</section>`;
+  return `<section><h2>Who builds SalesMars? The Arevei team.</h2>${TEAM.map((m) => `<img src="${e(m.photo)}" alt="${e(m.name)}" width="96" height="96" loading="lazy"><h3>${e(m.name)}, ${e(m.role)}</h3><p>${e(m.about)}${m.linkedin ? ` <a href="${e(m.linkedin)}">LinkedIn</a>` : ""}</p>`).join("")}</section>`;
 }
 
 /** The plans with their prices (same data and wording as the pricing section), in US dollars and Indian rupees. */

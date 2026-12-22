@@ -159,11 +159,12 @@ function Facts({ id, title, facts }) {
 
 /** The people behind SalesMars (arevei.com/team), with their LinkedIn profiles. */
 function Team() {
-  return (<section aria-labelledby="teamh" className="py-20">
+  return (<section id="team" aria-labelledby="teamh" className="py-20">
     <div className="wrap">
       <Head id="teamh" a="Who builds SalesMars?" b="The Arevei team." side={<p className="v3-body">Real people you can look up. SalesMars is built and supported by the team at Arevei in Greater Noida, India.</p>} />
       <ul className="mt-10 grid gap-2 md:grid-cols-2 lg:grid-cols-3">
         {TEAM.map((m) => (<li key={m.name} className="v3-panel flex flex-col gap-2 px-7 py-6">
+          <img src={m.photo} alt={m.name} width="96" height="96" loading="lazy" className="mb-2 h-24 w-24 rounded-full object-cover" />
           <h3 className="text-[20px] font-[450] leading-[28px] tracking-[-0.02em]">{m.name}</h3>
           <p className="v3-label">{m.role}</p>
           <p className="v3-body flex-1 text-[15px]">{m.about}</p>

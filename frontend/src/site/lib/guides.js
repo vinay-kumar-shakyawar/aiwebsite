@@ -4,12 +4,14 @@
 // Section shape: [heading, [paragraphs], optional [list items]].
 
 export const GUIDES_CHECKED = "18 December 2026";
+// Named author of every guide (one of TEAM in company.js), chosen by the team on 22 December 2026.
+export const GUIDES_AUTHOR = "Vinay Kumar Shakyawar";
 
 export const GUIDES_PAGE = {
   title: "Guides: lead response, qualification and follow-up · SalesMars",
   description: "Practical guides for founders and sales teams: why speed to lead matters, how to qualify leads with an AI voice agent, follow-up cadences, and what an AI SDR costs in India.",
   h1: ["Guides.", "Answer every lead faster, and better."],
-  lead: "Practical guides on lead response, qualification and follow-up, written by the SalesMars team. Every figure links to its source.",
+  lead: "Practical guides on lead response, qualification and follow-up, written by Vinay Kumar Shakyawar, founder of Arevei, the company behind SalesMars. Every figure links to its source.",
 };
 
 export const GUIDES = [

@@ -23,11 +23,11 @@ export const COMPANY = {
     parentProfiles: ["https://www.linkedin.com/company/areveiofficial/", "https://twitter.com/areveiofficial", "https://www.facebook.com/TheAreVei/"],
 };
 
-// The people behind SalesMars, as listed on arevei.com/team. linkedin is empty where arevei.com shows none.
+// The people behind SalesMars, as listed on arevei.com/team (photos from there too, cropped to 400 px). linkedin is empty where arevei.com shows none.
 export const TEAM = [
-    { name: "Vinay Kumar Shakyawar", role: "Founder & CEO", about: "Leads growth strategy, client direction and the AI-powered marketing vision.", linkedin: "https://www.linkedin.com/in/vinaykumarshakyawar/" },
-    { name: "Bishwa Vijay", role: "CTO", about: "Leads technology planning, platform architecture and technical delivery.", linkedin: "" },
-    { name: "Rishabh Katiyar", role: "Full Stack Engineer", about: "Builds the SalesMars app, its integrations and the website.", linkedin: "https://www.linkedin.com/in/rishabh-katiyar-79593a218/" },
-    { name: "Varun Pandey", role: "Brand Manager", about: "Manages brand direction, messaging and content.", linkedin: "https://www.linkedin.com/in/varun-pandey-109514274/" },
-    { name: "Karthik Shakya", role: "Web Developer", about: "Builds website and interface features.", linkedin: "https://www.linkedin.com/in/karthik-shakyawar-8a0b35243/" },
+    { name: "Vinay Kumar Shakyawar", photo: "/site/team/vinay-kumar-shakyawar.webp", role: "Founder & CEO", about: "Leads growth strategy, client direction and the AI-powered marketing vision.", linkedin: "https://www.linkedin.com/in/vinaykumarshakyawar/" },
+    { name: "Bishwa Vijay", photo: "/site/team/bishwa-vijay.webp", role: "CTO", about: "Leads technology planning, platform architecture and technical delivery.", linkedin: "" },
+    { name: "Rishabh Katiyar", photo: "/site/team/rishabh-katiyar.webp", role: "Full Stack Engineer", about: "Builds the SalesMars app, its integrations and the website.", linkedin: "https://www.linkedin.com/in/rishabh-katiyar-79593a218/" },
+    { name: "Varun Pandey", photo: "/site/team/varun-pandey.webp", role: "Brand Manager", about: "Manages brand direction, messaging and content.", linkedin: "https://www.linkedin.com/in/varun-pandey-109514274/" },
+    { name: "Karthik Shakya", photo: "/site/team/karthik-shakya.webp", role: "Web Developer", about: "Builds website and interface features.", linkedin: "https://www.linkedin.com/in/karthik-shakyawar-8a0b35243/" },
 ];

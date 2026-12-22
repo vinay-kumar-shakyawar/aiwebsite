@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { useMeta } from "../lib/meta";
-import { GUIDES, GUIDES_CHECKED, GUIDES_PAGE } from "../lib/guides";
+import { GUIDES, GUIDES_AUTHOR, GUIDES_CHECKED, GUIDES_PAGE } from "../lib/guides";
+import { TEAM } from "../lib/company";
 import { Nav } from "../components/Nav";
 import { SetupModal } from "../components/SetupModal";
 import { Footer } from "../components/Sections";
@@ -62,11 +63,12 @@ export default function GuidePage({ slug: slugProp }) {
   const guide = GUIDES.find((g) => g.slug === slug);
   useMeta(guide ? { title: guide.title, description: guide.description, path: `/guides/${slug}` } : { index: false });
   if (!guide) return <NotFound />;
+  const author = TEAM.find((m) => m.name === GUIDES_AUTHOR);
   const related = guide.related.map((s) => GUIDES.find((g) => g.slug === s)).filter(Boolean);
   return (<div className="rf v3">
     <Nav />
     <main>
-      <Hero crumb h1={guide.h1} lead={guide.lead} meta={`By the SalesMars team · Updated ${GUIDES_CHECKED} · ${guide.minutes} min read`} />
+      <Hero crumb h1={guide.h1} lead={guide.lead} meta={`By ${GUIDES_AUTHOR}, ${author.role} · Updated ${GUIDES_CHECKED} · ${guide.minutes} min read`} />
       <article className="wrap pb-16">
         <div className="max-w-[720px]">
           {guide.sections.map(([h, paras, list], i) => (<section key={`${h}-${i}`} className={h ? "mt-12 first:mt-0" : "mt-6"}>
@@ -91,6 +93,15 @@ export default function GuidePage({ slug: slugProp }) {
                 <dd className="v3-body mt-1.5 text-[16px] leading-[26px]">{a}</dd>
               </div>))}
             </dl>
+          </section>
+
+          <section aria-labelledby="authh" className="v3-panel mt-14 flex items-center gap-5 px-7 py-6">
+            <img src={author.photo} alt={author.name} width="72" height="72" loading="lazy" className="h-[72px] w-[72px] flex-none rounded-full object-cover" />
+            <div>
+              <p id="authh" className="v3-label">Written by</p>
+              <p className="mt-1 text-[17px] font-[500] leading-[26px]">{author.name}, {author.role}, Arevei</p>
+              <p className="v3-body text-[15px] leading-6">{author.about} <a href="/about#team" className="text-site-amber hover:underline">The team</a>{author.linkedin && <> · <a href={author.linkedin} target="_blank" rel="noopener noreferrer" className="text-site-amber hover:underline">LinkedIn</a></>}</p>
+            </div>
           </section>
 
           {guide.sources.length > 0 && <section aria-labelledby="srch" className="mt-14">

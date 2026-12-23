@@ -45,7 +45,7 @@ test("the page shows every section in its own link and opens the one in the addr
   api.get.mockResolvedValue({ data: { states: [{ key: "new", label: "New", color: "blue" }], fields: [], templates: [], organization: {} } });
   await act(async () => root.render(<SettingsCrm />));
   const links = [...container.querySelectorAll(".cs-nav a")];
-  expect(links.map((link) => link.getAttribute("href"))).toEqual(["calling", "qualification", "stages", "fields", "tags", "organisation", "templates"].map((key) => `/app/w/workspace/settings/crm/${key}`));
+  expect(links.map((link) => link.getAttribute("href"))).toEqual(["calling", "playbook", "scoring", "qualification", "stages", "fields", "tags", "organisation", "templates"].map((key) => `/app/w/workspace/settings/crm/${key}`));
   expect(container.querySelector('.cs-nav a[aria-current="page"]').textContent).toBe("Pipeline stages");
   expect(container.textContent).toContain("New");
 });

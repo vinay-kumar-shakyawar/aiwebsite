@@ -162,12 +162,16 @@ class SarvamVoiceProvider(VoiceProvider):
     def build_payload(self, base, config, session_id):
         # Per-session capability is passed as metadata, never in a URL/access log.
         proof = callback_proof(config["credentials"]["callback_token"], base["workspace_id"], session_id)
-        if config.get("payload_mode") in ("lead_context_v1", "managed_v1"):
+        if config.get("payload_mode") in ("lead_context_v1", "managed_v1", "objective_v1"):
             agent_variables = {
                 "lead_name": str(base.get("lead_name") or base.get("customer_name") or ""),
                 "lead_phone": str(base.get("lead_phone") or base.get("to_number") or ""),
                 "lead_context": str(base.get("lead_context") or ""),
             }
+            if config.get("payload_mode") == "objective_v1":
+                # The playbook's objective for this call; a plain qualification objective when the AI salesperson is off.
+                from voice_api import DEFAULT_CALL_OBJECTIVE
+                agent_variables["call_objective"] = str(base.get("call_objective") or DEFAULT_CALL_OBJECTIVE)[:4000]
             if config.get("payload_mode") == "managed_v1":
                 agent_variables.update(base.get("voice_agent_variables") or {})
             if config.get("opening_line_ready"):
@@ -204,8 +208,13 @@ class SarvamVoiceProvider(VoiceProvider):
         transcript = "\n".join(f"{turn.get('role', '')}: {turn.get('en_text', '')}" for turn in data.interaction_transcript or [])
         # Shared fact parsing retains DND/budget normalization without accepting provider scores.
         from plivo_response_adapter import PlivoResponseAdapter
+        # Core outputs every newer agent reports itself (callback, summary); older agents simply do not send them.
+        core = {key: variables.get(key) for key in ("callback_requested", "call_summary") if variables.get(key) not in (None, "")}
         call = PlivoResponseAdapter().adapt({"call_uuid": data.attempt_id, "status": statuses[data.status],
-                "qualification_data": facts, "transcript": transcript, "duration": data.duration or 0}, lead_id)
+                "qualification_data": facts, "transcript": transcript, "duration": data.duration or 0,
+                **({"summary": core["call_summary"]} if core.get("call_summary") else {}),
+                **({"callback_requested": core["callback_requested"]} if "callback_requested" in core else {})}, lead_id)
+        call.callback_text = str(variables.get("callback_time") or "").strip()[:200]
         call.provider = self.name
         call.recording_url = raw.get("_arevei_recording_url")
         call.raw_provider_data = {"attempt_id": data.attempt_id, "interaction_id": data.interaction_id}

@@ -1303,6 +1303,7 @@ from sales_team import shared_router as shared_leads_router
 from memberships import owner_router as members_router, invite_router as membership_invites_router, portal_router as sales_portal_router
 from plivo_agents import router as plivo_agents_router
 from qualification_api import router as qualification_router
+from ai_salesperson import router as ai_salesperson_router
 from crm_performance import router as crm_performance_router
 from crm_workspace import router as crm_workspace_router
 from properties import router as properties_router
@@ -1331,6 +1332,7 @@ api.include_router(managed_voice_router)
 from sarvam_inbound import router as sarvam_inbound_router
 api.include_router(sarvam_inbound_router)
 api.include_router(qualification_router)
+api.include_router(ai_salesperson_router)
 api.include_router(crm_performance_router)
 api.include_router(crm_workspace_router)
 api.include_router(properties_router)
@@ -1351,6 +1353,8 @@ api.include_router(admin_metrics_router)
 api.include_router(push_router)
 api.include_router(manager_agent_router)
 api.include_router(sales_router)
+from lead_story import router as lead_story_router
+api.include_router(lead_story_router)
 api.include_router(brain_conversation_router)
 api.include_router(brain_context_router)
 api.include_router(brain_versions_router)

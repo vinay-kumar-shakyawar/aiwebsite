@@ -72,8 +72,33 @@ async def _resolve_profile(db, ws_id, lead, workspace):
         retry={"max_attempts": workflow.get("max_attempts", 4), "retry_rules": [{"outcome": outcome.value, "delay_minutes": workflow.get("retry_delay_minutes", 30)} for outcome in RETRYABLE]}), "default"
 
 
-async def extract_facts(call, profile, model_id, business=None):
-    """LLM extracts evidence only. It cannot return a final status, score or next action."""
+CALLBACK_RULE = (
+    " Also report whether the lead asked to be called back later: callback = {requested: true/false, at_local: "
+    "'YYYY-MM-DDTHH:MM' in the lead's local time or null, quote: exact transcript quote}. Use now_local and timezone to turn "
+    "words like 'tomorrow evening', 'after 2 hours' or 'at 6' into at_local (evening = 18:00, morning = 10:00, afternoon = 15:00). "
+    "provider_callback_time, when present, is the calling agent's own note of the time. requested is true only when the lead "
+    "clearly asked to talk again later, not when they declined."
+)
+
+
+def apply_callback(call, output, transcript, workflow):
+    """Fill the call's callback from the reader's answer, only when its quote is really in the transcript."""
+    found = (output or {}).get("callback")
+    if not isinstance(found, dict) or found.get("requested") is not True:
+        return
+    quote = found.get("quote")
+    if not (isinstance(quote, str) and quote.strip() and quote.casefold() in transcript.casefold()) and not call.callback_requested:
+        return
+    from callbacks import parse_local
+    call.callback_requested = True
+    call.callback_at = call.callback_at or parse_local(found.get("at_local"), workflow)
+
+
+async def extract_facts(call, profile, model_id, business=None, workflow=None):
+    """LLM extracts evidence only. It cannot return a final status, score or next action.
+
+    It also reads a callback the lead asked for ("call me at 6") into ``call.callback_requested`` / ``call.callback_at``.
+    """
     known = call.extracted_data
     confidence = 100
     if not call.transcript.strip():
@@ -91,14 +116,19 @@ async def extract_facts(call, profile, model_id, business=None):
         "Budget uses evidence key budget; custom facts use attributes.<name>. When the product profile is empty, judge product_fit "
         "against the business description instead (what it sells and where it serves); leave it null if that does not settle it. "
         "Record attributes.visit_requested or attributes.meeting_requested as true when the lead asks for a site visit or a meeting."
+        + CALLBACK_RULE
     )
     from qualification_engine import knows_product
-    context = {"profile": profile.model_dump(mode="json"), "schema": QualificationData().model_dump(), "transcript": call.transcript[:20000]}
+    from callbacks import clock
+    context = {"profile": profile.model_dump(mode="json"), "schema": QualificationData().model_dump(), "transcript": call.transcript[:20000], **clock(workflow)}
+    if call.callback_text:
+        context["provider_callback_time"] = call.callback_text[:200]
     if business and not knows_product(profile):
         context["business"] = json.dumps(business, ensure_ascii=False, default=str)[:1500]
     prompt = json.dumps(context, ensure_ascii=False)
     try:
         output = await asyncio.wait_for(generate_json(model_id, system, prompt, temperature=0.1, max_tokens=4000), timeout=100)
+        apply_callback(call, output, call.transcript, workflow)
         extracted = output.get("qualification_data") or {}
         evidence = output.get("evidence") or {}
         grounded = {}
@@ -132,7 +162,13 @@ class CRMLeadUpdateService:
     def __init__(self, db):
         self.db = db
 
-    async def apply(self, ws_id, lead, call, result, profile, profile_id, event, history_id, attempts):
+    async def apply(self, ws_id, lead, call, result, profile, profile_id, event, history_id, attempts, decision=None):
+        """Write one call's result to the lead.
+
+        ``decision`` (from ``call_assessment``, only while the AI salesperson is on) replaces the fixed qualification rules:
+        the playbook outcome moves the stage, the owner's criteria give the score, and a call that was not a qualification
+        call leaves the qualification untouched.
+        """
         from plivo_calls import ensure_calling_workflow_config, next_calling_window_start
         now = event["received_at"]
         model = result.model_dump(mode="json")
@@ -143,16 +179,18 @@ class CRMLeadUpdateService:
         q.update({"provider": call.provider, "call_uuid": call.provider_call_id, "status": "completed" if result.call_outcome in {Outcome.CONNECTED, Outcome.CALLBACK_REQUESTED, Outcome.DND_REQUESTED} else "failed", "qualification_status": qualification_status, "qualification_category": category, "qualification_score": result.qualification_score, "summary": result.conversation_summary or result.qualification_reason, "transcript": call.transcript, "recording_url": call.recording_url, "duration": str(call.duration_seconds), "call_timestamp": now, "result_status": "received", "crm_sync_status": "synced", "qualification_processing_status": result.lead_status.value.lower(), "qualification_profile_id": profile_id, "engine_result": model, "updated_at": now})
         q.pop("scheduled_for", None)
         next_try = ""
+        workflow = await ensure_calling_workflow_config(self.db, ws_id)
         if result.next_action in {"RETRY_CALL", "CALLBACK"}:
             # Necessary work: retries and callbacks the lead asked for run on their own, whatever the daily plan says.
             from call_retry import HARD_CAP, next_retry, times_of
-            workflow = await ensure_calling_workflow_config(self.db, ws_id)
             callback = result.next_action == "CALLBACK"
             cap = HARD_CAP if callback else profile.retry.max_attempts  # a callback the lead asked for is kept even after the retry limit
             if workflow.get("enabled", True) and workflow.get("call_mode") != "manual" and attempts < cap:
                 if callback:
-                    at = call.callback_at
-                    reason = "The lead asked to be called back at this time." if at else ""
+                    # The time they asked for (or a few hours on when they gave none), fitted to the owner's callback hours.
+                    from callbacks import callback_time
+                    at = callback_time(call.callback_at, parse_time(now), workflow)
+                    reason = "The lead asked to be called back at this time." if call.callback_at else "The lead asked to be called back later and gave no time."
                 else:
                     earlier = await self.db.plivo_call_sessions.find({"workspace_id": ws_id, "lead_id": str(lead["_id"])},
                                                                      {"started_at": 1, "engine_result.call_outcome": 1}).to_list(50)
@@ -161,31 +199,45 @@ class CRMLeadUpdateService:
                     tried = times_of([s.get("started_at") for s in earlier if s.get("started_at") and (s.get("engine_result") or {}).get("call_outcome") not in picked])
                     at, reason = next_retry(result.call_outcome, attempts, parse_time(now), workflow, tried, answered)
                 if at:
-                    at = next_calling_window_start(workflow, max(at, parse_time(now)))
+                    if not callback:
+                        at = next_calling_window_start(workflow, max(at, parse_time(now)))
                     q.update({"status": "scheduled", "scheduled_for": at.isoformat(), "trigger_mode": "callback" if callback else "retry", "auto_triggered": False,
                               "retry_reason": reason, "retry_attempt": attempts + 1, "retry_limit": cap})
                     from call_retry import _zone
                     from call_notes import when_label
                     next_try = when_label(at.astimezone(_zone(workflow)))
+        if q.get("status") == "scheduled" and q.get("trigger_mode") == "callback":
+            q["callback_requested_at"] = q.get("scheduled_for")
+        from lead_memory import remembered_answers
         updates = {"last_call_outcome": result.call_outcome.value, "call_outcome": result.call_outcome.value,
             "last_call_at": (call.ended_at or call.started_at or parse_time(now)).isoformat(), "lead_status": result.lead_status.value,
             **{key: model[key] for key in ("qualification_score", "lead_temperature", "confidence_score", "qualification_reason", "disqualification_reason", "qualification_data", "next_action", "callback_at", "retry_eligible", "conversation_summary")},
             "call_attempt_count": attempts, "qualification_call": q, "qualification_status": qualification_status,
-            "communication_summary": {**(lead.get("communication_summary") or {}), "latest_summary": result.conversation_summary or result.qualification_reason, "last_call_status": q["status"], "last_call_uuid": call.provider_call_id, "last_recording_url": call.recording_url, "last_duration": str(call.duration_seconds), "qualification_score": result.qualification_score, "qualification_category": category, "qualification_status": qualification_status, "updated_at": now},
+            "communication_summary": {**(lead.get("communication_summary") or {}), "latest_summary": result.conversation_summary or result.qualification_reason, "last_call_status": q["status"], "last_call_uuid": call.provider_call_id, "last_recording_url": call.recording_url, "last_duration": str(call.duration_seconds), "qualification_score": result.qualification_score, "qualification_category": category, "qualification_status": qualification_status, "updated_at": now,
+                                      # What the lead told us so far, kept for the next call: answers, objections and what is still unknown.
+                                      **remembered_answers(lead.get("communication_summary") or {}, model.get("qualification_data") or {}, model.get("missing_information") or [], result.call_outcome in {Outcome.CONNECTED, Outcome.CALLBACK_REQUESTED})},
             "updated_at": now}
         # Preserve the configurable sales-pipeline schema while exposing engine status separately.
         if result.lead_status in {LeadStatus.JUNK, LeadStatus.UNQUALIFIED}:
             updates["status"] = "lost"
         elif qualified:
             updates["status"] = "ai_qualified"
+        # The last allowed try went unanswered: the lead moves to the stage the owner chose for unreachable leads.
+        unreached_stage = workflow.get("unreached_stage")
+        if (unreached_stage and result.call_outcome in RETRYABLE and attempts >= profile.retry.max_attempts and q.get("status") != "scheduled" and "status" not in updates
+                and lead.get("status") not in {"won", "lost", unreached_stage} and not lead.get("customer_status")):
+            updates["status"] = unreached_stage
+        if decision:
+            self.apply_decision(lead, q, updates, decision, result)
         if lead.get("status") == "won":
             updates.pop("status", None)
         if result.call_outcome == Outcome.DND_REQUESTED:
             updates["do_not_call"] = True
         # Tags that say what the call found, and a reached lead moves on from New.
         from lead_progress import CALL_TAGS, call_stage, call_tags, progress_updates
+        tag_source = model if not decision or decision["criteria_results"] is not None else {**model, "lead_temperature": None, "lead_status": ""}
         progress = await progress_updates(self.db, ws_id, {**lead, **({"status": updates["status"]} if "status" in updates else {})},
-                                          CALL_TAGS, call_tags(model), None if "status" in updates else call_stage(model))
+                                          CALL_TAGS, call_tags(tag_source), None if "status" in updates else call_stage(tag_source if decision else model))
         updates.update(progress)
         from lead_progress import split_stage_change
         stage_push = split_stage_change(updates, lead, "ai_call")  # "Stage changed · AI" in the lead's history
@@ -203,7 +255,9 @@ class CRMLeadUpdateService:
         }, extra_set=updates)
         if stage_push:
             await self.db.crm_leads.update_one({"_id": lead["_id"], "workspace_id": ws_id}, stage_push)
-        if result.next_action in {"FOLLOW_UP", "SALES_CALL", "SITE_VISIT", "BOOK_DEMO", "SEND_QUOTATION"} or result.next_action == "CALLBACK" and q["status"] != "scheduled":
+        if decision:
+            await self.decision_tasks(ws_id, lead, decision, history_id, now)
+        if (not decision and result.next_action in {"FOLLOW_UP", "SALES_CALL", "SITE_VISIT", "BOOK_DEMO", "SEND_QUOTATION"}) or result.next_action == "CALLBACK" and q["status"] != "scheduled":
             task_id = stable_id("qualification_action", ws_id, history_id, result.next_action)
             await self.db.tasks.update_one({"_id": task_id}, {"$setOnInsert": {"workspace_id": ws_id, "lead_id": str(lead["_id"]), "source": "qualification_engine", "call_history_id": str(history_id), "title": result.next_action.replace("_", " ").title(), "objective": result.qualification_reason, "agent": "sales", "deliverable_type": "crm_follow_up", "requires_approval": True, "status": "pending", "scheduled_time": now, "action_type": result.next_action, "created_at": now}}, upsert=True)
         # Cancel obsolete pending actions when a richer result supersedes a provisional result.
@@ -214,6 +268,69 @@ class CRMLeadUpdateService:
         if q.get("session_id") and ObjectId.is_valid(q["session_id"]) and (lead.get("qualification_call") or {}).get("call_uuid") == call.provider_call_id:
             session_query = {"_id": ObjectId(q["session_id"]), "workspace_id": ws_id}
         await self.db.plivo_call_sessions.update_one(session_query, {"$set": {"status": call.call_status or "completed", "call_status": call.call_status, "duration": call.duration_seconds, "transcript": call.transcript, "recording_url": call.recording_url, "completed_at": now, "result_status": "received", "crm_sync_status": "synced", "engine_result": model, "updated_at": now}})
+
+
+    @staticmethod
+    def apply_decision(lead, q, updates, decision, result):
+        """The playbook outcome replaces the fixed rules' stage move and, on a qualification call, their score."""
+        record = decision["assessment"]
+        q["scenario_id"] = record["scenario_id"]  # a callback continues this scenario
+        updates["qualification_assessment"] = record
+        dnd = result.call_outcome == Outcome.DND_REQUESTED
+        if not dnd:
+            updates.pop("status", None)
+            if decision["move_to"]:
+                updates["status"] = decision["move_to"]
+        if decision["criteria_results"] is not None:
+            # A qualification call: the owner's criteria give the score and the status.
+            status = record.get("status")
+            mapped = {"qualified": "qualified", "not_qualified": "not_qualified"}.get(status, "pending")
+            category = ("hot" if record.get("score", 0) >= 85 else "warm") if status == "qualified" else ""
+            updates["criteria_results"] = decision["criteria_results"]
+            updates.update({"qualification_score": record.get("score", 0), "qualification_status": mapped,
+                            "qualification_reason": record.get("summary") or updates.get("qualification_reason")})
+            q.update({"qualification_score": record.get("score", 0), "qualification_status": mapped, "qualification_category": category})
+            summary = updates.get("communication_summary") or {}
+            summary.update({"qualification_score": record.get("score", 0), "qualification_status": mapped, "qualification_category": category})
+        else:
+            # Any other call (a follow-up, a proposal call...): it is not a qualification, so the earlier one stays.
+            old_q = lead.get("qualification_call") or {}
+            for key in ("qualification_score", "lead_temperature", "qualification_reason", "disqualification_reason", "lead_status", "qualification_status"):
+                if key in lead:
+                    updates[key] = lead[key]
+                else:
+                    updates.pop(key, None)
+            if lead.get("qualification_data"):
+                updates["qualification_data"] = lead["qualification_data"]
+            for key in ("qualification_score", "qualification_status", "qualification_category"):
+                q[key] = old_q.get(key, q.get(key))
+            summary = updates.get("communication_summary") or {}
+            for key in ("qualification_score", "qualification_status", "qualification_category"):
+                if key in (lead.get("communication_summary") or {}):
+                    summary[key] = lead["communication_summary"][key]
+        if record.get("summary"):
+            updates["conversation_summary"] = record["summary"]
+            (updates.get("communication_summary") or {})["latest_summary"] = record["summary"]
+            q["summary"] = record["summary"]
+        if record.get("objections"):
+            summary = updates.get("communication_summary") or {}
+            summary["objections"] = list(dict.fromkeys([*(summary.get("objections") or []), *record["objections"]]))[-8:]
+        if decision["handoff"]:
+            updates.update({"ai_paused": True, "ai_paused_reason": record.get("outcome_label") or "Handed to a person", "ai_paused_at": record["at"]})
+
+    async def decision_tasks(self, ws_id, lead, decision, history_id, now):
+        """A person is told when the playbook says so: a handoff, or an outcome the owner wants to hear about."""
+        record = decision["assessment"]
+        if not (decision["handoff"] or decision["notify"]):
+            return
+        name = lead.get("name") or (lead.get("field_values") or {}).get("name") or "the lead"
+        title = f"Take over {name}: {record.get('outcome_label') or 'needs a person'}" if decision["handoff"] else f"{name}: {record.get('outcome_label') or 'call outcome'}"
+        task_id = stable_id("ai_salesperson", ws_id, history_id, record.get("outcome") or "")
+        await self.db.tasks.update_one({"_id": task_id}, {"$setOnInsert": {
+            "workspace_id": ws_id, "lead_id": str(lead["_id"]), "source": "ai_salesperson", "call_history_id": str(history_id),
+            "title": title[:160], "objective": " ".join(part for part in (record.get("summary"), f"Next step: {record['next_step']}" if record.get("next_step") else "") if part)[:1000],
+            "agent": "sales", "deliverable_type": "crm_follow_up", "requires_approval": False, "status": "pending", "scheduled_time": now,
+            "action_type": "HANDOFF" if decision["handoff"] else "NOTIFY", "created_at": now}}, upsert=True)
 
 
 class QualificationWebhookController:
@@ -333,7 +450,9 @@ class QualificationWebhookController:
             else:
                 from ai_usage import usage_scope
                 with usage_scope(ws_id, "lead_qualification", {"lead_id": lead_id}):
-                    data, confidence, summary = await extract_facts(call, profile, workspace.get("model_id"), (workspace.get("brain") or {}).get("business_profile"))
+                    from plivo_calls import ensure_calling_workflow_config
+                    workflow = await ensure_calling_workflow_config(self.db, ws_id)
+                    data, confidence, summary = await extract_facts(call, profile, workspace.get("model_id"), (workspace.get("brain") or {}).get("business_profile"), workflow)
             if not saved.get("decision"):
                 if lead.get("do_not_call"):
                     data.dnd_requested = True
@@ -341,8 +460,20 @@ class QualificationWebhookController:
                 result = LeadQualificationEngine().process(call, profile, data, attempts, confidence)
                 await self.db.plivo_call_events.update_one({"_id": event_id}, {"$set": {"decision": result.model_dump(mode="json"), "profile_snapshot": profile.model_dump(mode="json"), "profile_id": profile_id}})
             logger.info(json.dumps({"event": "qualification_result", "workspace_id": ws_id, "lead_id": lead_id, "qualification_profile_id": profile_id, "provider": provider, "provider_call_id": call.provider_call_id, "session_id": str(session["_id"]) if session else None, "normalized_status": call.call_status, "qualification_status": result.lead_status.value, "processing_duration_ms": round((time.monotonic() - processing_started) * 1000)}))
+            decision = None
+            if not stale and result.call_outcome in {Outcome.CONNECTED, Outcome.CALLBACK_REQUESTED} and call.transcript.strip():
+                # AI salesperson on: judge the call against the playbook scenario it was made for (stored once per event).
+                if "assessment" in saved:
+                    decision = saved["assessment"]
+                else:
+                    from ai_usage import usage_scope
+                    from call_assessment import run as assess_call
+                    states = (await ensure_crm_settings(self.db, ws_id)).get("states") or []
+                    with usage_scope(ws_id, "call_assessment", {"lead_id": lead_id}):
+                        decision = await assess_call(self.db, ws_id, lead, call, workspace, states, (session or {}).get("scenario_id") or "")
+                    await self.db.plivo_call_events.update_one({"_id": event_id}, {"$set": {"assessment": decision}})
             if not stale or result.call_outcome == Outcome.DND_REQUESTED:
-                await CRMLeadUpdateService(self.db).apply(ws_id, lead, call, result, profile, profile_id, event, history_id, attempts)
+                await CRMLeadUpdateService(self.db).apply(ws_id, lead, call, result, profile, profile_id, event, history_id, attempts, decision)
             await self.db.crm_call_logs.update_one({"_id": history_id}, {"$set": {"result": result.model_dump(mode="json"), "profile_id": profile_id, "profile_snapshot": profile.model_dump(mode="json"), "status": "processed", "call_result": call.model_dump(mode="json")}})
             await self.db.plivo_call_events.update_one({"_id": event_id}, {"$set": {"processing_status": "processed", "result": result.model_dump(mode="json"), "processed_at": datetime.now(timezone.utc).isoformat()}})
             await self.db.crm_leads.update_one({**query, "qualification_processing.event_id": str(event_id)}, {"$set": {"qualification_processing.status": "completed"}})

@@ -24,7 +24,7 @@ def _text(value, limit=800):
     return value[:limit]
 
 
-def deterministic_lead_context(lead, profile, settings, workspace=None):
+def deterministic_lead_context(lead, profile, settings, workspace=None, memory=""):
     """Render dynamic CRM fields with their configured labels and no schema assumptions.
 
     The offer and target customer come from the qualification profile; when it leaves them empty they come from the
@@ -85,6 +85,9 @@ def deterministic_lead_context(lead, profile, settings, workspace=None):
 
     communication = lead.get("communication_summary") or {}
     answers = communication.get("answers") or {}
+    if memory:
+        answers = {}  # the lead memory below already lists what is known and what is still unknown
+        communication = {}
     if isinstance(answers, dict) and answers:
         lines.append("Previously confirmed information:")
         for key, value in answers.items():
@@ -101,12 +104,24 @@ def deterministic_lead_context(lead, profile, settings, workspace=None):
         required_text = ", ".join(filter(None, (_text(item, 120).replace("_", " ") for item in required)))
         if required_text:
             lines.append(f"Qualification information to collect when missing: {required_text}")
-    return "\n".join(lines)[:MAX_CONTEXT_CHARS]
+    return with_memory("\n".join(lines), memory)
 
 
-async def prepare_lead_context(lead, profile, settings, workspace_id=None, model_id=None, workspace=None):
-    """Use the workspace model when configured, with a complete deterministic fallback."""
-    fallback = deterministic_lead_context(lead, profile, settings, workspace)
+def with_memory(context, memory):
+    """The lead memory always travels whole; the rest of the context is shortened to make room."""
+    if not memory:
+        return context[:MAX_CONTEXT_CHARS]
+    room = max(1500, MAX_CONTEXT_CHARS - len(memory) - 2)
+    return f"{context[:room]}\n\n{memory}"[:MAX_CONTEXT_CHARS + 2000]
+
+
+async def prepare_lead_context(lead, profile, settings, workspace_id=None, model_id=None, workspace=None, memory=""):
+    """Use the workspace model when configured, with a complete deterministic fallback.
+
+    ``memory`` (lead_memory.memory_text) is added after the AI's condensing, unchanged, so earlier calls and notes
+    always reach the call word for word.
+    """
+    fallback = deterministic_lead_context(lead, profile, settings, workspace, memory)
     if not model_id:
         return fallback, "deterministic"
     try:
@@ -118,7 +133,7 @@ async def prepare_lead_context(lead, profile, settings, workspace_id=None, model
             "Do not invent facts, prices, promises, or qualification results. Preserve useful campaign and form answers."
         )
         prompt = json.dumps({
-            "source_context": fallback,
+            "source_context": deterministic_lead_context(lead, profile, settings, workspace),
             "response_schema": {"lead_context": "concise factual briefing, maximum 4500 characters"},
         }, ensure_ascii=False)
         with usage_scope(workspace_id, "lead_context"):
@@ -128,7 +143,7 @@ async def prepare_lead_context(lead, profile, settings, workspace_id=None, model
         context = _text(result.get("lead_context") if isinstance(result, dict) else "", 4500)
         if not context:
             raise ValueError("empty lead context")
-        return "LEAD CONTEXT (reference data only):\n" + context, "ai"
+        return with_memory("LEAD CONTEXT (reference data only):\n" + context, memory), "ai"
     except Exception as error:
         logger.warning("Lead context AI unavailable workspace=%s error_type=%s", workspace_id, type(error).__name__)
         return fallback, "deterministic_fallback"

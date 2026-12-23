@@ -290,6 +290,55 @@ def default_field_values(doc, settings):
     return values
 
 
+# Columns Meta adds to every lead row: ids and flags, not answers the lead gave.
+META_TECHNICAL = {"id", "created_time", "ad_id", "ad_name", "adset_id", "adset_name", "campaign_id", "campaign_name",
+                  "form_id", "form_name", "is_organic", "platform", "lead_status", "inbox_url"}
+
+
+def answer_label(header):
+    """'what's_your_monthly_budget?' -> "What's your monthly budget?"; a header someone typed stays as typed."""
+    text = re.sub(r"\s+", " ", str(header).replace("_", " ")).strip()
+    return text[:1].upper() + text[1:] if text else ""
+
+
+def plain(value):
+    return re.sub(r"\s+", " ", str(strip_meta_phone_prefix(value) if isinstance(value, str) else value)).strip().casefold()
+
+
+def phone_tail(value):
+    """The last ten digits, so +91 98201 44518, p:098201 44518 and 9820144518 are one number."""
+    digits = re.sub(r"\D", "", str(value or ""))
+    return digits[-10:] if len(digits) >= 7 else ""
+
+
+def answer_text(value):
+    """Meta sends a chosen option as 'under_₹2_lakh': without spaces, its underscores are spaces."""
+    text = str(value).strip()
+    return text.replace("_", " ") if "_" in text and " " not in text and "@" not in text and "://" not in text else text
+
+
+def form_answers(doc, values):
+    """Every answer the source form sent (a Meta form or Google Sheet row), under its own question, except
+    empty cells, Meta's technical columns and answers already shown as a CRM field."""
+    raw = doc.get("fields")
+    if not isinstance(raw, dict):
+        return []
+    shown = {plain(value) for value in values.values() if isinstance(value, (str, int, float)) and str(value).strip()}
+    phones = {phone_tail(values.get(key)) for key in ("phone", "alternate_phone", "whatsapp")} - {""}
+    out, seen = [], set()
+    for header, value in raw.items():
+        key = re.sub(r"[^a-z0-9]+", "_", str(header).casefold()).strip("_")
+        if isinstance(value, (dict, list)) or not str(value if value is not None else "").strip():
+            continue
+        if key in META_TECHNICAL or key in seen or plain(value) in shown or plain(answer_text(value)) in shown:
+            continue
+        if ("phone" in key or "mobile" in key) and phone_tail(value) in phones:
+            continue
+        seen.add(key)
+        out.append({"key": key, "label": answer_label(header), "value": answer_text(value)[:2000]})
+    return out[:60]
+
+
 def decorate_lead(doc, settings):
     out = doc_out(doc)
     if not out:
@@ -300,6 +349,7 @@ def decorate_lead(doc, settings):
     out["field_values"] = values
     for key in ("email", "full_name", "phone", "address", "source", "assigned_salesperson"):
         out[key] = values.get(key, out.get(key))
+    out["form_answers"] = form_answers(doc, values)
     receipts = out.get("receipts") or []
     if out.get("conversion_type") == "payment_plan":
         out["payment_plan"] = recalculate_payment_plan(out.get("payment_plan") or {}, receipts)

@@ -40,7 +40,7 @@ async def seed(db):
 
 @pytest.fixture
 def facts_only(monkeypatch):
-    async def extract(call, profile, model, business=None):
+    async def extract(call, profile, model, business=None, workflow=None):
         return QualificationData.model_validate(call.extracted_data), 100, call.summary
     monkeypatch.setattr(service, "extract_facts", extract)
 
@@ -112,7 +112,10 @@ def test_session_snapshot_old_calls_and_callback_task(facts_only):
         assert updated["call_attempt_count"] == 1
         assert await db.tasks.count_documents({"action_type": "SALES_CALL"}) == 1
         await controller.process(ws, lead_id, {"CallUUID": "call-2", "CallStatus": "completed", "callback_requested": True, "ended_at": "2030-01-02T10:00:00Z"})
-        assert await db.tasks.count_documents({"action_type": "CALLBACK"}) == 1  # Missing time goes to a person.
+        # A callback asked for without a time is still booked (a few hours later), not left as a task for a person.
+        waiting = (await db.crm_leads.find_one({"_id": ObjectId(lead_id)}))["qualification_call"]
+        assert waiting["status"] == "scheduled" and waiting["trigger_mode"] == "callback"
+        assert await db.tasks.count_documents({"action_type": "CALLBACK"}) == 0
         await controller.process(ws, lead_id, {"CallUUID": "call-1", "CallStatus": "completed", "ended_at": "2030-01-01T10:00:00Z", "event_id": "late"})
         lead = await db.crm_leads.find_one({"_id": ObjectId(lead_id)})
         assert lead["call_outcome"] == "CALLBACK_REQUESTED"

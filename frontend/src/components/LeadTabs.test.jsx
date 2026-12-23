@@ -244,3 +244,33 @@ test("a Lost lead can be given an optional reason, saved on the lead for the bus
   expect(api.patch).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1", { lost_reason: "Chose a competitor" });
   expect(onLead).toHaveBeenCalledWith(expect.objectContaining({ lost_reason: "Chose a competitor" }));
 });
+
+test("Details shows every form answer under its own question", async () => {
+  await render({ ...LEAD,
+    form_answers: [{ key: "budget", label: "What is your budget for this project?", value: "under ₹2 lakh" }, { key: "company_name", label: "Company name", value: "Lumen Labs" }] });
+  const answers = container.querySelector('[aria-label="Form answers"]');
+  expect([...answers.querySelectorAll("dl > div")].map((row) => row.textContent)).toEqual(["What is your budget for this project?under ₹2 lakh", "Company nameLumen Labs"]);
+});
+
+test("a lead with no form data shows no Form answers card", async () => {
+  await render();
+  expect(container.querySelector('[aria-label="Form answers"]')).toBeNull();
+});
+
+test("AI Insights starts with what happened so far: the calls, each conversation and the emails", async () => {
+  const base = api.get.getMockImplementation();
+  api.get.mockImplementation((url) => url.endsWith("/story") ? Promise.resolve({ data: {
+    headline: "Spoke once, after 3 calls that did not connect.", last_call_at: "2026-12-22T10:00:00Z",
+    conversations: [{ at: "2026-12-22T10:00:00Z", duration: "2 min 05 s", summary: "Needs a new website; asked for a callback next week." },
+      { at: "2026-12-20T10:00:00Z", duration: "40 s", summary: null }],
+    emails: { count: 2, last_subject: "Following up on your enquiry", last_at: "2026-12-21T09:00:00Z" } } }) : base(url));
+  await render();
+  await openTab("AI Insights");
+  const card = container.querySelector('[aria-label="What happened so far"]');
+  expect(card.parentElement.firstElementChild).toBe(card);           // first thing on the tab
+  expect(api.get).toHaveBeenCalledWith("/workspaces/w1/sales/leads/l1/story");
+  expect(card.querySelector(".lt-story-head").textContent).toBe("Spoke once, after 3 calls that did not connect.");
+  const talks = [...card.querySelectorAll(".lt-story-talks li p")].map((node) => node.textContent);
+  expect(talks).toEqual(["Needs a new website; asked for a callback next week.", "Summary not ready yet. The full transcript is in Notes."]);
+  expect(card.querySelector(".lt-story-mail").textContent).toContain("2 emails sent, the last: “Following up on your enquiry”");
+});

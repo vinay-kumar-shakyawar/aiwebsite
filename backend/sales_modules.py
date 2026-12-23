@@ -43,7 +43,7 @@ async def offerings_for(db, ws_id, workspace):
                           "name": f"{project.get('name', 'Property')} / {unit['unit_number']} / {unit_kind}",
                           "price_minor": unit.get("asking_price_minor", 0), "available_quantity": 1})
     if modules["agency"] or not modules["real_estate"]:  # other businesses sell products and services too
-        query = {"workspace_id": ws_id, "status": "active", "$or": [{"kind": "service"}, {"kind": "product", "stock_quantity": {"$gt": 0}}]}
+        query = {"workspace_id": ws_id, "status": "active", "$or": [{"kind": {"$ne": "product"}}, {"kind": "product", "stock_quantity": {"$gt": 0}}]}
         async for row in db.catalog_items.find(query).sort("name", 1):
             items.append({"id": str(row["_id"]), "module": "agency", "kind": row["kind"], "name": row["name"],
                           "description": row.get("description", ""), "price": row.get("price", "0"), "price_minor": int(row.get("price_minor") or 0),
@@ -193,9 +193,9 @@ async def finalize_opportunity(db, ws_id, lead, workspace):
             raise HTTPException(409, "The selected product no longer has enough stock")
         if result.get("stock_quantity", 0) == 0:
             await db.catalog_items.update_one({"_id": result["_id"], "stock_quantity": 0}, {"$set": {"status": "sold_out"}})
-    elif kind == "service":
-        if not await db.catalog_items.find_one({"_id": ObjectId(item_id), "workspace_id": ws_id, "kind": "service", "status": "active"}):
-            raise HTTPException(409, "The selected service is no longer active")
+    elif kind in {"service", "service_product", "other"}:
+        if not await db.catalog_items.find_one({"_id": ObjectId(item_id), "workspace_id": ws_id, "kind": kind, "status": "active"}):
+            raise HTTPException(409, "The selected item is no longer active")
     else:
         raise HTTPException(409, "The selected opportunity type is invalid")
     opportunity.update({"sale_status": opportunity.get("sale_status") if opportunity.get("sale_status") in {"sold", "rented"} else "sold",

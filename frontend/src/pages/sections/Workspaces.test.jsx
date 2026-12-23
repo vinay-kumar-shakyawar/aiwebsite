@@ -32,7 +32,7 @@ test("cards show leads, sources and who shared a workspace, and Duplicate makes 
   expect(container.textContent).not.toContain("coming soon");
   await act(async () => [...cards[0].querySelectorAll("button")].find((node) => node.textContent === "Duplicate").click());
   await flush();
-  expect(window.confirm.mock.calls[0][0]).toContain("Leads, calls, payments, team access and voice accounts are not");
+  expect(window.confirm.mock.calls[0][0]).toContain("calling playbook, scoring, products and AI agents are copied. Leads, calls, payments, team access, lead sources and voice accounts are not");
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/duplicate");
   expect(mockNavigate).toHaveBeenCalledWith("/app/w/w9");
 });

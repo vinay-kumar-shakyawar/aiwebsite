@@ -1,6 +1,7 @@
 """Agent Mode: bounded native tool loop, durable activity, and scoped conversation memory."""
 import asyncio
-import json
+import json
+
 import time
 import re
 import logging
@@ -37,7 +38,7 @@ Pages you can operate through tools:
   Workflows, Blogs (drafts and publishing), workspace settings, tags and notifications.
 Menu (use these exact names when telling the owner where to look): Overview; CRM with tabs Records (lead
 details, payments, receipts, invoices; Trash filter), Follow-up, Settings (fields, stages, tags), Sales team,
-Performance; Customers; Properties; Products & Services; Projects; Tasks; AI Manager; AI Agents; Qualification;
+Performance; Customers; Properties; Products (called Products & services when Agency is off); Code projects; Tasks; AI Manager; AI Agents; Qualification;
 Brain (Sales strategy tab); Workflows (Ads to CRM, Landing Page Forms); Blogs; Settings (workspace modules,
 billing and AI credit, voice providers, account).
 If the message starts with [Workspace section: X], the owner is on that page: start with its tools.

@@ -36,6 +36,27 @@ export function factRows(result) {
   return rows.slice(0, 12);
 }
 
+const CRITERION_STATUS = { met: "Met", likely: "Likely", not_met: "Not met", unknown: "Unknown" };
+const CRITERION_CREDIT = { met: 1, likely: 0.6 };
+
+/** The owner's own criteria as judged on calls (AI salesperson): what was learned, in the lead's words, and the points. */
+export function criteriaRows(lead) {
+  const results = lead?.criteria_results || {};
+  const parts = lead?.qualification_assessment?.parts || [];
+  const keys = parts.length ? parts.filter((part) => part.key !== "engagement").map((part) => part.key) : Object.keys(results);
+  const rows = keys.map((key) => {
+    const result = results[key] || {};
+    const part = parts.find((item) => item.key === key) || {};
+    const status = result.status || part.status || "unknown";
+    const points = part.possible != null ? Math.round(part.possible * (CRITERION_CREDIT[status] || 0) * 10) / 10 : undefined;
+    return { label: result.label || part.label || title(key), value: [CRITERION_STATUS[status] || title(status), result.value].filter(Boolean).join(" · "),
+      evidence: result.evidence || "", points, must: part.must_have };
+  });
+  const engaged = parts.find((part) => part.key === "engagement");
+  if (engaged) rows.push({ label: "Engagement", value: "", evidence: "", points: engaged.points });
+  return rows;
+}
+
 /** `member` with `memberBase`: a shared team member reads the result and call history only; profile and do-not-call stay with the owner. */
 export function QualificationCard({ wsId, lead, disabled, onUpdated, member = false, memberBase }) {
   const base = member && memberBase ? memberBase : `/workspaces/${wsId}/crm`;
@@ -59,16 +80,24 @@ export function QualificationCard({ wsId, lead, disabled, onUpdated, member = fa
     return () => { live = false; };
   }, [base, lead.id, lead.updated_at]);
 
-  const score = result?.qualification_score ?? call.qualification_score ?? lead.qualification_score;
-  const status = result?.lead_status || lead.qualification_status || call.qualification_status;
+  // AI salesperson: the owner's criteria decide the score, and a follow-up call never re-scores the lead.
+  const assessment = lead.qualification_assessment;
+  const judged = !!(lead.criteria_results && Object.keys(lead.criteria_results).length);
+  const score = judged ? lead.qualification_score : result?.qualification_score ?? call.qualification_score ?? lead.qualification_score;
+  const status = judged ? lead.qualification_status : result?.lead_status || lead.qualification_status || call.qualification_status;
   const outcome = result?.call_outcome || lead.call_outcome;
   const attempts = lead.call_attempt_count || 0;
   const limit = (profiles.find((profile) => profile.id === selected) || profiles.find((profile) => profile.is_default) || profiles[0])?.retry?.max_attempts;
   const callNote = [...(lead.lead_notes || [])].reverse().find((note) => note.transcript || note.recording_url);
   const recording = call.recording_url || lead.communication_summary?.last_recording_url || callNote?.recording_url || "";
   const transcript = call.transcript || callNote?.transcript || "";
-  const rows = factRows(result);
+  const rows = judged ? criteriaRows(lead) : factRows(result);
   const blocked = contactPreference(lead) !== "normal";
+  const pause = async (paused) => {
+    setBusy(true);
+    try { await api.put(`/workspaces/${wsId}/crm/ai-salesperson/leads/${lead.id}/paused`, { paused }); onUpdated({ ...lead, ai_paused: paused }); toast.success(paused ? "AI calls paused. A person handles this lead." : "Handed back to the AI salesperson."); }
+    catch (error) { fail(error); } finally { setBusy(false); }
+  };
 
   const assign = async (id) => {
     setBusy(true);
@@ -87,16 +116,20 @@ export function QualificationCard({ wsId, lead, disabled, onUpdated, member = fa
     <div className="lx-qual">
       <div>
         {score != null ? <p className="lx-score"><b data-low={Number(score) < 50 || undefined}>{score}</b><span>/ 100{status ? ` · ${title(status)}` : ""}</span></p> : <p className="lx-score"><span>Not scored yet. The next finished call fills this in.</span></p>}
-        {result?.next_action && <p className="lx-line"><b>Next action:</b> {words(result.next_action)}{result.retry_eligible ? " · will retry" : ""}</p>}
+        {lead.ai_paused && <p className="lx-line" data-tone="warn">A person has taken over this lead{lead.ai_paused_reason ? ` (${lead.ai_paused_reason})` : ""}. AI calls are paused.</p>}
+        {assessment && <p className="lx-line"><b>Last call:</b> {assessment.scenario_title}{assessment.outcome_label ? ` · ${assessment.outcome_label}` : ""}</p>}
+        {assessment?.next_step && <p className="lx-line"><b>Next step:</b> {assessment.next_step}</p>}
+        {!assessment && result?.next_action && <p className="lx-line"><b>Next action:</b> {words(result.next_action)}{result.retry_eligible ? " · will retry" : ""}</p>}
         <p className="lx-line ld-muted">Call outcome: {outcome ? words(outcome) : "no call yet"} · {attempts}{limit ? ` of ${limit}` : ""} attempt{attempts === 1 && !limit ? "" : "s"} used</p>
-        {(result?.disqualification_reason || result?.qualification_reason) && <p className="lx-line ld-muted">{result.disqualification_reason || result.qualification_reason}</p>}
-        {result?.missing_information?.length > 0 && <p className="lx-line" data-tone="warn">Still missing: {result.missing_information.map(words).join(", ")}</p>}
+        {assessment?.summary ? <p className="lx-line ld-muted">{assessment.summary}</p>
+          : (result?.disqualification_reason || result?.qualification_reason) && <p className="lx-line ld-muted">{result.disqualification_reason || result.qualification_reason}</p>}
+        {!judged && result?.missing_information?.length > 0 && <p className="lx-line" data-tone="warn">Still missing: {result.missing_information.map(words).join(", ")}</p>}
         <div className="ld-box-actions">
           <button type="button" className="ld-btn" disabled={!recording} title={recording ? undefined : "No recording has been saved for this lead"} aria-expanded={open === "recording"} onClick={() => setOpen(open === "recording" ? "" : "recording")}>Play recording</button>
           <button type="button" className="ld-btn" disabled={!transcript} title={transcript ? undefined : "No transcript has been saved for this lead"} aria-expanded={open === "transcript"} onClick={() => setOpen(open === "transcript" ? "" : "transcript")}>Transcript</button>
         </div>
       </div>
-      <div>{rows.length > 0 ? <table className="lx-facts"><caption>Collected facts and score</caption><tbody>{rows.map((row) => <tr key={row.label}><td>{row.label}</td><td>{row.value || "—"}</td><td data-zero={!(row.points > 0) || undefined}>{row.points > 0 ? `+${row.points}` : "0"}</td></tr>)}</tbody></table>
+      <div>{rows.length > 0 ? <table className="lx-facts"><caption>Collected facts and score</caption><tbody>{rows.map((row) => <tr key={row.label}><td>{row.label}{row.must ? " *" : ""}</td><td title={row.evidence ? `“${row.evidence}”` : undefined}>{row.value || "—"}</td><td data-zero={!(row.points > 0) || undefined}>{row.points > 0 ? `+${row.points}` : "0"}</td></tr>)}</tbody></table>
         : <p className="ld-muted">Facts from the call (budget, timeline, decision-maker) and the points each one earned appear here.</p>}</div>
     </div>
     {open === "recording" && recording && <audio className="lx-audio" controls src={recording}><a href={recording} target="_blank" rel="noreferrer">Open the recording</a></audio>}
@@ -104,6 +137,7 @@ export function QualificationCard({ wsId, lead, disabled, onUpdated, member = fa
     {!member && <div className="lx-qual lx-qual-foot">
       <label className="sm-field">Profile for the next call<select className="sm-input" aria-label="Lead qualification profile" disabled={disabled || busy} value={selected} onChange={(event) => assign(event.target.value)}><option value="">Use campaign / workspace default</option>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.product_name}</option>)}</select></label>
       <label className="lx-check"><input type="checkbox" checked={blocked} disabled={disabled || busy} onChange={(event) => block(event.target.checked)} />Do not call — block future AI calls</label>
+      <label className="lx-check"><input type="checkbox" checked={!!lead.ai_paused} disabled={disabled || busy} onChange={(event) => pause(event.target.checked)} />A person handles this lead — pause automatic AI calls</label>
     </div>}
     {contactPreference(lead) === "no_contact" && <p className="ld-muted">This lead is marked “Completed · no contact”: the AI neither calls nor emails. Untick the box to allow contact again.</p>}
     {calls.length > 0 && <details className="lx-fold" open={open === "calls"} onToggle={(event) => setOpen(event.currentTarget.open ? "calls" : open === "calls" ? "" : open)}><summary>Earlier call decisions ({calls.length})</summary>
@@ -150,7 +184,7 @@ export function OpportunityField({ wsId, lead, disabled, onUpdated }) {
       <option value="">{!offerings ? "Loading…" : offerings.length ? "Choose" : "Nothing in the catalogue yet"}</option>
       {groups.map(([group, items]) => group ? <optgroup key={group} label={group}>{items.map((item) => <option key={`${item.module}:${item.id}`} value={`${item.module}:${item.id}`}>{label(item)}</option>)}</optgroup>
         : items.map((item) => <option key={`${item.module}:${item.id}`} value={`${item.module}:${item.id}`}>{label(item)}</option>))}</select></label>
-    {opportunity && !selected && offerings?.length > 0 && <p className="lx-wide ld-muted" data-tone="warn">“{opportunity.name}” is no longer available. Choose another before converting this lead.</p>}
+    {opportunity?.item_id && !selected && offerings?.length > 0 && <p className="lx-wide ld-muted" data-tone="warn">{opportunity.name ? `“${opportunity.name}”` : "The linked item"} is no longer available. Choose another before converting this lead.</p>}
     {changed && !disabled && <div className="lx-wide lx-opp"><label className="sm-field">Quantity<input className="sm-input" type="number" min="1" max={selected.available_quantity || undefined} disabled={fixed} value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
       <label className="sm-field">{selected.listing_type === "rent" ? "Rent amount" : "Unit amount"} ({currency})<input className="sm-input" type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
       <button type="button" className="ld-btn" data-kind="primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Link opportunity"}</button></div>}

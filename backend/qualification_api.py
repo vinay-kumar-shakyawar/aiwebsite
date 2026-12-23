@@ -35,7 +35,7 @@ async def profiles(ws_id: str, request: Request):
     template = QualificationProfile(voice_provider=default_voice_provider, retry={"max_attempts": workflow.get("max_attempts", 4), "retry_rules": [{"outcome": o.value, "delay_minutes": workflow.get("retry_delay_minutes", 30)} for o in sorted(RETRYABLE)]})
     return {"profiles": [public(doc) for doc in docs], "default_profile_id": ws.get("qualification_profile_id"),
         "default_voice_provider": default_voice_provider, "legacy_config": ws.get("ai_qualification_config"),
-        "calling_settings": {**{key: workflow.get(key) for key in ("call_mode", "initial_delay_seconds", "timezone", "calling_window", "retry_delay_minutes", "max_attempts_set")},
+        "calling_settings": {**{key: workflow.get(key) for key in ("call_mode", "initial_delay_seconds", "timezone", "calling_window", "retry_delay_minutes", "max_attempts_set", "callback_hours", "unreached_stage")},
                              # What retries use today: the workspace maximum once set, otherwise the default profile's.
                              "max_attempts": workflow.get("max_attempts") if workflow.get("max_attempts_set") else (((default_profile or {}).get("retry") or {}).get("max_attempts") or workflow.get("max_attempts", 4))},
         "template": template.model_dump(mode="json"), "callback_authentication": "Workspace provider authentication; see Settings > Voice Providers"}
@@ -47,6 +47,8 @@ class CallingSettings(BaseModel):
     timezone: str = "Asia/Kolkata"
     calling_window: dict = Field(default_factory=lambda: {"start": "09:30", "end": "19:00"})
     max_attempts: int | None = Field(default=None, ge=1, le=10)
+    callback_hours: Literal["as_asked", "calling_window"] = "as_asked"
+    unreached_stage: str = Field(default="", max_length=100)
 
 
 @router.put("/calling-settings")
@@ -60,6 +62,11 @@ async def update_calling_settings(ws_id: str, request: Request, body: CallingSet
         values.pop("max_attempts", None)
     else:
         values["max_attempts_set"] = True
+    if values.get("unreached_stage"):
+        from crm import ensure_crm_settings
+        stages = {state.get("key") for state in (await ensure_crm_settings(db, ws_id)).get("states") or []}
+        if values["unreached_stage"] not in stages:
+            raise HTTPException(422, "Choose one of your pipeline stages")
     normalized = normalize_workflow_config(values, old)
     await db.plivo_workflow_configs.update_one({"workspace_id": ws_id}, {"$set": {**normalized, "updated_at": now_iso()}})
     if normalized["call_mode"] == "manual":

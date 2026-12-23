@@ -107,7 +107,7 @@ def safe_config(provider, config):
         raise HTTPException(422, "Authentication must be basic or bearer")
     if "opening_line_ready" in result:
         result["opening_line_ready"] = result["opening_line_ready"] is True
-    if provider == "sarvam" and result.get("payload_mode", "legacy") not in {"legacy", "lead_context_v1"}:
+    if provider == "sarvam" and result.get("payload_mode", "legacy") not in {"legacy", "lead_context_v1", "objective_v1"}:
         raise HTTPException(422, "Sarvam agent input mode is invalid")
     return result
 

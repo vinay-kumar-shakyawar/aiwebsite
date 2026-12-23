@@ -51,10 +51,10 @@ PAGE_TOOLS = [
     tool("list_archived_leads", "Reading trashed leads", "CRM", "Find leads in trash by name or phone.", {"search": SHORT}, page="crm"),
     tool("restore_lead", "Restoring lead from trash", "CRM", "Restore a trashed lead found with list_archived_leads.", {"archived_lead_id": ID}, ["archived_lead_id"], writes=True, page="crm"),
     # Products and services
-    tool("list_products", "Reading products and services", "Products", "List catalog products and services with price, stock and status.",
-         {"search": SHORT, "kind": {"type": "string", "enum": ["product", "service"]}, "status": {"type": "string", "enum": ["active", "inactive", "sold_out"]}}, page="products-services"),
-    tool("create_product", "Adding product or service", "Products", "Add a catalog product or service.",
-         {"name": {"type": "string", "minLength": 1, "maxLength": 200}, "kind": {"type": "string", "enum": ["product", "service"]}, "price": MONEY,
+    tool("list_products", "Reading products and services", "Products", "List the products page: products and services with type, price, stock and status.",
+         {"search": SHORT, "kind": {"type": "string", "enum": ["product", "service", "service_product", "other"]}, "status": {"type": "string", "enum": ["active", "inactive", "sold_out"]}}, page="products-services"),
+    tool("create_product", "Adding product or service", "Products", "Add a product or service. Type is service, product, service_product (Service + Product) or other (give custom_type).",
+         {"name": {"type": "string", "minLength": 1, "maxLength": 200}, "kind": {"type": "string", "enum": ["product", "service", "service_product", "other"]}, "custom_type": {"type": "string", "maxLength": 60, "description": "Required when kind is other: the owner's name for the type"}, "price": MONEY,
           "description": {"type": "string", "maxLength": 2000}, "sku": {"type": "string", "maxLength": 80}, "stock_quantity": {"type": "integer", "minimum": 0, "maximum": 10000000},
           "status": {"type": "string", "enum": ["active", "inactive", "sold_out"]}}, ["name", "kind"], writes=True, page="products-services"),
     tool("update_product", "Updating product or service", "Products", "Change a catalog item's fields. Mark inactive instead of deleting.",
@@ -326,7 +326,8 @@ class PageTools:
         result = await list_items(self.ws_id, self.request, search=args.get("search", ""), kind=args.get("kind", ""), status=args.get("status", ""))
         self.known_items.update(row["id"] for row in result["items"])
         keys = ("id", "name", "kind", "price", "stock_quantity", "status", "sku", "description")
-        return {"items": [pick(row, keys) for row in result["items"][:100]], "total": len(result["items"]), "currency": result.get("currency")}
+        return {"items": [{**pick(row, keys), **({"custom_type": row["details"]["custom_type"]} if (row.get("details") or {}).get("custom_type") else {})}
+                          for row in result["items"][:100]], "total": len(result["items"]), "currency": result.get("currency")}
 
     async def page_create_product(self, args):
         from catalog import create_item

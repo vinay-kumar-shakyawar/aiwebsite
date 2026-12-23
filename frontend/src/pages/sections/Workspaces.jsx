@@ -87,7 +87,7 @@ export default function Workspaces() {
   };
   const shared = (item) => item.access_role && item.access_role !== "owner";
   const duplicate = async (item) => {
-    if (!window.confirm(`Make a copy of ${item.name}? Its settings, pipeline, templates, business brain, questions and AI agents are copied. Leads, calls, payments, team access and voice accounts are not.`)) return;
+    if (!window.confirm(`Make a copy of ${item.name}? Its settings, pipeline, templates, business brain, questions, calling playbook, scoring, products and AI agents are copied. Leads, calls, payments, team access, lead sources and voice accounts are not.`)) return;
     setBusy(`copy-${item.id}`);
     try { const { data } = await api.post(`/workspaces/${item.id}/duplicate`); toast.success(`${data.name} is ready. Connect its lead sources and voice account next.`); navigate(`/app/w/${data.id}`); }
     catch (e) { toast.error(formatError(e.response?.data?.detail || e.message)); setBusy(""); }

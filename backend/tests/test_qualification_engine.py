@@ -195,7 +195,7 @@ def test_mongodb_idempotency_history_retry_and_dnd(monkeypatch):
     from plivo_calls import start_qualification_call
     from fastapi import HTTPException
 
-    async def extraction(call, profile, model_id, business=None):
+    async def extraction(call, profile, model_id, business=None, workflow=None):
         return QualificationData.model_validate(call.extracted_data), 100, call.summary
     monkeypatch.setattr(service, "extract_facts", extraction)
 

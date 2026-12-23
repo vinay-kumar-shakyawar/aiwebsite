@@ -87,6 +87,10 @@ DEFAULT_CALLING_WORKFLOW_CONFIG = {
     # Until then retries follow the qualification profile's own maximum, as before.
     "max_attempts_set": True,
     "concurrency_limit": 1,
+    # A callback the lead asked for: "as_asked" calls at their time (between 08:00 and 21:00 local), "calling_window" keeps calling hours.
+    "callback_hours": "as_asked",
+    # The stage a lead moves to when the last allowed attempt goes unanswered; "" keeps its stage.
+    "unreached_stage": "",
     "hot_followup_task": True,
     "warm_followup_task": True,
     "cold_nurture": True,
@@ -881,6 +885,8 @@ def normalize_workflow_config(body, existing=None):
         "max_attempts": _int_between(body.get("max_attempts", existing.get("max_attempts")), 5, 1, 10),
         "max_attempts_set": max_attempts_set,
         "concurrency_limit": _int_between(body.get("concurrency_limit", existing.get("concurrency_limit")), 1, 1, 20),
+        "callback_hours": "calling_window" if body.get("callback_hours", existing.get("callback_hours")) == "calling_window" else "as_asked",
+        "unreached_stage": str(body.get("unreached_stage", existing.get("unreached_stage") or "") or "").strip()[:100],
         "hot_followup_task": bool(body.get("hot_followup_task", existing.get("hot_followup_task", True))),
         "warm_followup_task": bool(body.get("warm_followup_task", existing.get("warm_followup_task", True))),
         "cold_nurture": bool(body.get("cold_nurture", existing.get("cold_nurture", True))),
@@ -2265,6 +2271,8 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         raise HTTPException(status_code=404, detail="Lead not found")
     if auto and lead.get("auto_qualification_enabled") is False:
         return {"status": "skipped", "reason": "Automatic AI call disabled for this lead"}
+    if auto and lead.get("ai_paused"):
+        return {"status": "skipped", "reason": "A person has taken over this lead; AI calls are paused"}
     if lead.get("do_not_call") or lead.get("lead_status") == "JUNK":
         if raise_on_error:
             raise HTTPException(409, "Calling is blocked for this lead (DND or junk)")
@@ -2282,7 +2290,9 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         if not workflow.get("enabled", True) or attempts >= cap:
             await db.crm_leads.update_one({"_id": lead["_id"]}, {"$set": {"qualification_call.status": "retry_exhausted", "retry_eligible": False}})
             return {"status": "skipped", "reason": "Calling disabled or attempt limit reached"}
-        if workflow.get("call_mode") == "scheduled" and not within_calling_window(workflow):
+        from callbacks import may_call_now
+        asked_now = (lead.get("qualification_call") or {}).get("trigger_mode") == "callback" and may_call_now(workflow)
+        if workflow.get("call_mode") == "scheduled" and not within_calling_window(workflow) and not asked_now:
             await db.crm_leads.update_one({"_id": lead["_id"]}, {"$set": {"qualification_call.scheduled_for": next_calling_window_start(workflow).isoformat()}})
             return {"status": "scheduled", "reason": "Outside calling window"}
     if is_junk_lead(lead):
@@ -2351,15 +2361,25 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
     session_id = str(session["_id"])
     from crew_feed import calling_agent
     crew = crew_agent or await calling_agent(db, ws_id)
-    if call_brief is None and crew.get("agent_id") and ObjectId.is_valid(crew["agent_id"]):
+    callback = auto and (lead.get("qualification_call") or {}).get("trigger_mode") == "callback"
+    if call_brief is None and (callback or crew.get("agent_id") and ObjectId.is_valid(crew["agent_id"])):
         # A plain first call, retry or callback is Rova's: what the owner taught Rova and wrote into its playbook travels with it.
+        # A callback the lead asked for continues the earlier conversation instead of starting the first-call script again.
         try:
             from lead_plans import call_brief_for
-            caller = await db.ai_agents.find_one({"_id": ObjectId(crew["agent_id"]), "workspace_id": ws_id})
-            built = call_brief_for(caller, "first_call", "", lead, first_call=True) if caller else None
+            caller = await db.ai_agents.find_one({"_id": ObjectId(crew["agent_id"]), "workspace_id": ws_id}) if ObjectId.is_valid(str(crew.get("agent_id") or "")) else None
+            if callback:
+                built = call_brief_for(caller or {}, "callback", "The lead asked to be called back at this time; say so when they answer.", lead, first_call=False)
+            else:
+                built = call_brief_for(caller, "first_call", "", lead, first_call=True) if caller else None
             call_brief = built if built and built.get("text") else None
         except Exception:
             logger.exception("Could not build the calling agent's brief for lead %s", lead_id)
+    # AI salesperson on: the call follows the playbook scenario for the lead's stage (its objective leads the brief).
+    from ai_salesperson import objective_for
+    scenario, call_brief = await objective_for(db, ws_id, lead, workspace, callback=callback, call_brief=call_brief)
+    if scenario:
+        await update_call_session(db, ws_id, session_id, {"scenario_id": scenario["id"], "scenario_title": scenario["title"], "scenario_stage": scenario["stage"]})
     await update_call_session(db, ws_id, session_id, {"profile_snapshot": profile.model_dump(mode="json"), "profile_id": profile_id, "crew_agent": crew})
     base_payload = qualification_payload(public_base(), ws_id, lead_id, lead, lead_phone, agent_config, session_id)
     base_payload["qualification_profile"] = profile.model_dump(mode="json")
@@ -2374,15 +2394,23 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         if brief:
             base_payload["pending_discussion"] = [brief, *(base_payload.get("pending_discussion") or [])]
             base_payload["call_brief"] = brief
-    if provider.name == "sarvam" and agent_config.get("payload_mode") in ("lead_context_v1", "managed_v1"):
+    if scenario:
+        base_payload["call_objective"] = brief  # objective_v1 agents take it as its own variable
+    if provider.name == "sarvam" and agent_config.get("payload_mode") in ("lead_context_v1", "managed_v1", "objective_v1"):
         from lead_context import prepare_lead_context
+        from lead_memory import lead_memory_text
         settings = await ensure_crm_settings(db, ws_id)
+        # Earlier calls, notes, known facts and what is still open: every call continues the lead's story.
+        memory = await lead_memory_text(db, ws_id, lead, settings, await ensure_calling_workflow_config(db, ws_id))
         context, context_source = await prepare_lead_context(
-            lead, profile, settings, ws_id, workspace.get("model_id"), workspace=workspace
+            lead, profile, settings, ws_id, workspace.get("model_id"), workspace=workspace, memory=memory
         )
         from connectors import meetings_ready
         meetings = await meetings_ready(db, ws_id)  # no calendar or booking link: the agent never brings up a meeting
-        context = context_with_brief(context, call_brief, questions, meetings=meetings)
+        if agent_config.get("payload_mode") == "objective_v1" and scenario:
+            context = context_with_brief(context, None, questions if is_first_call(call_brief) else [], meetings=meetings)  # the objective goes in call_objective
+        else:
+            context = context_with_brief(context, call_brief, questions, meetings=meetings)
         base_payload.update({"lead_name": base_payload["customer_name"], "lead_context": context})
         if agent_config.get("payload_mode") == "managed_v1":
             base_payload["voice_agent_variables"] = call_variables(voice_agent or {}, call_brief, questions, workspace, meetings=meetings)

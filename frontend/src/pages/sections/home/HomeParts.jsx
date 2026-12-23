@@ -216,7 +216,7 @@ export function HomeBusiness({ base, analytics, money }) {
 /* ------------------------------------------------------------------ business type: inventory for Real Estate, catalogue for Agency */
 /**
  * One card per business type that is on (Settings › Workspace › Business type), from stored inventory only:
- * Properties shows units available, reserved and sold; Projects shows what is active and what is out of stock.
+ * Properties shows units available, reserved and sold; Products shows what is active and what is out of stock.
  */
 export function HomeCatalog({ wsId, base }) {
   const [data, setData] = useState(null);
@@ -237,9 +237,9 @@ export function HomeCatalog({ wsId, base }) {
         : <p className="hm-empty">No projects yet. <Link to={`${base}/properties`}>Add your first project</Link> to link units to leads’ deals.</p>}
     </section>,
     agency && <section key="agency" className="hm-card" aria-labelledby="hm-agency" data-testid="home-projects">
-      <div className="hm-card-head"><div><h2 id="hm-agency"><PackageOpen size={18} className="hm-accent" aria-hidden="true" />{data.modules?.agency ? "Projects" : "Products & services"}</h2>
+      <div className="hm-card-head"><div><h2 id="hm-agency"><PackageOpen size={18} className="hm-accent" aria-hidden="true" />{data.modules?.agency ? "Products" : "Products & services"}</h2>
         <p className="hm-sub">{agency.active ? `${agency.active} active · ${agency.services} service${agency.services === 1 ? "" : "s"} · ${agency.products} product${agency.products === 1 ? "" : "s"}` : "Nothing listed yet"}</p></div>
-        <Link to={`${base}/products-services`}>Open {data.modules?.agency ? "Projects" : "Products & services"}</Link></div>
+        <Link to={`${base}/products-services`}>Open {data.modules?.agency ? "Products" : "Products & services"}</Link></div>
       {agency.active ? <><ul className="hm-figures" data-cols="3">{[["Active", agency.active], ["Out of stock", agency.out_of_stock], ["Leads linked", agency.leads_linked]].map(([label, value]) => <li key={label}><p>{label}</p><p>{value}</p></li>)}</ul></>
         : <p className="hm-empty">Nothing listed yet. <Link to={`${base}/products-services`}>Add what you sell</Link> to link it to leads’ deals.</p>}
     </section>,

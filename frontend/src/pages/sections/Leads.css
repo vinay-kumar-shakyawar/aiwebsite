@@ -341,3 +341,71 @@
 .sm.ld .ld-phone-card .ld-result { margin: 6px 0 0; }
 .ld-row-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ld-note-input { min-height: 110px; height: auto; padding-top: 10px; padding-bottom: 10px; resize: vertical; font-family: var(--sm-font); line-height: 20px; }
+
+/* ------------------------------------------------------------------ Calm pass
+ * The list and the lead panel read quietly: orange marks only the selected lead, the active tab and the one
+ * primary action. Status badges are soft fills, the stage is plain text, the next step is grey with a coloured dot,
+ * and fields have low-contrast borders. Scoped to the Leads screen so the rest of the app is unchanged. */
+.sm.ld { --ld-line: rgba(245, 240, 232, 0.06); --ld-field-line: rgba(245, 240, 232, 0.12); --ld-select: rgba(245, 240, 232, 0.045); }
+
+/* Lead list (split view) */
+.ld-side li button { padding: 14px 18px 14px 20px; border-bottom-color: var(--ld-line); transition: background 0.12s ease; }
+.ld-side li button:hover { background: rgba(245, 240, 232, 0.025); }
+.ld-side li button[aria-current] { background: var(--ld-select); box-shadow: inset 2px 0 0 var(--sm-mars-orange); }
+.ld-side-row { align-items: flex-start; }
+.ld-side-row b { font-weight: 600; letter-spacing: -0.005em; }
+.ld-side .ld-pill { flex: none; padding: 0; border: 0; color: var(--sm-text-muted); font-size: 12px; font-weight: 500; line-height: 20px; }
+.ld-side-text { margin-top: 4px; -webkit-line-clamp: 1; color: var(--sm-text-secondary); opacity: 0.9; }
+.ld-side-line { display: flex; align-items: center; gap: 7px; margin-top: 6px; font-weight: 500; color: var(--sm-text-muted); }
+.ld-side-line::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ld-dot, var(--sm-text-muted)); }
+.sm.ld .ld-side-line[data-tone] { color: var(--sm-text-muted); }
+.ld-side-line[data-tone="hot"] { --ld-dot: var(--sm-mars-orange); }
+.ld-side-line[data-tone="amber"] { --ld-dot: var(--sm-solar-amber); }
+.ld-side-line[data-tone="info"] { --ld-dot: var(--sm-info); }
+.ld-side-line[data-tone="warn"] { --ld-dot: var(--sm-warning); }
+.ld-side-line[data-tone="error"] { --ld-dot: var(--sm-error); }
+.ld-side li button[aria-current] .ld-side-line { color: var(--sm-text-secondary); }
+
+/* Call result badges: a soft fill in the result's colour instead of a bright outline. */
+.sm.ld .ld-result { border: 0; padding: 1px 8px; font-weight: 500; color: var(--sm-text-secondary); background: rgba(245, 240, 232, 0.07); }
+.sm.ld .ld-result[data-tone="success"] { color: #7FD8AC; background: rgba(71, 199, 138, 0.12); }
+.sm.ld .ld-result[data-tone="error"] { color: #FF8F88; background: rgba(255, 91, 82, 0.12); }
+.sm.ld .ld-result[data-tone="warn"] { color: #F2C77E; background: rgba(244, 180, 77, 0.12); }
+.sm.ld .ld-result[data-tone="info"] { color: #93C2FF; background: rgba(100, 169, 255, 0.12); }
+
+/* Lead panel: header */
+.ld-panel-head { padding: 18px 24px 14px; border-bottom-color: var(--ld-line); gap: 12px; }
+.ld-panel-top h2 { font-size: 21px; font-weight: 650; letter-spacing: -0.01em; }
+.sm .ld-contact a { color: var(--sm-warm-ivory); text-decoration: none; }
+.sm .ld-contact a:hover { color: var(--sm-warm-ivory); text-decoration: underline; text-decoration-color: var(--sm-text-muted); }
+.sm .ld-panel .ld-icon-btn, .sm .ld-panel .ld-close { border-color: var(--ld-line); background: transparent; }
+.sm .ld-panel .ld-icon-btn:hover:not(:disabled) { background: rgba(245, 240, 232, 0.05); border-color: var(--ld-field-line); }
+.ld-panel .ld-tool-gap { background: var(--ld-line); }
+.ld-panel .lx-tag { border-color: var(--ld-field-line); background: rgba(245, 240, 232, 0.04); font-weight: 500; }
+.ld-panel .lx-tag[data-ai] { border-style: solid; }
+.sm .ld-panel .lx-labels .lx-labels-note { color: var(--sm-text-muted); }
+.ld-panel .lx-ai-key { color: var(--sm-text-muted); }
+.ld-panel .lx-ai-key svg { color: var(--sm-solar-amber); }
+
+/* Lead panel: tabs and body */
+.ld-panel-body { padding: 0 24px 22px; }
+.ld-panel-body > .lt > .lt-tabs { margin: 0 -24px; padding: 0 24px; border-bottom-color: var(--ld-line); box-shadow: none; }
+.sm .ld-panel .lt-tabs button { font-weight: 500; }
+.sm .ld-panel .lt-tabs button[aria-selected="true"] { font-weight: 600; }
+.ld-panel :is(.lx-card, .ld-box, .lt-fold, .lt-note, .lt-notes) { border-color: var(--ld-line); }
+.ld-panel .lx-card { gap: 14px; }
+
+/* Lead panel: fields. Quiet borders and a slightly lifted fill; the focused field gets the accent. */
+.sm .ld-panel .sm-field { gap: 6px; font-size: 12px; font-weight: 500; color: var(--sm-text-muted); }
+.sm .ld-panel .sm-input { height: 42px; border-color: var(--ld-field-line); background: rgba(245, 240, 232, 0.025); color: #E9E2D8; font-size: 14px; transition: border-color 0.12s ease, background 0.12s ease; }
+.sm .ld-panel textarea.sm-input { height: auto; }
+.sm .ld-panel .sm-input:hover:not(:disabled):not([readonly]) { border-color: rgba(245, 240, 232, 0.2); }
+.sm .ld-panel .sm-input:focus { outline: none; border-color: rgba(255, 90, 31, 0.6); background: rgba(245, 240, 232, 0.04); }
+.sm .ld-panel .sm-input:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 90, 31, 0.15); }
+.ld-panel :is(.lx-wide, .ld-muted)[data-tone="warn"] { color: #E3B76E; }
+
+@media (prefers-reduced-motion: reduce) { .ld-side li button, .sm .ld-panel .sm-input { transition: none; } }
+@media (max-width: 760px) {
+  .ld-panel-head, .ld-panel-body { padding-left: 16px; padding-right: 16px; }
+  .sm .ld-panel-body > .lt > .lt-tabs { margin: 0 -16px; padding: 0 16px; }
+}

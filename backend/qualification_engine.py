@@ -101,6 +101,7 @@ class CallResult(BaseModel):
     extracted_data: dict = Field(default_factory=dict)
     callback_requested: bool = False
     callback_at: datetime | None = None
+    callback_text: str = ""  # the lead's own words for when to call back ("after 6 pm"), resolved into callback_at later
     outcome_hint: Outcome | None = None
     terminal: bool = True
     raw_provider_data: dict = Field(default_factory=dict)
@@ -357,7 +358,8 @@ class LeadQualificationEngine:
         elif outcome in JUNK:
             result.lead_status = LeadStatus.JUNK
             result.disqualification_reason = result.qualification_reason
-        elif outcome == Outcome.CONNECTED:
+        elif outcome == Outcome.CONNECTED or outcome == Outcome.CALLBACK_REQUESTED and meaningful:
+            # A lead who talked and then asked for a callback still told us things: they are scored, and the callback stays the next action.
             failures, missing = QualificationRuleEngine().evaluate_all(profile, data.model_dump())
             result.missing_information = missing
             if data.not_interested:

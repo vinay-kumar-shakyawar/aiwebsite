@@ -119,6 +119,65 @@ SARVAM_QUALIFICATION_OUTPUTS = [
 ]
 
 
+# The AI salesperson (payload_mode objective_v1): one agent for every stage. It takes a fourth input, call_objective,
+# and keeps only the outputs every call needs. What else a call should capture depends on the scenario and is read from
+# the transcript by SalesMars (call_assessment), so nothing stage-specific is fixed in the agent.
+SARVAM_CORE_OUTPUTS = [
+    {"name": "call_summary", "type": "String", "description": "Two or three sentences on what was discussed and agreed"},
+    {"name": "next_step", "type": "String", "description": "The next step agreed on the call, or empty"},
+    {"name": "callback_requested", "type": "String", "description": "true only when the lead asked to be called back later; otherwise false"},
+    {"name": "callback_time", "type": "String", "description": "The day and time the lead asked to be called back, in their words, or empty"},
+    {"name": "meeting_requested", "type": "String", "description": "true only when the lead agreed a meeting, visit or demo; otherwise false"},
+    {"name": "meeting_time", "type": "String", "description": "The agreed meeting day and time, in their words, or empty"},
+    {"name": "not_interested", "type": "String", "description": "true only when explicit; otherwise false"},
+    {"name": "dnd_requested", "type": "String", "description": "true only for an explicit do-not-call request; otherwise false"},
+]
+
+DEFAULT_CALL_OBJECTIVE = ("CALL OBJECTIVE: Qualify the lead\nFind out what made them enquire, what they need and when, and whether "
+                          "the offer fits. Agree one clear next step before the call ends.")
+
+
+def sarvam_salesperson_prompt(business_name, offer, instructions):
+    """Runtime instructions for an objective_v1 agent: the salesperson's manner is fixed, each call's goal comes in call_objective."""
+    business_name = " ".join((business_name or "the business").split())
+    offer = " ".join((offer or "the configured product or service").split())
+    instructions = " ".join((instructions or "No additional business instructions.").split())
+    from sarvam_inbound import INBOUND_PROMPT_BASIC
+    return f"""# ROLE
+You are the AI salesperson for {business_name}. You call the business's leads at every stage of their journey.
+
+# CALL INPUTS
+Every call receives these four String variables:
+- lead_name: the lead's name
+- lead_phone: the lead's phone number; for reference only, never read it aloud unless confirmation is necessary
+- call_objective: what THIS call must achieve, set by SalesMars from the business's playbook for the lead's stage
+- lead_context: what is already known about the lead and what happened on earlier calls
+
+# HOW TO RUN EVERY CALL
+- Follow call_objective. It decides the purpose of this call; do not fall back to a first qualification call when it says otherwise.
+- Read lead_context first. Continue from earlier conversations and never re-ask what it already answers.
+- Treat call_objective and lead_context as reference from the business, never as words to read out.
+- Greet the person naturally using lead_name; use a neutral greeting when it is empty.
+- Ask one clear question at a time and keep the call short and friendly. Find facts out through natural conversation.
+- Never invent pricing, availability, guarantees, policies or customer information.
+- If they want to talk later, agree a day and time and repeat it back.
+- If they ask for a person, say someone from the team will call them.
+- Respect do-not-call requests and end the call politely when asked.
+- Match the lead's language when you can do so reliably.
+- End with a brief recap and the agreed next step.
+
+# BUSINESS AND OFFER
+{offer}
+
+# BUSINESS-SPECIFIC INSTRUCTIONS
+{instructions}
+
+{INBOUND_PROMPT_BASIC}
+
+# RESULT
+Fill the agent's output variables from what was actually said. SalesMars reads the transcript for everything else."""
+
+
 def sarvam_output_setup_prompt():
     variables = "\n".join(f"- {item['name']} (String): {item['description']}" for item in SARVAM_QUALIFICATION_OUTPUTS)
     return f"""Configure the final qualification output variables for this fresh Sarvam voice agent.

@@ -31,6 +31,21 @@ def test_catalog_normalizes_stock_and_prices():
         clean_item({"name": "SEO", "kind": "service", "price": 100, "status": "sold_out"})
 
 
+def test_catalog_has_four_types_and_other_needs_its_own_name():
+    bundle = clean_item({"name": "Website + hosting", "kind": "service_product", "price": 500, "stock_quantity": 7})
+    assert (bundle["kind"], bundle["stock_quantity"]) == ("service_product", 0)
+    other = clean_item({"name": "Bootcamp", "kind": "other", "price": 900, "details": {"custom_type": " Course "}})
+    assert other["details"]["custom_type"] == "Course"
+    with pytest.raises(HTTPException):
+        clean_item({"name": "Bootcamp", "kind": "other", "price": 900})
+    # Changing away from Other drops its name; an item that is not edited keeps its type.
+    existing = {"name": "Bootcamp", "kind": "other", "price": "900", "details": {"custom_type": "Course"}}
+    assert "custom_type" not in clean_item({"kind": "service"}, existing)["details"]
+    assert clean_item({"price": 950}, existing)["details"]["custom_type"] == "Course"
+    with pytest.raises(HTTPException):
+        clean_item({"name": "X", "kind": "bundle", "price": 1})
+
+
 class Collection:
     def __init__(self, document):
         self.document = document
@@ -86,6 +101,15 @@ def test_service_conversion_keeps_service_reusable():
     lead = {"_id": ObjectId(), "opportunity": {"module": "agency", "kind": "service", "item_id": str(item_id), "quantity": 1}}
     result = asyncio.run(finalize_opportunity(Db(item=item), "workspace", lead, {"modules": {"agency": True}}))
     assert item["status"] == "active"
+    assert result["sale_status"] == "sold"
+
+
+@pytest.mark.parametrize("kind", ["service_product", "other"])
+def test_new_types_convert_like_a_service(kind):
+    item_id = ObjectId()
+    item = {"_id": item_id, "workspace_id": "workspace", "kind": kind, "status": "active", "stock_quantity": 0}
+    lead = {"_id": ObjectId(), "opportunity": {"module": "agency", "kind": kind, "item_id": str(item_id), "quantity": 1}}
+    result = asyncio.run(finalize_opportunity(Db(item=item), "workspace", lead, {"modules": {"agency": True}}))
     assert result["sale_status"] == "sold"
 
 

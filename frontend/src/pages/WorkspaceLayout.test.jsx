@@ -40,8 +40,8 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); });
 
 test("navigation has the seven destinations and names the catalogue for the workspace", () => {
-  expect(mainNavigation({ agency: true }).map((item) => item.label)).toEqual(["Home", "Business brain", "Leads", "Follow-ups", "AI crew", "Properties", "Projects", "Reports"]);
-  expect(mainNavigation({ real_estate: false, agency: true }).map((item) => item.label)).toEqual(["Home", "Business brain", "Leads", "Follow-ups", "AI crew", "Projects", "Reports"]);
+  expect(mainNavigation({ agency: true }).map((item) => item.label)).toEqual(["Home", "Business brain", "Leads", "Follow-ups", "AI crew", "Properties", "Products", "Reports"]);
+  expect(mainNavigation({ real_estate: false, agency: true }).map((item) => item.label)).toEqual(["Home", "Business brain", "Leads", "Follow-ups", "AI crew", "Products", "Reports"]);
   expect(mainNavigation({ real_estate: true })[5]).toEqual({ key: "properties", label: "Properties", to: "properties" });
   // Both modules on: both catalogue pages are in the sidebar, Properties first.
   expect(mainNavigation({ real_estate: true, agency: true }).slice(5, 7).map((item) => item.to)).toEqual(["properties", "products-services"]);
@@ -59,7 +59,7 @@ test("the shell shows the sidebar, counts, trial card and switches workspace", a
   await act(async () => root.render(<WorkspaceLayout />));
   await flush();
   const side = container.querySelector('[aria-label="Sidebar"]');
-  expect([...side.querySelectorAll("nav a")].map((link) => link.textContent)).toEqual(["Home", "Business brain", "Leads38", "Follow-ups5", "AI crew", "Projects", "Reports"]);
+  expect([...side.querySelectorAll("nav a")].map((link) => link.textContent)).toEqual(["Home", "Business brain", "Leads38", "Follow-ups5", "AI crew", "Products", "Reports"]);
   expect(side.querySelector('[aria-current="page"]').textContent).toBe("Home");
   expect(side.querySelector('[data-testid="nav-followups"]').getAttribute("href")).toBe("/app/w/w1/follow-ups");
   expect(side.textContent).toContain("FREE TRIAL3 of 5 AI calls left");

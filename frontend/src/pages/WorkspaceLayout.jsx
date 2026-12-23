@@ -63,7 +63,7 @@ export function catalogItems(modules) {
   const realEstate = modules?.real_estate !== false, agency = modules?.agency === true;
   return [
     ...(realEstate ? [{ key: "properties", label: "Properties", to: "properties" }] : []),
-    ...(agency || !realEstate ? [{ key: "products", label: agency ? "Projects" : "Products & services", to: "products-services" }] : []),
+    ...(agency || !realEstate ? [{ key: "products", label: agency ? "Products" : "Products & services", to: "products-services" }] : []),
   ];
 }
 

@@ -15,7 +15,7 @@ const BREAKS = [
   "Busy on the first try: 20 minutes. A failed or dropped line on the first try: 10 minutes.",
   "Breaks of 12 hours or more move to another part of the day (morning, afternoon, evening). If the lead answered before, that part of the day comes first.",
   "Every try stays inside calling hours; a retry after hours moves to the next morning.",
-  "When the maximum is reached, the AI stops and you get a task for the lead.",
+  "When the maximum is reached, the AI stops, you get a task for the lead, and the lead moves to the stage you choose below.",
 ];
 const FALLBACK_ZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "UTC"];
 const failed = (error) => formatError(error.response?.data?.detail || error.message);
@@ -42,6 +42,8 @@ const formOf = (settings) => ({
   timezone: settings.timezone || "Asia/Kolkata",
   calling_window: { start: settings.calling_window?.start || "09:30", end: settings.calling_window?.end || "19:00" },
   max_attempts: Number(settings.max_attempts || 5),
+  callback_hours: settings.callback_hours === "calling_window" ? "calling_window" : "as_asked",
+  unreached_stage: settings.unreached_stage || "",
 });
 
 export default function CrmCalling({ base }) {
@@ -49,9 +51,12 @@ export default function CrmCalling({ base }) {
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [stages, setStages] = useState([]);
   useEffect(() => {
     api.get(`${base}/qualification/profiles`).then(({ data }) => { setSaved(data.calling_settings || {}); setForm(formOf(data.calling_settings || {})); })
       .catch((e) => setError(failed(e)));
+    // The pipeline stages, for "when a lead cannot be reached, move it to…".
+    api.get(`${base}/settings`).then(({ data }) => setStages((data?.states || []).filter((state) => state.key && state.key !== "new"))).catch(() => setStages([]));
   }, [base]);
   const zoneList = useMemo(() => zones(form?.timezone), [form?.timezone]);
   if (error && !form) return <section className="st-card"><p role="alert" className="sm-alert">{error}</p></section>;
@@ -86,7 +91,7 @@ export default function CrmCalling({ base }) {
 
     <section className="st-card">
       <div className="st-head"><h2>Calling hours</h2></div>
-      <p className="st-muted">The AI calls leads only between these times, in this time zone. First calls, retries and callbacks all wait for these hours.{form.call_mode === "scheduled" ? " In Scheduled mode, queued leads are called when the hours start." : ""}</p>
+      <p className="st-muted">The AI calls leads only between these times, in this time zone. First calls and retries wait for these hours. Callbacks the lead asks for follow the choice below.{form.call_mode === "scheduled" ? " In Scheduled mode, queued leads are called when the hours start." : ""}</p>
       <div className="cs-grid">
         <label className="sm-field">From<input className="sm-input" type="time" aria-label="Calls start" value={form.calling_window.start} onChange={(event) => setHours("start", event.target.value)} required /></label>
         <label className="sm-field">To<input className="sm-input" type="time" aria-label="Calls end" value={form.calling_window.end} onChange={(event) => setHours("end", event.target.value)} required /></label>
@@ -101,9 +106,25 @@ export default function CrmCalling({ base }) {
         <select className="sm-input" aria-label="Maximum call attempts" value={form.max_attempts} onChange={(event) => set("max_attempts", Number(event.target.value))}>
           {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}{count === 5 ? " (recommended)" : ""}</option>)}</select></label>
       {!saved.max_attempts_set && <p className="cs-note">Retries follow your qualification profile today ({saved.max_attempts || "default"} attempts). Saving here sets one maximum for every profile.</p>}
+      <label className="sm-field cs-narrow">When the last try goes unanswered, move the lead to
+        <select className="sm-input" aria-label="Stage for leads that cannot be reached" value={form.unreached_stage} onChange={(event) => set("unreached_stage", event.target.value)}>
+          <option value="">Keep its stage</option>
+          {form.unreached_stage && !stages.some((stage) => stage.key === form.unreached_stage) && <option value={form.unreached_stage}>{form.unreached_stage}</option>}
+          {stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select></label>
       <p className="st-muted cs-gap">A callback the lead asked for is kept even after this maximum, up to 10 calls.</p>
       <h3 className="cs-h3">How the breaks work</h3>
       <ul className="cs-rules">{BREAKS.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+    </section>
+
+    <section className="st-card">
+      <div className="st-head"><h2>When a lead asks to be called back</h2></div>
+      <p className="st-muted">"Call me at 6" or "call me tomorrow evening" is booked as a call. If the lead gives no time, the call is booked 3 hours later.</p>
+      <div className="cs-modes" role="radiogroup" aria-label="Callback time">{[
+        ["as_asked", "At the time they asked", "Between 8 AM and 9 PM, even outside your calling hours. Later than that moves to your next calling hours."],
+        ["calling_window", "Inside calling hours only", "A time outside your calling hours moves to the next calling hours."]].map(([key, label, text]) =>
+        <label key={key} className="cs-mode" data-on={form.callback_hours === key || undefined}>
+          <input type="radio" className="ld-hidden" name="callback-hours" value={key} checked={form.callback_hours === key} onChange={() => set("callback_hours", key)} />
+          <span>{label}</span><span>{text}</span></label>)}</div>
     </section>
 
     {error && <p role="alert" className="sm-alert">{error}</p>}

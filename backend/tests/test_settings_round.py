@@ -23,7 +23,9 @@ def seeded():
               "modules": {"agency": True, "real_estate": False}, "brain": {"business_profile": {"company_name": "Northlight"}},
               "quick_start": {"questions": ["Budget?"]}, "qualification_profile_id": str(profile_id), "public_key": "old-key",
               "ai_ops": {"enabled": True, "run_at": "09:00", "memory": ["old"], "last_run_at": "2026-12-01"},
-              "voice_secret": "never-copied", "strategy_status": "ready"}
+              "voice_secret": "never-copied", "strategy_status": "ready",
+              "ai_salesperson": {"enabled": True}, "qualification_criteria": {"criteria": [{"key": "budget"}]},
+              "playbook": {"scenarios": [{"id": "qualify", "stage": "new"}]}}
 
     async def fill():
         await db.workspaces.insert_one(source)
@@ -31,7 +33,10 @@ def seeded():
         await db.crm_settings.insert_one({"workspace_id": str(source_id), "states": [{"key": "new"}], "templates": [{"id": "t1"}]})
         await db.ai_agents.insert_one({"workspace_id": str(source_id), "name": "Ping", "profile_id": str(profile_id), "stats": {"calls": 9}})
         await db.plivo_workflow_configs.insert_one({"workspace_id": str(source_id), "call_mode": "automatic", "timezone": "Asia/Kolkata",
-                                                    "calling_window": {"start": "10:00", "end": "19:00"}, "agent_id": "secret-agent"})
+                                                    "calling_window": {"start": "10:00", "end": "19:00"}, "agent_id": "secret-agent",
+                                                    "callback_hours": "calling_window", "unreached_stage": "cold"})
+        await db.catalog_items.insert_one({"workspace_id": str(source_id), "name": "Website", "kind": "other", "price": "900",
+                                           "details": {"custom_type": "Course"}, "last_sold_to_lead_id": "lead-1"})
         await db.crm_leads.insert_one({"workspace_id": str(source_id), "name": "A lead"})
         await db.workspace_memberships.insert_one({"workspace_id": str(source_id), "user_id": "member", "active": True})
         await db.workspace_voice_provider_configs.insert_one({"workspace_id": str(source_id), "api_key": "secret"})
@@ -54,9 +59,15 @@ def test_duplicate_copies_setup_and_nothing_else():
     assert agent["name"] == "Ping" and agent["profile_id"] == str(profile["_id"]) and "stats" not in agent
     calling = run(db.plivo_workflow_configs.find_one({"workspace_id": new_id}))
     assert calling["call_mode"] == "manual" and calling["calling_window"]["start"] == "10:00" and "agent_id" not in calling
+    assert (calling["callback_hours"], calling["unreached_stage"]) == ("calling_window", "cold")
+    assert doc["playbook"] == source["playbook"] and doc["qualification_criteria"] == source["qualification_criteria"]
+    assert doc["ai_salesperson"] == {"enabled": True}
+    item = run(db.catalog_items.find_one({"workspace_id": new_id}))
+    assert item["name"] == "Website" and item["details"] == {"custom_type": "Course"} and "last_sold_to_lead_id" not in item
+    assert run(db.catalog_items.count_documents({"workspace_id": str(source["_id"])})) == 1     # the original keeps its own
     for name in ("crm_leads", "workspace_memberships", "workspace_voice_provider_configs"):
         assert run(db[name].count_documents({"workspace_id": new_id})) == 0
-    assert copied == {"qualification_profiles": 1, "agents": 1, "crm_settings": True, "calling_hours": True}
+    assert copied == {"qualification_profiles": 1, "agents": 1, "crm_settings": True, "calling_hours": True, "products": 1}
 
 
 def test_duplicate_names_do_not_collide_and_the_plan_limit_counts(monkeypatch):

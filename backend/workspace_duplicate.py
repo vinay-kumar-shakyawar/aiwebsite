@@ -1,8 +1,9 @@
 """Duplicate a workspace: a new campaign that starts with the setup of an existing one.
 
 Copied: workspace settings, the business brain, sales strategy, CRM setup (stages, fields, templates,
-organisation details, tags), qualification profiles, the AI crew's configuration and calling hours.
-Never copied: leads, calls, payments, team access, lead sources, catalogue, voice agent or any credential.
+organisation details, tags), qualification profiles, the AI salesperson (calling playbook, scoring criteria
+and its on/off switch), products and services, the AI crew's configuration and calling settings.
+Never copied: leads, calls, payments, team access, lead sources, voice agent or any credential.
 The copy starts quiet: its daily AI run is off and new leads are not called until the owner turns that on.
 """
 import os
@@ -18,9 +19,13 @@ router = APIRouter(tags=["workspaces"])
 # Settings that live on the workspace record itself.
 WORKSPACE_KEYS = ("website_url", "model_id", "ai_qualification_config", "modules", "currency", "brain", "roadmap",
                   "sales_profile", "sales_strategy", "strategy_summary", "sales_review_day", "quick_start",
-                  "qualification_voice_provider", "allowed_blog_origins")
+                  "qualification_voice_provider", "allowed_blog_origins",
+                  "ai_salesperson", "qualification_criteria", "playbook")
 AI_OPS_SKIP = {"memory", "last_run_at", "last_run_id", "enabled"}        # run history stays with the original
-CALLING_KEYS = ("initial_delay_seconds", "timezone", "calling_window", "retry_delay_minutes", "max_attempts", "max_attempts_set")
+CALLING_KEYS = ("initial_delay_seconds", "timezone", "calling_window", "retry_delay_minutes", "max_attempts", "max_attempts_set",
+                "callback_hours", "unreached_stage")
+# A product or service comes across as listed; who bought it last stays with the original.
+CATALOG_SKIP = {"_id", "workspace_id", "created_at", "updated_at", "last_sold_to_lead_id", "last_sold_at"}
 AGENT_SKIP = {"_id", "workspace_id", "created_at", "updated_at", "stats", "last_at", "last_run_at"}
 
 
@@ -89,13 +94,19 @@ async def duplicate_workspace(db, source, user, name=""):
             copy["profile_id"] = profile_ids[copy["profile_id"]]
         await db.ai_agents.insert_one({**copy, "_id": ObjectId(), "workspace_id": new_id, "created_at": now_iso(), "updated_at": now_iso()})
 
+    items = await db.catalog_items.find({"workspace_id": source_id}).to_list(2000)
+    for item in items:
+        copy = {key: deepcopy(value) for key, value in item.items() if key not in CATALOG_SKIP}
+        await db.catalog_items.insert_one({**copy, "_id": ObjectId(), "workspace_id": new_id, "created_at": now_iso(), "updated_at": now_iso()})
+
     # Calling hours and pacing come across; the copy never calls new leads by itself until the owner says so.
     calling = await db.plivo_workflow_configs.find_one({"workspace_id": source_id})
     if calling:
         await db.plivo_workflow_configs.insert_one({**{key: deepcopy(calling[key]) for key in CALLING_KEYS if key in calling},
                                                     "_id": ObjectId(), "workspace_id": new_id, "call_mode": "manual",
                                                     "created_at": now_iso(), "updated_at": now_iso()})
-    return doc, {"qualification_profiles": len(profiles), "agents": len(agents), "crm_settings": bool(settings), "calling_hours": bool(calling)}
+    return doc, {"qualification_profiles": len(profiles), "agents": len(agents), "crm_settings": bool(settings), "calling_hours": bool(calling),
+                 "products": len(items)}
 
 
 @router.post("/workspaces/{ws_id}/duplicate")
@@ -112,4 +123,4 @@ async def duplicate(ws_id: str, request: Request, body: dict = Body(default={}))
         raise HTTPException(402, "Your plan has no workspace left. Upgrade your plan to add another campaign.")
     doc, copied = await duplicate_workspace(db, source, user, str((body or {}).get("name") or ""))
     return {"id": str(doc["_id"]), "name": doc["name"], "copied": copied,
-            "not_copied": ["leads", "calls", "payments", "team access", "lead sources", "catalogue", "voice agent"]}
+            "not_copied": ["leads", "calls", "payments", "team access", "lead sources", "voice agent"]}

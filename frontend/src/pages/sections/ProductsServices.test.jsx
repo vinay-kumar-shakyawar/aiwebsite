@@ -24,9 +24,11 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); });
 
-test("projects show price, timeline, stock and how many leads are linked", async () => {
+test("products show price, timeline, stock and how many leads are linked", async () => {
   await act(async () => root.render(<ProductsServices />));
   await flush();
+  expect([...container.querySelectorAll(".ct-head p, .ct-intro")].map((node) => node.textContent)).toEqual(["Add the products and services you sell, and link them to your leads."]);
+  expect(container.textContent.toLowerCase()).not.toContain("project");
   expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   const cards = [...container.querySelectorAll(".ct-card")].map((card) => card.textContent);
   expect(cards[0]).toContain("Website redesign");
@@ -37,10 +39,12 @@ test("projects show price, timeline, stock and how many leads are linked", async
   expect(cards[1]).toContain("Linked0 leads");
 });
 
-test("a project is added, edited with its other details kept, and deleted after confirming", async () => {
+test("a product is added, edited with its other details kept, and deleted after confirming", async () => {
   await act(async () => root.render(<ProductsServices />));
   await flush();
-  await act(async () => button("+ Add project").click());
+  await act(async () => button("+ Add product").click());
+  expect(container.querySelector('[role="dialog"] h2').textContent).toBe("Add product");
+  expect(button("Add product")).toBeTruthy();
   type(container.querySelector('[role="dialog"] input'), "Brand identity");
   await act(async () => container.querySelector('[role="dialog"]').dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   await flush();
@@ -58,6 +62,41 @@ test("a project is added, edited with its other details kept, and deleted after 
   await flush();
   expect(api.delete).toHaveBeenCalledWith("/workspaces/w1/catalog/i2");
   expect(container.textContent).not.toContain("Starter kit");
+});
+
+test("the type is Service, Product, Service + Product or Other, and Other needs its own name", async () => {
+  await act(async () => root.render(<ProductsServices />));
+  await flush();
+  await act(async () => button("+ Add product").click());
+  const kind = container.querySelector('[role="dialog"] select');
+  expect([...kind.options].map((option) => option.textContent)).toEqual(["Service", "Product", "Service + Product", "Other"]);
+  const choose = (value) => act(() => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(kind, value); kind.dispatchEvent(new Event("change", { bubbles: true })); });
+  choose("other");
+  const custom = container.querySelector('[role="dialog"] input[placeholder^="Course"]');
+  expect(custom.required).toBe(true);
+  type(container.querySelector('[role="dialog"] input'), "Bootcamp");
+  type(custom, "Course");
+  await act(async () => container.querySelector('[role="dialog"]').dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  await flush();
+  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/catalog", expect.objectContaining({ kind: "other", details: expect.objectContaining({ custom_type: "Course" }) }));
+});
+
+test("an Other item opens with its own type name, and a Service + Product item keeps its type", async () => {
+  api.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/linked") ? { counts: {} } : { items: [
+    { id: "o1", kind: "other", name: "Bootcamp", price: "900", status: "active", details: { custom_type: "Course" } },
+    { id: "b1", kind: "service_product", name: "Site + hosting", price: "500", status: "active", details: {} }], currency: "INR" } }));
+  await act(async () => root.render(<ProductsServices />));
+  await flush();
+  await act(async () => container.querySelector('[aria-label="Edit Bootcamp"]').click());
+  expect(container.querySelector('[role="dialog"] select').value).toBe("other");
+  expect(container.querySelector('[role="dialog"] input[placeholder^="Course"]').value).toBe("Course");
+  await act(async () => button("Cancel").click());
+  await act(async () => [...container.querySelectorAll("button")].find((node) => node.getAttribute("aria-label") === "Edit Site + hosting").click());
+  expect(container.querySelector('[role="dialog"] select').value).toBe("service_product");
+  await act(async () => container.querySelector('[role="dialog"]').dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  await flush();
+  expect(api.patch).toHaveBeenCalledWith("/workspaces/w1/catalog/b1", expect.objectContaining({ kind: "service_product" }));
+  expect(api.patch.mock.calls[0][1].details.custom_type).toBeUndefined();
 });
 
 test("a business that is neither an agency nor real estate gets Products & services", async () => {

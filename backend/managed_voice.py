@@ -88,7 +88,7 @@ def clean(value, limit):
     return " ".join(str(value or "").split())[:limit]
 
 
-MAX_CALL_BRIEF, MAX_QUESTIONS = 1800, 8
+MAX_CALL_BRIEF, MAX_QUESTIONS = 3500, 8
 
 
 def first_call_questions(workspace):
@@ -169,7 +169,7 @@ def call_variables(profile, call_brief=None, questions=None, workspace=None, mee
             "agent_brief": agent_brief(profile, call_brief, questions, business, meetings)}
 
 
-def context_with_brief(context, call_brief=None, questions=None, limit=6000, meetings=True):
+def context_with_brief(context, call_brief=None, questions=None, limit=9000, meetings=True):
     """lead_context for one call. Own Sarvam agents receive nothing else per call, so the reason for the call leads it."""
     parts, text = [], brief_text(call_brief)
     if text:

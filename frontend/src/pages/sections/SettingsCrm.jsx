@@ -7,6 +7,8 @@ import { moveLeadStateToPosition } from "../../lib/leadStates";
 import Modal from "../../components/Modal";
 import CrmCalling from "./crm/CrmCalling";
 import CrmQualification from "./crm/CrmQualification";
+import CrmPlaybook from "./crm/CrmPlaybook";
+import CrmScoring from "./crm/CrmScoring";
 import CrmTags from "./crm/CrmTags";
 import "./crm/CrmSettings.css";
 import { Card } from "../../components/Skeleton";
@@ -79,7 +81,7 @@ function Fields({ base, fields, onSettings }) {
         <td><button type="button" className="st-mini" aria-label={`Edit ${field.label}`} onClick={() => setEdit({ key: field.key, label: field.label || "", type: field.type || "text", required: Boolean(field.required) })}>Edit</button></td></tr>)}</tbody></table>{form}</section>;
 }
 
-export const CRM_SECTIONS = [["calling", "Calling"], ["qualification", "Qualification"], ["stages", "Pipeline stages"], ["fields", "Lead fields"], ["tags", "Lead tags"],
+export const CRM_SECTIONS = [["calling", "Calling"], ["playbook", "Calling playbook"], ["scoring", "Scoring criteria"], ["qualification", "Qualification"], ["stages", "Pipeline stages"], ["fields", "Lead fields"], ["tags", "Lead tags"],
   ["organisation", "Organisation details"], ["templates", "Receipt and invoice templates"]];
 
 function Organisation({ base, organization, onSettings }) {
@@ -147,6 +149,8 @@ export default function SettingsCrm() {
   const fields = (settings?.fields || []).filter((field) => field.active !== false);
   let content;
   if (section === "calling") content = <CrmCalling base={base} />;
+  else if (section === "playbook") content = <CrmPlaybook base={base} />;
+  else if (section === "scoring") content = <CrmScoring base={base} />;
   else if (section === "qualification") content = <CrmQualification ws={ws} refresh={refresh} />;
   else if (section === "tags") content = <CrmTags base={base} />;
   else if (!settings) content = error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading your CRM setup"><Card height={320} lines={7} /></div>;

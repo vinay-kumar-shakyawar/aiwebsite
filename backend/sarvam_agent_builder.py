@@ -62,6 +62,18 @@ INPUT_VARIABLES = [
     {"name": "lead_phone", "description": "Lead phone number"},
     {"name": "lead_context", "description": "Dynamic campaign form and CRM context"},
 ]
+# New agents are the AI salesperson (payload_mode objective_v1): the same inputs plus what this call must achieve.
+OBJECTIVE_INPUTS = INPUT_VARIABLES + [{"name": "call_objective", "description": "What this call must achieve, from the business's playbook"}]
+OBJECTIVE_MODE = "objective_v1"
+
+
+def outputs_for(mode):
+    from voice_api import SARVAM_CORE_OUTPUTS, SARVAM_QUALIFICATION_OUTPUTS
+    return SARVAM_CORE_OUTPUTS if mode == OBJECTIVE_MODE else SARVAM_QUALIFICATION_OUTPUTS
+
+
+def inputs_for(mode):
+    return OBJECTIVE_INPUTS if mode == OBJECTIVE_MODE else INPUT_VARIABLES
 
 
 class SarvamBuilderError(HTTPException):
@@ -471,13 +483,13 @@ def creation_public(doc):
     return {key: doc.get(key) for key in keys}
 
 
-def agent_variables(inputs=None):
+def agent_variables(inputs=None, outputs=None):
     from voice_api import SARVAM_QUALIFICATION_OUTPUTS
     variables = {}
     for item in inputs or INPUT_VARIABLES:
         variables[item["name"]] = {"name": item["name"], "value": "", "description": item["description"], "type": "string",
                                    "needs_initial_value": True, "update_post_interaction": False}
-    for item in SARVAM_QUALIFICATION_OUTPUTS:
+    for item in outputs or SARVAM_QUALIFICATION_OUTPUTS:
         variables[item["name"]] = {
             "name": item["name"], "value": "", "description": item["description"], "type": "string",
             "needs_initial_value": False, "update_post_interaction": True,
@@ -486,11 +498,11 @@ def agent_variables(inputs=None):
     return variables
 
 
-def build_agent_config(body: AgentCreateRequest, inputs=None):
+def build_agent_config(body: AgentCreateRequest, inputs=None, outputs=None):
     languages = list(dict.fromkeys([body.initial_language, *body.supported_languages]))
     config = {
         "channel_type": "v2v",
-        "llm_config": {"agent_config": {"agent_variables": agent_variables(inputs)}},
+        "llm_config": {"agent_config": {"agent_variables": agent_variables(inputs, outputs)}},
         "language_config": {"initial_language_name": body.initial_language, "supported_languages": languages},
         "intro_message_config": {"audio": body.intro_message},
     }
@@ -539,7 +551,7 @@ async def list_voices(db, ws_id, language):
 
 
 async def create_agent(db, ws_id, user, body: AgentCreateRequest):
-    from voice_api import sarvam_runtime_prompt
+    from voice_api import sarvam_salesperson_prompt
     connection = await sarvam_connection(db, ws_id)
     # Calls still use the REST API key, so require it before anything is created in Sarvam.
     supplied_key = body.api_key.get_secret_value().strip() if body.api_key else ""
@@ -572,7 +584,7 @@ async def create_agent(db, ws_id, user, body: AgentCreateRequest):
             # An agent exists in Sarvam for this key; never create a second one.
             return await connect_created_agent(db, ws_id, record, supplied_key, body.revision)
     base = {**query, "status": "creating", "agent_name": body.agent_name, "connection_id": body.connection_id,
-            "agent_phone_number": body.agent_phone_number, "requested_by": str(user["_id"]), "updated_at": now,
+            "agent_phone_number": body.agent_phone_number, "requested_by": str(user["_id"]), "updated_at": now, "payload_mode": OBJECTIVE_MODE,
             "error": None, "error_code": None, "steps": []}
     if record:
         claimed = await db.sarvam_agent_creations.update_one({**query, "status": record.get("status"), "updated_at": record.get("updated_at")}, {"$set": base})
@@ -597,10 +609,12 @@ async def create_agent(db, ws_id, user, body: AgentCreateRequest):
         logger.warning(json.dumps({"event": "sarvam_agent_creation_failed", "workspace_id": ws_id, "creation_key": body.creation_key,
                                    "status": status, "error_code": detail.get("code")}))
 
-    runtime_prompt = sarvam_runtime_prompt(body.business_name or await workspace_business_name(db, ws_id), body.offer, body.objective, body.instructions)
+    # One AI salesperson for every stage: the goal of each call arrives in call_objective, so body.objective is not baked in.
+    runtime_prompt = sarvam_salesperson_prompt(body.business_name or await workspace_business_name(db, ws_id), body.offer,
+                                               "\n".join(part for part in (body.objective, body.instructions) if part))
     try:
         async with SarvamMcpClient(db, ws_id, connection) as mcp:
-            created = await mcp.tool("configure_agent", {"name": body.agent_name, "config": build_agent_config(body)})
+            created = await mcp.tool("configure_agent", {"name": body.agent_name, "config": build_agent_config(body, OBJECTIVE_INPUTS, outputs_for(OBJECTIVE_MODE))})
             app_id = created.get("id") or (created.get("details") or {}).get("app_id")
             if not app_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", str(app_id)):
                 raise SarvamBuilderError(502, "provider_unavailable", "Sarvam did not return an agent id")
@@ -613,7 +627,7 @@ async def create_agent(db, ws_id, user, body: AgentCreateRequest):
             except SarvamBuilderError:
                 pass
             check = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}})
-            verify_agent(check)
+            verify_agent(check, mode=OBJECTIVE_MODE)
             await progress("verified")
             commit = await mcp.tool("agents", {"operation": "commit", "id": app_id, "params": {"app_version_description": "Created by SalesMars AI Manager"}})
             versions = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["versions"]}})
@@ -674,12 +688,11 @@ async def workspace_business_name(db, ws_id):
     return (brain.get("business_profile") or {}).get("company_name") or (workspace or {}).get("name") or ""
 
 
-def verify_agent(check, inputs=None):
-    inputs = inputs or INPUT_VARIABLES
+def verify_agent(check, inputs=None, mode="lead_context_v1"):
+    inputs = inputs or inputs_for(mode)
     variables = check.get("variables") or {}
     required = [v["name"] for v in inputs]
-    from voice_api import SARVAM_QUALIFICATION_OUTPUTS
-    required += [item["name"] for item in SARVAM_QUALIFICATION_OUTPUTS]
+    required += [item["name"] for item in outputs_for(mode)]
     missing = [name for name in required if name not in variables]
     if missing:
         raise SarvamBuilderError(502, "configuration_error", "Sarvam agent is missing variables: " + ", ".join(missing))
@@ -719,7 +732,9 @@ async def connect_created_agent(db, ws_id, record, supplied_key="", revision=Non
                                                                      "error": message, "updated_at": now_iso()}})
         raise SarvamBuilderError(422, "created_unsaved", message)
     config ={"organization_id": org_id, "workspace_id": sarvam_ws, "app_id": record["app_id"], "app_version": int(record["app_version"]),
-              "connection_id": record["connection_id"], "agent_phone_number": record["agent_phone_number"], "payload_mode": "lead_context_v1"}
+              "connection_id": record["connection_id"], "agent_phone_number": record["agent_phone_number"],
+              # Agents created before the AI salesperson keep their three-input mode.
+              "payload_mode": record.get("payload_mode") or "lead_context_v1"}
     credentials = {"api_key": supplied_key} if supplied_key else {}
     try:
         saved = await save_config(db, ws_id, "sarvam", True, config, credentials, revision)
@@ -990,8 +1005,8 @@ async def republish_agent(db, ws_id, body: AgentUpdateRequest):
                         raise
             if not written:
                 await mcp.tool("configure_agent", {"agent_id": app_id, "prompt_append": section, "prompt_scope": "state"})
-        if config.get("payload_mode") == "lead_context_v1":
-            verify_agent(await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}}))
+        if config.get("payload_mode") in ("lead_context_v1", OBJECTIVE_MODE):
+            verify_agent(await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}}), mode=config["payload_mode"])
         await mcp.tool("agents", {"operation": "commit", "id": app_id, "params": {"app_version_description": "Published from SalesMars"}})
         listing = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["versions"]}})
     versions = committed_versions(listing)

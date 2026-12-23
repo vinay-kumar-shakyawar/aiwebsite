@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { Mail } from "lucide-react";
 import api, { formatError } from "../lib/api";
 import { cachedGet } from "../lib/cache";
 import useLiveRefresh from "../hooks/useLiveRefresh";
@@ -54,6 +55,30 @@ export function historyRows(lead, reminders = [], states = []) {
 }
 
 /** AI Manager's reading of the lead: what to do next, every signal behind it, and the customer's lifetime value. */
+/** What happened so far, in a few lines: the calls counted from the records, each conversation in a sentence or two
+ * (written once by the AI from its transcript) and the emails sent. It comes first on AI Insights. */
+export function LeadStory({ wsId, leadId }) {
+  const [story, setStory] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const liveRef = useRef(true);
+  const load = useCallback(() => api.get(`/workspaces/${wsId}/sales/leads/${leadId}/story`)
+    .then(({ data }) => { if (liveRef.current) { setStory(data); setFailed(false); } })
+    .catch(() => { if (liveRef.current) setFailed(true); }), [wsId, leadId]);
+  useEffect(() => { liveRef.current = true; setStory(null); setFailed(false); load(); return () => { liveRef.current = false; }; }, [load]);
+  useLiveRefresh(load, { idleMs: 300000, staleMs: 300000, events: ["arevei:follow-up-changed", "arevei:lead-metrics-changed"] });
+  const emails = story?.emails || {};
+  return <section className="lx-card lt-story" aria-label="What happened so far"><div className="lx-card-head"><h2>What happened so far</h2>
+    {story?.last_call_at && <span className="lt-sub">Last call {stamp(story.last_call_at)}</span>}</div>
+    {failed ? <p className="ld-muted">The call history could not be read just now.</p> : !story ? <p className="ld-muted">Reading the calls…</p> : <>
+      <p className="lt-story-head">{story.headline}</p>
+      {story.conversations?.length > 0 && <ul className="lt-story-talks">{story.conversations.map((talk) => <li key={talk.at}>
+        <span className="lt-sub">{stamp(talk.at)} · {talk.duration}</span>
+        <p>{talk.summary || <span className="ld-muted">Summary not ready yet. The full transcript is in Notes.</span>}</p></li>)}</ul>}
+      {emails.count > 0 && <p className="lt-story-mail"><Mail size={14} aria-hidden="true" />{emails.count === 1 ? "1 email sent" : `${emails.count} emails sent`}{emails.last_subject ? `, the last: “${emails.last_subject}”` : ""}{emails.last_at ? ` · ${stamp(emails.last_at)}` : ""}</p>}
+    </>}
+  </section>;
+}
+
 function Insights({ wsId, leadId, url }) {
   const [insight, setInsight] = useState(null);
   const [error, setError] = useState("");
@@ -97,6 +122,15 @@ function Field({ field, value, disabled, onChange, onBlur }) {
 const ReadOnly = ({ label, value }) => <div className="lt-ro"><span>{label}</span><span>{value || "Not provided"}</span></div>;
 
 /** Every workspace field for the lead. Editable ones save by themselves on leaving the field. */
+/** Everything the lead's form sent that is not a CRM field, under the form's own question. Read-only: it is what the
+ * lead submitted. The campaign, ad and form it came from are in Meta Attribution further down. */
+function FormAnswers({ lead }) {
+  const answers = lead.form_answers || [];
+  if (!answers.length) return null;
+  return <section className="lx-card" aria-label="Form answers"><div className="lx-card-head"><h2>Form answers</h2><span className="lt-sub">As the lead filled them in</span></div>
+    <dl className="lt-dl lt-answers">{answers.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl></section>;
+}
+
 function Fields({ base, lead, fields, disabled, onLead }) {
   const [values, setValues] = useState(() => ({ ...(lead.field_values || {}) }));
   const [saving, setSaving] = useState(false);
@@ -228,6 +262,7 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
     {intro && <div className="lt-intro">{intro}</div>}
     <div className="lt-panel" role="tabpanel" id="lt-panel" aria-labelledby={`lt-tab-${LEAD_TABS.indexOf(tab)}`} tabIndex={0} ref={panel}>
       {tab === "AI Insights" && (trashed ? <p className="ld-muted">Restore this lead to see AI insights.</p> : <>
+        {!member && <LeadStory wsId={wsId} leadId={lead.id} />}
         {!member && <LeadPlanCard wsId={wsId} leadId={lead.id} />}
         <Insights wsId={wsId} leadId={lead.id} url={member ? `${url}/insights` : undefined} />
       </>)}
@@ -246,6 +281,7 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
           <Fields key={lead.id} base={base} lead={lead} fields={settings.fields || []} disabled={trashed} onLead={onLead} />
           {member && <div><p className="lt-sub">Tags</p>{!(lead.tags || []).length ? <p className="ld-muted">No tags. The owner adds tags.</p> : <TagChips wsId={wsId} lead={lead} library={settings.tag_library} disabled />}</div>}
         </section>
+        <FormAnswers lead={lead} />
         <LeadAttribution lead={lead} />
         {member ? <section className="lx-card" aria-label="Assignment"><div className="lt-grid">
           <ReadOnly label="Assigned salesperson" value={lead.assigned_salesperson || "Unassigned"} />

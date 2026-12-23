@@ -1,4 +1,4 @@
-"""Catalogue of products and services: Projects for agencies, Products & services for other businesses."""
+"""Catalogue of what the workspace sells: Products for agencies, Products & services for other businesses."""
 from bson import ObjectId
 from fastapi import APIRouter, Body, HTTPException, Query, Request
 
@@ -7,7 +7,8 @@ from models import now_iso
 from workspace_modules import money_minor, minor_to_price, require_module, workspace_currency, workspace_modules
 
 router = APIRouter(prefix="/workspaces/{ws_id}/catalog", tags=["agency catalog"])
-KINDS = {"product", "service"}
+KINDS = {"product", "service", "service_product", "other"}
+UNSTOCKED = KINDS - {"product"}   # only a product counts stock; the other types are linked like a service
 STATUSES = {"active", "inactive", "sold_out"}
 PERIODS = {"", "month", "quarter", "year", "hour", "day"}   # "" = one-time price
 
@@ -25,16 +26,16 @@ def clean_item(body, existing=None):
         raise HTTPException(400, "Product or service name is required")
     kind = str(body.get("kind", existing.get("kind", "product"))).lower().strip()
     if kind not in KINDS:
-        raise HTTPException(400, "Kind must be product or service")
+        raise HTTPException(400, "Type must be service, product, service + product or other")
     status = str(body.get("status", existing.get("status", "active"))).lower().strip()
-    if status not in STATUSES or kind == "service" and status == "sold_out":
+    if status not in STATUSES or kind in UNSTOCKED and status == "sold_out":
         raise HTTPException(400, "Invalid catalog status")
     price_minor = money_minor(body.get("price", existing.get("price", "0")))
     try:
         stock = max(0, int(body.get("stock_quantity", existing.get("stock_quantity", 0)) or 0))
     except (TypeError, ValueError):
         raise HTTPException(400, "Stock quantity must be a whole number") from None
-    if kind == "service":
+    if kind in UNSTOCKED:
         stock = 0
     elif stock == 0 and status == "active":
         status = "sold_out"
@@ -51,6 +52,14 @@ def clean_item(body, existing=None):
         raise HTTPException(400, "The upper price must be higher than the starting price")
     details["price_max"] = minor_to_price(top_minor) if top_minor > price_minor else ""
     details["price_max_minor"] = top_minor if top_minor > price_minor else 0
+    # "Other" carries the owner's own name for the type; the other types do not keep one.
+    custom = str(body.get("custom_type", details.get("custom_type", "")) or "").strip()[:60]
+    if kind == "other" and not custom:
+        raise HTTPException(400, "Enter the type for Other")
+    if kind == "other":
+        details["custom_type"] = custom
+    else:
+        details.pop("custom_type", None)
     return {"name": name, "kind": kind, "description": str(body.get("description", existing.get("description", ""))).strip(),
             "sku": str(body.get("sku", existing.get("sku", ""))).strip(), "price": minor_to_price(price_minor),
             "price_minor": price_minor, "stock_quantity": stock, "status": status,
@@ -66,7 +75,7 @@ async def module_context(request, ws_id):
 
 
 def catalog_enabled(workspace):
-    """Agencies list projects here; a business that is neither an agency nor real estate lists products and services."""
+    """Agencies list their products here; a business that is neither an agency nor real estate lists products and services."""
     modules = workspace_modules(workspace)
     return modules["agency"] or not modules["real_estate"]
 

@@ -8,7 +8,9 @@ import "../../styles/salesmars.css";
 import "./Catalog.css";
 import { Rows } from "../../components/Skeleton";
 
-const EMPTY = { kind: "service", name: "", description: "", sku: "", price: "", price_max: "", price_period: "", stock_quantity: 0, status: "active", timeline: "" };
+const EMPTY = { kind: "service", custom_type: "", name: "", description: "", sku: "", price: "", price_max: "", price_period: "", stock_quantity: 0, status: "active", timeline: "" };
+// Only a product counts stock; "Other" asks for the owner's own name for the type.
+const KINDS = [["service", "Service"], ["product", "Product"], ["service_product", "Service + Product"], ["other", "Other"]];
 const PERIODS = [["", "One-time"], ["month", "Per month"], ["quarter", "Per quarter"], ["year", "Per year"], ["hour", "Per hour"], ["day", "Per day"]];
 
 /** Short money as the board writes it: 180000 -> ₹1.8L, 15000 -> ₹15K. */
@@ -33,7 +35,7 @@ export function priceText(item, currency) {
 const fail = (error) => toast.error(formatError(error.response?.data?.detail || error.message));
 const STATUS = { active: "Active", inactive: "Inactive", sold_out: "Sold out" };
 
-/** Projects (agency) or Products & services: what the workspace sells, linked to the leads who want it. */
+/** Products (agency) or Products & services: what the workspace sells, linked to the leads who want it. */
 export default function ProductsServices() {
   const { ws } = useOutletContext();
   const [items, setItems] = useState([]);
@@ -45,10 +47,9 @@ export default function ProductsServices() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const agency = ws.modules?.agency === true;
-  // Agencies list projects; a business that is neither an agency nor real estate lists products and services.
+  // Agencies list their products; a business that is neither an agency nor real estate lists products and services.
   const enabled = agency || !ws.modules?.real_estate;
-  const title = agency ? "Projects" : "Products & services";
-  const noun = agency ? "project" : "item";
+  const noun = agency ? "product" : "item";
 
   const load = useCallback(async () => {
     if (!enabled) { setLoading(false); return; }
@@ -69,13 +70,14 @@ export default function ProductsServices() {
   const close = () => { setOpen(false); setEditing(null); setForm(EMPTY); };
   const edit = (item) => {
     setEditing(item);
-    setForm({ kind: item.kind, name: item.name, description: item.description || "", sku: item.sku || "", price: item.price || "", price_max: item.details?.price_max || "", price_period: item.details?.price_period || "", stock_quantity: item.stock_quantity || 0, status: item.status || "active", timeline: item.details?.timeline || "" });
+    setForm({ kind: item.kind, custom_type: item.details?.custom_type || "", name: item.name, description: item.description || "", sku: item.sku || "", price: item.price || "", price_max: item.details?.price_max || "", price_period: item.details?.price_period || "", stock_quantity: item.stock_quantity || 0, status: item.status || "active", timeline: item.details?.timeline || "" });
     setOpen(true);
   };
   const save = async (event) => {
     event.preventDefault(); setSaving(true);
-    const { timeline, price_max, price_period, ...rest } = form;
-    const body = { ...rest, details: { ...(editing?.details || {}), timeline: timeline.trim(), price_max: String(price_max || "").trim(), price_period } };
+    const { timeline, price_max, price_period, custom_type, ...rest } = form;
+    const { custom_type: _old, ...kept } = editing?.details || {};
+    const body = { ...rest, details: { ...kept, timeline: timeline.trim(), price_max: String(price_max || "").trim(), price_period, ...(form.kind === "other" ? { custom_type: custom_type.trim() } : {}) } };
     try {
       if (editing) await api.patch(`/workspaces/${ws.id}/catalog/${editing.id}`, body);
       else await api.post(`/workspaces/${ws.id}/catalog`, body);
@@ -92,14 +94,13 @@ export default function ProductsServices() {
   };
 
   if (!enabled) return <div className="sm ct"><header className="ct-head"><div><p>What you sell, linked to the leads who want it.</p></div></header>
-    <div className="ct-empty"><h2>This workspace lists properties</h2><p>Real estate workspaces keep their projects and flats under Properties. Turn on Agency under Settings › Workspace › Business type if you also sell services.</p>
+    <div className="ct-empty"><h2>This workspace lists properties</h2><p>Real estate workspaces keep their listings under Properties. Turn on Agency under Settings › Workspace › Business type if you also sell services.</p>
       <Link className="ct-btn" data-kind="primary" data-size="lg" to={`/app/w/${ws.id}/properties`}>Open Properties</Link>
       <Link className="ct-btn" to={`/app/w/${ws.id}/settings/workspace`}>Workspace settings</Link></div></div>;
 
   return <div className="sm ct">
-    <header className="ct-head"><div><p>{agency ? "Your services, linked to the leads who want them." : "Your products and services, linked to the leads who want them."}</p></div>
+    <header className="ct-head"><div><p>Add the products and services you sell, and link them to your leads.</p></div>
       <div className="ct-head-actions"><button type="button" className="ct-btn" data-kind="primary" data-size="lg" onClick={() => setOpen(true)}>+ Add {noun}</button></div></header>
-    <p className="ct-intro">What you sell. You link these to leads, the AI Manager chat can read and update them, and the sales strategy is built from them. The calling agent does not read this list: it speaks from your business brain and qualification profile. Real estate workspaces see <b>Properties</b> here; other businesses see <b>Products & services</b>.</p>
     {loading ? <div className="sk-stack" role="status" aria-label="Loading"><div className="sk-card"><Rows count={4} rowHeight={60} avatar={false} /></div></div> : !items.length ? <div className="ct-empty"><h2>Nothing listed yet</h2><p>Add the first product or service your team can attach to a lead.</p>
       <button type="button" className="ct-btn" data-kind="primary" data-size="lg" onClick={() => setOpen(true)}>+ Add {noun}</button></div>
       : <div className="ct-grid">{items.map((item) => { const count = linked[item.id] || 0; return <article key={item.id} className="ct-card">
@@ -117,7 +118,8 @@ export default function ProductsServices() {
         <div className="ct-dialog-head"><h2>{editing ? `Edit ${noun}` : `Add ${noun}`}</h2><button type="button" className="ct-btn" onClick={close}>Close</button></div>
         <div className="ct-fields">
           <label className="sm-field ct-span">Name<input className="sm-input" required autoFocus value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label>
-          <label className="sm-field">Type<select className="sm-input" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value })}><option value="service">Service</option><option value="product">Product</option></select></label>
+          <label className="sm-field">Type<select className="sm-input" value={form.kind} onChange={(event) => setForm({ ...form, kind: event.target.value, status: event.target.value !== "product" && form.status === "sold_out" ? "active" : form.status })}>{KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          {form.kind === "other" && <label className="sm-field">Type name<input className="sm-input" required maxLength={60} placeholder="Course, subscription, rental…" value={form.custom_type} onChange={(event) => setForm({ ...form, custom_type: event.target.value })} /></label>}
           <label className="sm-field">Status<select className="sm-input" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}><option value="active">Active</option><option value="inactive">Inactive</option>{form.kind === "product" && <option value="sold_out">Sold out</option>}</select></label>
           <label className="sm-field">Price from ({currency})<input className="sm-input" required type="number" min="0" step="0.01" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} /></label>
           <label className="sm-field">Price up to <span className="sm-field-hint">optional, for a range</span><input className="sm-input" type="number" min="0" step="0.01" value={form.price_max} onChange={(event) => setForm({ ...form, price_max: event.target.value })} /></label>

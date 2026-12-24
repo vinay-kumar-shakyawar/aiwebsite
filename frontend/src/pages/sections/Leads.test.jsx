@@ -8,7 +8,7 @@ const mockNavigate = jest.fn();
 let aiToday = { actions: [] };
 const mockSetParams = jest.fn((next) => { mockParams = new URLSearchParams(next); });
 const mockShell = { reloadCounts: jest.fn(), analytics: { totals: { leads: 38 }, status_counts: { new: 14, ai_qualified: 9, won: 6, lost: 3 } } };
-jest.mock("react-router-dom", () => ({ useOutletContext: () => ({ ws: { id: "w1", name: "Northwind Studio" }, shell: mockShell }), useSearchParams: () => [mockParams, mockSetParams], useNavigate: () => mockNavigate,
+jest.mock("react-router-dom", () => ({ useOutletContext: () => ({ ws: { id: "w1", name: "Northwind Studio" }, shell: mockShell }), useSearchParams: () => [mockParams, mockSetParams], useNavigate: () => mockNavigate, useParams: () => ({ wsId: "w1" }),
   Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
 jest.mock("../../lib/api", () => ({ __esModule: true, formatError: (value) => value, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn(), put: jest.fn(), delete: jest.fn() } }));
 jest.mock("../../components/LeadSmsCompose", () => ({ open }) => (open ? <div data-testid="sms" /> : null));
@@ -432,4 +432,25 @@ test("a lead opened from the pipeline shows beside the board, with the board sti
   expect(split.querySelector(".ld-panel")).not.toBeNull();
   expect(container.querySelector('.ld-view [aria-pressed="true"]').textContent).toBe("Pipeline");
   expect(container.querySelector(".ld-side")).toBeNull();   // no list beside the lead in the pipeline
+});
+
+test("Open full view shows the whole lead in a popup over the page; closing it keeps you on Leads", async () => {
+  mockParams = new URLSearchParams("lead=l1");
+  await render();
+  const expand = container.querySelector('[aria-label="Open full view"]');
+  expect(expand.getAttribute("href")).toBe("/app/w/w1/leads/l1");   // Ctrl or middle click still opens a browser tab
+  await act(async () => expand.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 })));
+  expect(mockSetParams.mock.calls.at(-1)[0].get("full")).toBe("l1");
+  expect(mockNavigate).not.toHaveBeenCalled();
+});
+
+test("with ?full= the lead opens in the popup, with a new-tab link and a close button", async () => {
+  mockParams = new URLSearchParams("full=l1");
+  await render();
+  await act(() => new Promise((done) => setTimeout(done, 50))); await flush();
+  const sheet = document.querySelector(".ld-sheet");
+  expect(sheet.getAttribute("role")).toBe("dialog");
+  expect(sheet.querySelector(".ld-sheet-tab").getAttribute("href")).toBe("/app/w/w1/leads/l1");
+  await act(async () => sheet.querySelector('[aria-label="Close full view"]').click());
+  expect(mockSetParams.mock.calls.at(-1)[0].get("full")).toBeNull();
 });

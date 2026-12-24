@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { Building2, CalendarClock, ChevronDown, Loader2, Mail, Maximize2, MessageSquareText, Phone, PhoneCall, RotateCcw, Tag, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -322,7 +322,7 @@ function FollowUp({ base, lead, snapshot, autoSuggest, onClose, onSaved }) {
 }
 
 /** The selected lead beside the list: who it is, what to do next, and the same eight tabs as the full view. */
-function LeadPanel({ base, wsId, leadId, settings, currency, revision, snapshot, approval, onSettings, onClose, onChanged, onFollowUp }) {
+function LeadPanel({ base, wsId, leadId, settings, currency, revision, snapshot, approval, onSettings, onClose, onChanged, onFollowUp, onExpand }) {
   const [lead, setLead] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -411,7 +411,8 @@ function LeadPanel({ base, wsId, leadId, settings, currency, revision, snapshot,
             <button type="button" className="ld-icon-btn ld-danger" aria-label="Move to Trash" data-tip="Move to Trash" disabled={busy === "trash"} onClick={trash}><Trash2 size={16} aria-hidden="true" /></button>
           </>}
           <span className="ld-tool-gap" aria-hidden="true" />
-          <Link className="ld-icon-btn" to={full} aria-label="Open full view" data-tip="Open full view"><Maximize2 size={16} aria-hidden="true" /></Link>
+          {/* A plain click opens the full view as a popup over this page; Ctrl, Cmd or middle click still opens it in a new browser tab. */}
+          <Link className="ld-icon-btn" to={full} aria-label="Open full view" data-tip="Open full view" onClick={(event) => { if (onExpand && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); onExpand(lead.id); } }}><Maximize2 size={16} aria-hidden="true" /></Link>
           <button type="button" className="ld-icon-btn" aria-label="Close lead panel" data-tip="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button></div></div>
       <LeadLabels wsId={wsId} lead={lead} settings={settings} onSettings={onSettings} onLead={merge} disabled={trashed} tagMenu={tagMenu} onTagMenu={setTagMenu} hideAdd />
       {trashed && <p className="ld-muted">This lead is in trash{lead.delete_after ? ` and can be restored until ${new Date(lead.delete_after).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}.</p>}
@@ -468,6 +469,25 @@ function BulkAdd({ base, kind, leads, onClose, onSaved }) {
           <label className="sm-field">When<input className="sm-input" type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} /></label></>}
       <div className="ld-dialog-actions"><button type="button" className="ld-btn" onClick={onClose}>Cancel</button>
         <button type="button" className="ld-btn" data-kind="primary" disabled={busy || !text.trim() || (!note && !when)} onClick={save}>{busy ? "Saving…" : note ? "Save note" : "Save follow-up"}</button></div>
+    </div></div>;
+}
+
+const LeadDetail = lazy(() => import("./LeadDetail"));
+
+/** The full lead view as a large popup over the list or pipeline, so closing it puts you back where you were. */
+function LeadSheet({ wsId, leadId, onClose }) {
+  useEffect(() => {
+    const key = (event) => { if (event.key === "Escape" && !document.querySelector('.md-veil, .ld-veil, [role="dialog"][data-state="open"], [role="menu"]')) onClose(); };
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); document.body.style.overflow = overflow; };
+  }, [onClose]);
+  return <div className="ld-sheet-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="ld-sheet" role="dialog" aria-modal="true" aria-label="Lead">
+      <div className="ld-sheet-bar"><a href={`/app/w/${wsId}/leads/${leadId}`} target="_blank" rel="noreferrer" className="ld-sheet-tab">Open in new tab ↗</a>
+        <button type="button" className="ld-icon-btn" aria-label="Close full view" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
+      <div className="ld-sheet-body"><Suspense fallback={<div className="ld-pad" role="status" aria-label="Loading lead"><Lines count={6} /></div>}><LeadDetail leadId={leadId} popup onClose={onClose} /></Suspense></div>
     </div></div>;
 }
 
@@ -749,7 +769,7 @@ export default function Leads() {
 
   const board = <Pipeline base={base} stages={stage === "all" ? open : open.filter((state) => state.key === stage)} allStages={open} counts={counts} revision={revision} search={search} filters={boardQuery} aiActions={aiActions}
       onNote={(lead) => setDialog({ note: lead })} onFollowUp={(lead) => setDialog({ followUp: lead })} onBulk={(kind, list) => setDialog({ bulk: kind, leads: list })} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => patch({ lead: id })} selectedId={selected} onSnapshots={setBoardSnapshots} />;
-  const leadPanel = selected && <LeadPanel key={selected} base={base} wsId={ws.id} leadId={selected} settings={settings} currency={ws.currency || "INR"} revision={revision} snapshot={snapshots[selected] || boardSnapshots[selected]} approval={aiActions[selected]} onSettings={setSettings} onClose={() => patch({ lead: "" })} onChanged={refresh} onFollowUp={(lead, autoSuggest) => setDialog({ followUp: lead, autoSuggest })} />;
+  const leadPanel = selected && <LeadPanel key={selected} base={base} wsId={ws.id} leadId={selected} settings={settings} currency={ws.currency || "INR"} revision={revision} snapshot={snapshots[selected] || boardSnapshots[selected]} approval={aiActions[selected]} onSettings={setSettings} onClose={() => patch({ lead: "" })} onChanged={refresh} onFollowUp={(lead, autoSuggest) => setDialog({ followUp: lead, autoSuggest })} onExpand={(id) => patch({ full: id })} />;
 
   return <div className="sm ld" data-split={selected ? true : undefined}>
     {/* Row 1, the same in List and Pipeline: the stages, and on the right the shortcuts, the Leads | Customers switch and Add lead. */}
@@ -834,6 +854,7 @@ export default function Leads() {
     {dialog === "add" && <AddLead base={base} fields={settings.fields || []} onClose={() => setDialog(null)} onSaved={(lead) => { setDialog(null); refresh(); toast.success(`${leadName(lead.lead || lead)} added`); }} />}
     {dialog === "import" && <ImportCsv base={base} fields={settings.fields || []} onClose={() => setDialog(null)} onDone={refresh} />}
     {dialog?.note && <AddNote base={base} lead={dialog.note} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
+    {params.get("full") && <LeadSheet wsId={ws.id} leadId={params.get("full")} onClose={() => { patch({ full: "" }); refresh(); }} />}
     {dialog?.bulk && <BulkAdd base={base} kind={dialog.bulk} leads={dialog.leads} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
     {dialog?.followUp && <FollowUp base={base} lead={dialog.followUp} snapshot={snapshots[dialog.followUp.id]} autoSuggest={dialog.autoSuggest} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
   </div>;

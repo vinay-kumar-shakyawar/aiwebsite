@@ -23,10 +23,15 @@ export const isJunk = (lead) => lead?.qualification_call?.qualification_category
 
 export { historyRows, historyTitle } from "../../components/LeadTabs";
 
-export default function LeadDetail() {
-  const { wsId, leadId } = useParams();
+/** The full lead view: a page at leads/<id>, or a popup over the Leads list or pipeline (popup + onClose). */
+export default function LeadDetail({ leadId: shownId, popup = false, onClose }) {
+  const params = useParams();
   const { ws } = useOutletContext();
+  const wsId = params.wsId || ws?.id;
+  const leadId = shownId || params.leadId;
   const navigate = useNavigate();
+  // In the popup, "back to Leads" just closes it; on the page it goes to the Leads list.
+  const back = popup ? <button type="button" className="ld-btn" data-size="lg" onClick={onClose}>Close</button> : <Link className="ld-btn" data-size="lg" to={`/app/w/${wsId}/leads`}>← Leads</Link>;
   const base = `/workspaces/${wsId}/crm`;
   const [lead, setLead] = useState(null);
   const [settings, setSettings] = useState({ states: [], tag_library: undefined });
@@ -64,7 +69,7 @@ export default function LeadDetail() {
   };
   // The top bar shows the lead's name instead of a plain "Lead".
   const name = lead ? leadName(lead) : "";
-  useEffect(() => { if (name) window.dispatchEvent(new CustomEvent("arevei:page-name", { detail: { path: window.location.pathname, name } })); }, [name]);
+  useEffect(() => { if (name && !popup) window.dispatchEvent(new CustomEvent("arevei:page-name", { detail: { path: window.location.pathname, name } })); }, [name, popup]);
   if (error) return <div className="sm ld lx"><p role="alert" className="sm-alert">{error}</p><p><Link to={`/app/w/${wsId}/leads`}>← Leads</Link></p></div>;
   if (!lead) return <div className="sm ld lx" role="status" aria-label="Loading lead"><div className="lx-wait" aria-hidden="true"><Bone w={110} h={12} /><Bone w="40%" h={28} r={6} /><Bone w="30%" h={13} /><Tiles count={4} height={92} /><Card height={260} lines={6} /></div></div>;
 
@@ -117,7 +122,7 @@ export default function LeadDetail() {
     const result = await act("contact", () => api.patch(`${base}/leads/${lead.id}/contact-preference`, { preference: stop ? "no_contact" : "normal", reason: "" }), stop ? "The AI will not call or email this lead." : "The AI may contact this lead again.");
     if (result) merge(result.data);
   };
-  const trash = async () => { if (!window.confirm(`Move ${leadName(lead)} to Trash? You can restore it from the Trash filter.`)) return; if (await act("trash", () => api.delete(`${base}/leads/${lead.id}`), "Moved to Trash")) navigate(`/app/w/${wsId}/leads`); };
+  const trash = async () => { if (!window.confirm(`Move ${leadName(lead)} to Trash? You can restore it from the Trash filter.`)) return; if (await act("trash", () => api.delete(`${base}/leads/${lead.id}`), "Moved to Trash")) { if (popup) onClose?.(); else navigate(`/app/w/${wsId}/leads`); } };
   const restore = async () => { setPanel(""); const result = await act("restore", () => api.post(`${base}/leads/${lead.id}/restore`, {}), "Lead restored"); if (result) merge({ deleted_at: null, delete_after: null, ...unwrap(result.data) }); };
   const copyLink = () => navigator.clipboard?.writeText(window.location.href).then(() => toast.success("Lead link copied")).catch(() => toast.error("Could not copy the link"));
   const currency = ws.currency || "INR";
@@ -129,7 +134,7 @@ export default function LeadDetail() {
   return <div className="sm ld lx" data-full={full || undefined}>
     <header className="ld-head lx-desk"><div><h1>{leadName(lead)}</h1><p>{[company, stage, junk ? "Junk" : "", lead.is_test_lead ? "Test lead" : "", trashed ? "In Trash" : ""].filter(Boolean).join(" · ")}</p>
       <LeadLabels wsId={wsId} lead={lead} settings={settings} onSettings={setSettings} onLead={merge} disabled={trashed} /></div>
-      <div className="ld-head-actions lx-actions"><Link className="ld-btn" data-size="lg" to={`/app/w/${wsId}/leads`}>← Leads</Link>
+      <div className="ld-head-actions lx-actions">{back}
         {trashed && <button type="button" className="ld-btn" data-size="lg" data-kind="primary" disabled={busy === "restore"} onClick={restore}>{busy === "restore" ? "Restoring…" : "Restore"}</button>}
         {phone && <button type="button" className="ld-btn" data-size="lg" onClick={() => setWhatsapp(true)}>WhatsApp</button>}
         {phone && <button type="button" className="ld-btn" data-size="lg" onClick={() => setSms(true)}>SMS</button>}
@@ -143,7 +148,7 @@ export default function LeadDetail() {
 
     {/* Phone summary (LeadDetailPhone board). Hidden on wide screens. */}
     <section className="lx-phone" aria-label="Lead summary">
-      <p className="lx-phone-top"><b>Lead</b><Link to={`/app/w/${wsId}/leads`}>← Leads</Link></p>
+      <p className="lx-phone-top"><b>Lead</b>{popup ? <button type="button" className="sm-link" onClick={onClose}>Close</button> : <Link to={`/app/w/${wsId}/leads`}>← Leads</Link>}</p>
       <h2>{leadName(lead)}</h2>
       <p className="lx-phone-sub">{company ? `${company} · ` : ""}<span className="ld-pill" data-tone={stageTone(lead.status)}>{stage}</span>{junk ? " · Junk" : ""}</p>
       <div className="lx-phone-actions">{phone ? <a className="ld-btn" href={`tel:${phone}`}>Call</a> : <span className="ld-btn" aria-disabled="true">Call</span>}

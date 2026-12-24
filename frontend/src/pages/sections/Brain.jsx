@@ -92,7 +92,6 @@ export default function Brain() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState("");
   const [section, setSection] = useState("org");
-  const [coach, setCoach] = useState(false);
   const [json, setJson] = useState(null);
   const [memo, setMemo] = useState({ kind: "notes", text: "" });
   const [versions, setVersions] = useState(null);
@@ -100,6 +99,7 @@ export default function Brain() {
   const [days, setDays] = useState("10");
   const tools = useBrainContext(ws.id, refresh);
   const reloadContext = tools.reload;
+  const coach = section === "coach";
   const wasCoaching = useRef(false);
   // Back from the Brain chat: show what was added or suggested there.
   useEffect(() => { if (wasCoaching.current && !coach) reloadContext(); wasCoaching.current = coach; }, [coach, reloadContext]);
@@ -180,17 +180,17 @@ export default function Brain() {
     <div className="sm bn">
       <header className="bn-head"><div><p>{rules && rules.frequency !== "off" ? "What the AI knows about your business. It learns from your pipeline on the schedule you set." : "What the AI knows about your business. Learning from your pipeline is off until you set a schedule."}</p></div>
         <div className="bn-actions"><Link className="bn-btn" to={`${base}/agents`}>← AI Crew</Link>
-          {coach && <button type="button" className="bn-btn" onClick={() => setCoach(false)}>Back to the brain</button>}
           <Link className="bn-btn" data-kind={dirty ? undefined : "primary"} data-update="sales-strategy" to={`${base}/brain/strategy`}>Build sales strategy</Link>
           {dirty && <button type="button" className="bn-btn" data-kind="primary" data-testid="save-brain-form-btn" disabled={busy === "save" || building} onClick={save}>{busy === "save" ? "Saving…" : "Save changes"}</button>}</div></header>
       {building && <p className="bn-note" role="status">The website is being read now. Saving is paused until training finishes, so your edits are not overwritten.</p>}
       {ws.brain_status === "ready" && source && pages === 0 && <p className="bn-note">This brain was saved without reading any website page. Fill it in here, or re-train from the website.</p>}
-      {!coach && <div className="bn-grid">
+      <div className="bn-grid">
         <nav aria-label="Brain sections" className="bn-nav">{NAV.map(([id, label, [state, text]]) => <a key={id} href={`#bn-${id}`} aria-current={section === id ? "true" : undefined} onClick={(event) => { event.preventDefault(); setSection(id); }}>{label}<span data-state={state || undefined}>{text}</span></a>)}
-          <button type="button" onClick={() => setCoach(true)}>Teach by conversation</button>
+          <button type="button" aria-current={coach ? "true" : undefined} onClick={() => setSection("coach")}>Teach by conversation</button>
           <button type="button" data-testid="edit-brain-btn" onClick={() => setJson(JSON.stringify(stripEmpty(draft), null, 2))}>Advanced editor (JSON)</button></nav>
 
         <div className="bn-col">
+          {coach && <BrainConversation />}
           {section === "org" && <section id="bn-org" className="bn-card" data-testid="brain-domain-business_profile"><div className="bn-card-head"><h2>Organisation</h2></div>
             <div className="bn-g2"><Text label="Company name" value={profile.company_name} onChange={(v) => set("business_profile", "company_name", v)} /><Text label="Industry" value={profile.industry} onChange={(v) => set("business_profile", "industry", v)} /></div>
             <div className="bn-wide"><Text area label="Description" value={profile.description} onChange={(v) => set("business_profile", "description", v)} /></div>
@@ -264,14 +264,13 @@ export default function Brain() {
               <form className="bn-add" style={{ marginTop: 0 }} onSubmit={addMemory}><select aria-label="Kind" value={memo.kind} onChange={(event) => setMemo({ ...memo, kind: event.target.value })}>{MEMORY.map(([kind, label]) => <option key={kind} value={kind}>{`${label}`}</option>)}</select>
                 <input aria-label="Add a rule or lesson" placeholder="e.g. Never offer a discount on the first call" value={memo.text} onChange={(event) => setMemo({ ...memo, text: event.target.value })} /><button type="submit" className="bn-btn" disabled={!memo.text.trim()}>Add</button></form></details></section>}
         </div>
-      </div>}
+      </div>
       {json != null && <div className="bn-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) setJson(null); }}>
         <div className="bn-dialog" role="dialog" aria-modal="true" aria-labelledby="bn-json-title"><h2 id="bn-json-title">Advanced Editor (JSON)</h2>
           <p className="bn-muted">The whole brain as data, including fields that have no box on this page. Unsaved edits on the page are included.</p>
           <textarea className="bn-json" data-testid="brain-json-editor" aria-label="Brain JSON" value={json} onChange={(event) => setJson(event.target.value)} />
           <div className="bn-actions"><button type="button" className="bn-btn" data-kind="primary" data-testid="save-brain-btn" disabled={busy === "save" || building} onClick={saveJson}>{busy === "save" ? "Saving…" : "Save JSON"}</button>
             <button type="button" className="bn-btn" onClick={() => setJson(null)}>Cancel</button></div></div></div>}
-      {coach && <BrainConversation />}
     </div>
   </>;
 }

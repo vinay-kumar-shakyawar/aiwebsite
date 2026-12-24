@@ -32,3 +32,18 @@ test('prevents completion while website training is running',async()=>{
  await act(async()=>root.render(<BrainConversation/>));
  expect([...container.querySelectorAll('button')].find(b=>b.textContent==='Website training in progress').disabled).toBe(true);
 });
+test('opens as a chat with starter cards, and a card asks that topic',async()=>{
+ api.get.mockResolvedValue({data:{...ready,ready:false,question:{field:'audience',text:'Who are your customers?',optional:false}}});
+ await act(async()=>root.render(<BrainConversation/>));
+ expect(container.querySelector('.bc-hero h2').textContent).toBe('Teach Your Brain');
+ const cards=[...container.querySelectorAll('.bc-start')];
+ expect(cards.map(c=>c.textContent)).toEqual(['Your business','Your customers','Rules to remember']);
+ expect(container.querySelector('.bn-card')).toBeNull();   // only the chat: no side panel
+ await act(async()=>cards[2].click());
+ expect(container.textContent).toContain('Anything every agent should always remember, do, or avoid?');
+ expect(container.querySelector('.bc-hero')).toBeNull();
+ const input=container.querySelector('textarea');
+ await act(async()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'Never discount on the first call');input.dispatchEvent(new Event('input',{bubbles:true}));});
+ await act(async()=>input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})));
+ expect(api.post).toHaveBeenCalledWith('/workspaces/workspace/brain/conversation',{answer:'Never discount on the first call',field:'decision_memory',revision:2});
+});

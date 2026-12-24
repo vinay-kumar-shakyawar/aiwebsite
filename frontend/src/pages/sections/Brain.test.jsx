@@ -112,8 +112,9 @@ test("the JSON editor, the brain coach, re-training and the old sales tab still 
 
   await act(async () => button("Teach by conversation").click());
   expect(container.textContent).toContain("Brain coach conversation");
-  expect(container.querySelector(".bn-grid")).toBeNull();
-  await act(async () => button("Back to the brain").click());
+  expect(container.querySelector(".bn-grid")).toBeTruthy();   // the chat opens beside the list, not as its own page
+  expect(container.querySelector('[aria-label="Brain sections"]')).toBeTruthy();
+  expect(button("Back to the brain")).toBeUndefined();
 
   await open("Website");
   await act(async () => button("Re-train from website").click());

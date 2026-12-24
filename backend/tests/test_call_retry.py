@@ -70,3 +70,32 @@ def test_the_meeting_setting_defaults_to_a_phone_call_and_old_automatic_choices_
 def test_necessary_work_is_listed_for_the_settings_page():
     names = " ".join(str(item) for item in ai_ops.NECESSARY_TEXT).lower()
     assert "meeting" in names and "missed" in names
+
+
+def test_the_owner_can_change_the_breaks_and_the_quick_retries():
+    from call_retry import retry_rules
+    custom = {**WORKFLOW, "retry_gaps_hours": [1, 2], "busy_retry_minutes": 45, "technical_retry_minutes": 0}
+    first, why = next_retry("NO_ANSWER", 1, at(17, 11), custom)
+    assert first == at(17, 12) and "1 hour" in why
+    second, _ = next_retry("NO_ANSWER", 2, at(17, 12), custom)
+    assert second == at(17, 14)
+    later, _ = next_retry("NO_ANSWER", 4, at(17, 14), custom)  # past the list: the last break again
+    assert later == at(17, 16)
+    busy, _ = next_retry("BUSY", 1, at(17, 11), custom)
+    assert busy == at(17, 11, 45)
+    failed, _ = next_retry("TECHNICAL_ISSUE", 1, at(17, 11), custom)  # quick retry off: the normal first break
+    assert failed == at(17, 12)
+    assert retry_rules({})["gaps"] == list(LADDER_HOURS) and retry_rules({})["callback_cap"] == HARD_CAP
+
+
+def test_long_breaks_can_keep_the_same_time_of_day():
+    keep = {**WORKFLOW, "retry_gaps_hours": [24], "retry_spread_day_parts": False}
+    when, why = next_retry("NO_ANSWER", 1, at(17, 11), keep, tried_at=[at(16, 11)])
+    assert when == at(18, 11) and "24 hours" in why
+
+
+def test_the_callback_limit_follows_the_owner():
+    from call_retry import callback_cap
+    assert callback_cap({}) == HARD_CAP
+    assert callback_cap({"callback_max_calls": 4}) == 4
+    assert callback_cap({"callback_max_calls": 99}) == 20

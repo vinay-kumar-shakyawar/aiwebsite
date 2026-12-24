@@ -176,9 +176,9 @@ class CRMLeadUpdateService:
         workflow = await ensure_calling_workflow_config(self.db, ws_id)
         if result.next_action in {"RETRY_CALL", "CALLBACK"}:
             # Necessary work: retries and callbacks the lead asked for run on their own, whatever the daily plan says.
-            from call_retry import HARD_CAP, next_retry, times_of
+            from call_retry import callback_cap, next_retry, times_of
             callback = result.next_action == "CALLBACK"
-            cap = HARD_CAP if callback else profile.retry.max_attempts  # a callback the lead asked for is kept even after the retry limit
+            cap = callback_cap(workflow) if callback else profile.retry.max_attempts  # a callback the lead asked for is kept even after the retry limit
             if workflow.get("enabled", True) and workflow.get("call_mode") != "manual" and attempts < cap:
                 if callback:
                     # The time they asked for (or a few hours on when they gave none), fitted to the owner's callback hours.

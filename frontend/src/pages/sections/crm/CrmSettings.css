@@ -19,6 +19,9 @@
 .cs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)) minmax(0, 320px); gap: 12px; margin-top: 14px; }
 .cs-gap { margin-top: 12px; }
 .cs-h3 { margin: 18px 0 8px; font: 600 14px/20px var(--sm-font); color: var(--sm-warm-ivory); }
+.cs-breaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
+.cs-check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 13px; line-height: 20px; color: var(--sm-text-secondary); cursor: pointer; }
+.cs-check input { margin-top: 3px; accent-color: var(--sm-accent, currentColor); }
 .cs-rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 20px; color: var(--sm-text-secondary); }
 .cs-save { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 16px; border-radius: var(--sm-radius-panel); background: var(--sm-surface); border: 1px solid var(--sm-border); }
 .cs-save > span { margin-right: auto; }

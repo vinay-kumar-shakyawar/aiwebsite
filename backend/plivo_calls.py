@@ -91,6 +91,12 @@ DEFAULT_CALLING_WORKFLOW_CONFIG = {
     "callback_hours": "as_asked",
     # The stage a lead moves to when the last allowed attempt goes unanswered; "" keeps its stage.
     "unreached_stage": "",
+    # The breaks between unanswered tries (see call_retry.py): hours after the 1st, 2nd, ... try; quick retries in minutes (0 = off).
+    "retry_gaps_hours": [0.5, 3, 20, 24, 48],
+    "busy_retry_minutes": 20,
+    "technical_retry_minutes": 10,
+    "retry_spread_day_parts": True,
+    "callback_max_calls": 10,
     "hot_followup_task": True,
     "warm_followup_task": True,
     "cold_nurture": True,
@@ -854,6 +860,14 @@ def normalize_time_text(value, fallback):
     return text
 
 
+def _retry_values(body, existing):
+    from call_retry import retry_rules
+    pick = lambda key: body[key] if body.get(key) is not None else existing.get(key)
+    rules = retry_rules({key: pick(key) for key in ("retry_gaps_hours", "busy_retry_minutes", "technical_retry_minutes", "retry_spread_day_parts", "callback_max_calls")})
+    return {"retry_gaps_hours": rules["gaps"], "busy_retry_minutes": rules["busy"], "technical_retry_minutes": rules["technical"],
+            "retry_spread_day_parts": rules["spread"], "callback_max_calls": rules["callback_cap"]}
+
+
 def normalize_workflow_config(body, existing=None):
     body = body or {}
     # A stored config without the flag predates the single workspace maximum: keep following the profile.
@@ -887,6 +901,7 @@ def normalize_workflow_config(body, existing=None):
         "concurrency_limit": _int_between(body.get("concurrency_limit", existing.get("concurrency_limit")), 1, 1, 20),
         "callback_hours": "calling_window" if body.get("callback_hours", existing.get("callback_hours")) == "calling_window" else "as_asked",
         "unreached_stage": str(body.get("unreached_stage", existing.get("unreached_stage") or "") or "").strip()[:100],
+        **_retry_values(body, existing),
         "hot_followup_task": bool(body.get("hot_followup_task", existing.get("hot_followup_task", True))),
         "warm_followup_task": bool(body.get("warm_followup_task", existing.get("warm_followup_task", True))),
         "cold_nurture": bool(body.get("cold_nurture", existing.get("cold_nurture", True))),
@@ -2284,9 +2299,9 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         profile, _ = await resolve_profile(db, ws_id, lead, workspace)
         workflow = await ensure_calling_workflow_config(db, ws_id)
         attempts = max(int(lead.get("call_attempt_count") or 0), await count_lead_call_attempts(db, ws_id, lead_id))
-        from call_retry import HARD_CAP
-        # A callback the lead asked for is kept even after the retry limit, up to a hard cap.
-        cap = HARD_CAP if (lead.get("qualification_call") or {}).get("trigger_mode") == "callback" else profile.retry.max_attempts
+        from call_retry import callback_cap
+        # A callback the lead asked for is kept even after the retry limit, up to the owner's callback limit.
+        cap = callback_cap(workflow) if (lead.get("qualification_call") or {}).get("trigger_mode") == "callback" else profile.retry.max_attempts
         if not workflow.get("enabled", True) or attempts >= cap:
             await db.crm_leads.update_one({"_id": lead["_id"]}, {"$set": {"qualification_call.status": "retry_exhausted", "retry_eligible": False}})
             return {"status": "skipped", "reason": "Calling disabled or attempt limit reached"}

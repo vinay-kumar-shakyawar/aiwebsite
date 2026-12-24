@@ -102,3 +102,36 @@ def test_renaming_and_deleting_a_tag_changes_every_lead_in_the_workspace_only(mo
         assert [tag["label"] for tag in out["tags"]] == ["Priority"] and out["leads_changed"] == 1
         assert db.crm_leads.docs[0]["tags"] == ["Priority"]
     asyncio.run(run())
+
+
+def test_the_retry_breaks_are_saved_checked_and_kept(monkeypatch):
+    async def run():
+        db = FakeDb()
+
+        async def access(*_args, **_kwargs):
+            return None
+        monkeypatch.setattr(qualification_api, "require_workspace_access", access)
+        fresh = await plivo_calls.ensure_calling_workflow_config(db, WS)
+        assert fresh["retry_gaps_hours"] == [0.5, 3, 20, 24, 48] and fresh["busy_retry_minutes"] == 20
+        assert fresh["technical_retry_minutes"] == 10 and fresh["retry_spread_day_parts"] is True and fresh["callback_max_calls"] == 10
+        await qualification_api.update_calling_settings(WS, request_for(db), qualification_api.CallingSettings(
+            call_mode="automatic", retry_gaps_hours=[1, 6], busy_retry_minutes=0, technical_retry_minutes=30,
+            retry_spread_day_parts=False, callback_max_calls=6))
+        stored = await db.plivo_workflow_configs.find_one({"workspace_id": WS})
+        assert stored["retry_gaps_hours"] == [1, 6] and stored["busy_retry_minutes"] == 0 and stored["technical_retry_minutes"] == 30
+        assert stored["retry_spread_day_parts"] is False and stored["callback_max_calls"] == 6
+        # Saving only the mode keeps the breaks.
+        await qualification_api.update_calling_settings(WS, request_for(db), qualification_api.CallingSettings(call_mode="manual"))
+        stored = await db.plivo_workflow_configs.find_one({"workspace_id": WS})
+        assert stored["retry_gaps_hours"] == [1, 6] and stored["callback_max_calls"] == 6
+    asyncio.run(run())
+
+
+def test_impossible_breaks_are_refused():
+    import pytest
+    from pydantic import ValidationError
+    for bad in ([], [0.1], [200], [1] * 11):
+        with pytest.raises(ValidationError):
+            qualification_api.CallingSettings(call_mode="automatic", retry_gaps_hours=bad)
+    with pytest.raises(ValidationError):
+        qualification_api.CallingSettings(call_mode="automatic", callback_max_calls=0)

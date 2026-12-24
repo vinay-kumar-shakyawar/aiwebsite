@@ -13,14 +13,53 @@ from zoneinfo import ZoneInfo
 
 # Parts of the local day a retry can land in: (name, start, end). Clamped to the workspace's calling hours.
 BANDS = (("morning", time(9, 30), time(12, 0)), ("afternoon", time(12, 0), time(16, 0)), ("evening", time(16, 0), time(19, 0)))
+# The defaults. Each workspace can change them in Settings > CRM setup > Calling (stored on the calling workflow config).
 # How long to wait after each unanswered try (1st, 2nd, ...); later tries reuse the last entry. Hours.
 LADDER_HOURS = (0.5, 3, 20, 24, 48)
-BUSY_MINUTES = 20        # busy: they are on another call, so try again soon, once
-TECHNICAL_MINUTES = 10   # the line dropped or failed: try again quickly, once
+BUSY_MINUTES = 20        # busy: they are on another call, so try again soon, once (0 = no quick retry)
+TECHNICAL_MINUTES = 10   # the line dropped or failed: try again quickly, once (0 = no quick retry)
 HARD_CAP = 10            # never more calls than this to one lead, even for callbacks the lead asked for
+GAP_LIMITS = (0.25, 168)       # one break: 15 minutes to 7 days
+QUICK_LIMIT = 240              # a quick retry: at most 4 hours
+CALLBACK_CAP_LIMIT = 20        # the most calls a callback can take a lead to
+LONG_BREAK_HOURS = 12          # breaks this long move to another part of the day (when that is on)
 
 LABELS = {"NO_ANSWER": "did not answer", "BUSY": "was busy", "SWITCHED_OFF": "had the phone switched off", "UNREACHABLE": "could not be reached",
           "TECHNICAL_ISSUE": "the call failed", "DROPPED_CALL": "the call dropped"}
+
+
+def _number(value, default, low, high, kind=float):
+    try:
+        number = kind(value)
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(high, number))
+
+
+def gaps_of(value):
+    """The owner's list of breaks in hours, cleaned; the default ladder when it is missing or empty."""
+    gaps = []
+    for item in value if isinstance(value, (list, tuple)) else []:
+        try:
+            gaps.append(round(max(GAP_LIMITS[0], min(GAP_LIMITS[1], float(item))), 2))
+        except (TypeError, ValueError):
+            continue
+    return gaps[:10] or list(LADDER_HOURS)
+
+
+def retry_rules(workflow):
+    """The break rules this workspace uses: its own values, or the defaults above."""
+    workflow = workflow or {}
+    return {"gaps": gaps_of(workflow.get("retry_gaps_hours")),
+            "busy": _number(workflow.get("busy_retry_minutes"), BUSY_MINUTES, 0, QUICK_LIMIT, int),
+            "technical": _number(workflow.get("technical_retry_minutes"), TECHNICAL_MINUTES, 0, QUICK_LIMIT, int),
+            "spread": workflow.get("retry_spread_day_parts") is not False,
+            "callback_cap": callback_cap(workflow)}
+
+
+def callback_cap(workflow):
+    """The most calls to one lead when the lead asked for a callback."""
+    return _number((workflow or {}).get("callback_max_calls"), HARD_CAP, 1, CALLBACK_CAP_LIMIT, int)
 
 
 def _zone(workflow):
@@ -83,16 +122,17 @@ def next_retry(outcome, attempts, now, workflow, tried_at=(), answered_at=()):
     """
     outcome = str(getattr(outcome, "value", outcome) or "NO_ANSWER").upper()
     said = LABELS.get(outcome, "did not answer")
-    zone = _zone(workflow)
-    if outcome == "BUSY" and attempts <= 1:
-        when = _next_window_start(now + timedelta(minutes=BUSY_MINUTES), workflow)
-        return when, f"The lead {said}, so the next try is in about {BUSY_MINUTES} minutes."
-    if outcome in {"TECHNICAL_ISSUE", "DROPPED_CALL"} and attempts <= 1:
-        when = _next_window_start(now + timedelta(minutes=TECHNICAL_MINUTES), workflow)
-        return when, f"{said.capitalize()}, so the next try is in about {TECHNICAL_MINUTES} minutes."
-    gap = LADDER_HOURS[min(max(attempts, 1), len(LADDER_HOURS)) - 1]
+    zone, rules = _zone(workflow), retry_rules(workflow)
+    if outcome == "BUSY" and attempts <= 1 and rules["busy"]:
+        when = _next_window_start(now + timedelta(minutes=rules["busy"]), workflow)
+        return when, f"The lead {said}, so the next try is in about {rules['busy']} minutes."
+    if outcome in {"TECHNICAL_ISSUE", "DROPPED_CALL"} and attempts <= 1 and rules["technical"]:
+        when = _next_window_start(now + timedelta(minutes=rules["technical"]), workflow)
+        return when, f"{said.capitalize()}, so the next try is in about {rules['technical']} minutes."
+    ladder = rules["gaps"]
+    gap = ladder[min(max(attempts, 1), len(ladder)) - 1]
     earliest = now + timedelta(hours=gap)
-    if gap < 12:  # a short break: same day if the calling hours allow it
+    if gap < LONG_BREAK_HOURS or not rules["spread"]:  # a short break (or the owner keeps the time of day): the next calling hours
         when = _next_window_start(earliest, workflow)
         return when, f"The lead {said} ({_ordinal(attempts)} try). Trying again after a break of {_hours_text(gap)}."
     # A longer break: a day later, in a part of the day not tried yet (or when they answered before).

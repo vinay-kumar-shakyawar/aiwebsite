@@ -105,9 +105,12 @@ PAGE_TOOLS = [
          {"sales_agent_id": ID, "active": {"type": "boolean"}}, ["sales_agent_id", "active"], writes=True, page="crm?tab=sales-team"),
     # Qualification
     tool("get_qualification_setup", "Reading qualification setup", "Qualification", "Read qualification profiles, the default profile and AI calling settings (mode, delay, window).", page="qualification"),
-    tool("update_calling_settings", "Updating AI calling settings", "Qualification", "Change automatic qualification calling: call_mode automatic/scheduled/manual, delay, timezone or calling window. manual stops scheduled calls.",
+    tool("update_calling_settings", "Updating AI calling settings", "Qualification", "Change automatic qualification calling: call_mode automatic/scheduled/manual, delay, timezone, calling window, and the retry breaks (hours after each unanswered try, quick retry minutes for busy or failed lines, 0 = off), whether long breaks move to another part of the day, and the most calls for a callback. manual stops scheduled calls.",
          {"call_mode": {"type": "string", "enum": ["automatic", "scheduled", "manual"]}, "initial_delay_seconds": {"type": "integer", "minimum": 0, "maximum": 86400},
-          "timezone": {"type": "string", "maxLength": 100}, "window_start": {"type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$"}, "window_end": {"type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$"}},
+          "timezone": {"type": "string", "maxLength": 100}, "window_start": {"type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$"}, "window_end": {"type": "string", "pattern": "^[0-2][0-9]:[0-5][0-9]$"},
+          "retry_gaps_hours": {"type": "array", "items": {"type": "number", "minimum": 0.25, "maximum": 168}, "minItems": 1, "maxItems": 10},
+          "busy_retry_minutes": {"type": "integer", "minimum": 0, "maximum": 240}, "technical_retry_minutes": {"type": "integer", "minimum": 0, "maximum": 240},
+          "retry_spread_day_parts": {"type": "boolean"}, "callback_max_calls": {"type": "integer", "minimum": 1, "maximum": 20}},
          writes=True, page="qualification"),
     tool("set_default_qualification_profile", "Choosing default qualification profile", "Qualification", "Make a profile from get_qualification_setup the default for new leads.",
          {"profile_id": ID}, ["profile_id"], writes=True, page="qualification"),
@@ -184,6 +187,9 @@ def http_error(error):
     """Pydantic models used by route handlers raise before FastAPI can translate them."""
     first = (error.errors() or [{}])[0]
     return ValueError(f"Invalid {'.'.join(str(p) for p in first.get('loc', ())) or 'value'}: {first.get('msg', 'check the value')}"[:300])
+
+
+RETRY_SETTING_KEYS = ("retry_gaps_hours", "busy_retry_minutes", "technical_retry_minutes", "retry_spread_day_parts", "callback_max_calls")
 
 
 class PageTools:
@@ -464,9 +470,10 @@ class PageTools:
         if args.get("window_end"): window["end"] = args["window_end"]
         merged = {"call_mode": args.get("call_mode") or current.get("call_mode") or "automatic",
                   "initial_delay_seconds": args.get("initial_delay_seconds", current.get("initial_delay_seconds", 300)),
-                  "timezone": args.get("timezone") or current.get("timezone") or "Asia/Kolkata", "calling_window": window}
+                  "timezone": args.get("timezone") or current.get("timezone") or "Asia/Kolkata", "calling_window": window,
+                  **{key: args[key] for key in RETRY_SETTING_KEYS if key in args}}
         result = await update_calling_settings(self.ws_id, self.request, CallingSettings(**merged))
-        return {key: (result or {}).get(key) for key in ("call_mode", "initial_delay_seconds", "timezone", "calling_window")}
+        return {key: (result or {}).get(key) for key in ("call_mode", "initial_delay_seconds", "timezone", "calling_window", *RETRY_SETTING_KEYS)}
 
     async def page_set_default_qualification_profile(self, args):
         from qualification_api import set_default

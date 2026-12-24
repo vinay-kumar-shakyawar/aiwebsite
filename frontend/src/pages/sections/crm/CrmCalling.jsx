@@ -9,14 +9,28 @@ const MODES = [
   ["manual", "Manual", "Only call when someone clicks Call with AI on a lead."],
 ];
 const DELAYS = [[0, "Instant"], [30, "30 seconds"], [60, "1 minute"], [300, "5 minutes"]];
-// The break rules in backend/call_retry.py. They are fixed, so they are shown, not edited.
-const BREAKS = [
-  "No answer: 30 minutes, then 3 hours, then 20 hours, 24 hours and 48 hours.",
-  "Busy on the first try: 20 minutes. A failed or dropped line on the first try: 10 minutes.",
-  "Breaks of 12 hours or more move to another part of the day (morning, afternoon, evening). If the lead answered before, that part of the day comes first.",
+// The break rules in backend/call_retry.py. The defaults match its LADDER_HOURS, BUSY_MINUTES, TECHNICAL_MINUTES and HARD_CAP.
+const DEFAULT_GAPS = [0.5, 3, 20, 24, 48];
+const GAP_CHOICES = [0.25, 0.5, 1, 2, 3, 4, 6, 12, 20, 24, 36, 48, 72, 96, 120, 168];
+const QUICK_CHOICES = [0, 5, 10, 15, 20, 30, 45, 60, 120];
+const RULES = [
   "Every try stays inside calling hours; a retry after hours moves to the next morning.",
-  "When the maximum is reached, the AI stops, you get a task for the lead, and the lead moves to the stage you choose below.",
+  "When the maximum is reached, the AI stops, you get a task for the lead, and the lead moves to the stage you chose above.",
 ];
+const ordinal = (n) => ({ 1: "1st", 2: "2nd", 3: "3rd" }[n] || `${n}th`);
+/** 0.25 → "15 minutes", 1 → "1 hour", 48 → "48 hours (2 days)". */
+export function breakText(hours) {
+  if (hours < 1) return `${Math.round(hours * 60)} minutes`;
+  const text = `${hours} hour${hours === 1 ? "" : "s"}`;
+  return hours >= 48 && hours % 24 === 0 ? `${text} (${hours / 24} days)` : text;
+}
+const withCurrent = (choices, value) => (choices.includes(value) ? choices : [...choices, value].sort((a, b) => a - b));
+/** The breaks to save: one for each retry (at least the saved ones), the last one repeated to fill. */
+export function gapsToSave(gaps, maxAttempts) {
+  const list = gaps.length ? gaps : DEFAULT_GAPS;
+  const count = Math.min(10, Math.max(list.length, maxAttempts - 1, 1));
+  return Array.from({ length: count }, (_, index) => list[Math.min(index, list.length - 1)]);
+}
 const FALLBACK_ZONES = ["Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Europe/London", "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles", "Australia/Sydney", "UTC"];
 const failed = (error) => formatError(error.response?.data?.detail || error.message);
 
@@ -44,6 +58,11 @@ const formOf = (settings) => ({
   max_attempts: Number(settings.max_attempts || 5),
   callback_hours: settings.callback_hours === "calling_window" ? "calling_window" : "as_asked",
   unreached_stage: settings.unreached_stage || "",
+  retry_gaps_hours: (settings.retry_gaps_hours?.length ? settings.retry_gaps_hours : DEFAULT_GAPS).map(Number),
+  busy_retry_minutes: Number(settings.busy_retry_minutes ?? 20),
+  technical_retry_minutes: Number(settings.technical_retry_minutes ?? 10),
+  retry_spread_day_parts: settings.retry_spread_day_parts !== false,
+  callback_max_calls: Number(settings.callback_max_calls || 10),
 });
 
 export default function CrmCalling({ base }) {
@@ -64,12 +83,16 @@ export default function CrmCalling({ base }) {
 
   const set = (key, value) => setForm({ ...form, [key]: value });
   const setHours = (key, value) => setForm({ ...form, calling_window: { ...form.calling_window, [key]: value } });
+  const gaps = form.retry_gaps_hours;
+  const gapAt = (index) => gaps[Math.min(index, gaps.length - 1)];
+  const setGap = (index, value) => set("retry_gaps_hours", gapsToSave(gaps, index + 2).map((gap, at) => (at === index ? value : gap)));
+  const retries = Math.max(0, form.max_attempts - 1);
   const dirty = JSON.stringify(form) !== JSON.stringify(formOf(saved));
   const delays = DELAYS.some(([value]) => value === form.initial_delay_seconds) ? DELAYS : [...DELAYS, [form.initial_delay_seconds, `${form.initial_delay_seconds} seconds`]];
   const save = async (event) => {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const { data } = await api.put(`${base}/qualification/calling-settings`, form);
+      const { data } = await api.put(`${base}/qualification/calling-settings`, { ...form, retry_gaps_hours: gapsToSave(form.retry_gaps_hours, form.max_attempts) });
       setSaved(data); setForm(formOf(data)); toast.success("Calling settings saved");
       window.dispatchEvent(new Event("arevei:calling-changed"));
     } catch (e) { setError(failed(e)); } finally { setBusy(false); }
@@ -111,9 +134,27 @@ export default function CrmCalling({ base }) {
           <option value="">Keep its stage</option>
           {form.unreached_stage && !stages.some((stage) => stage.key === form.unreached_stage) && <option value={form.unreached_stage}>{form.unreached_stage}</option>}
           {stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select></label>
-      <p className="st-muted cs-gap">A callback the lead asked for is kept even after this maximum, up to 10 calls.</p>
-      <h3 className="cs-h3">How the breaks work</h3>
-      <ul className="cs-rules">{BREAKS.map((rule) => <li key={rule}>{rule}</li>)}</ul>
+      <h3 className="cs-h3">Breaks between tries</h3>
+      {retries ? <div className="cs-breaks">{Array.from({ length: retries }, (_, index) =>
+        <label key={index} className="sm-field">After the {ordinal(index + 1)} unanswered try
+          <select className="sm-input" aria-label={`Break after try ${index + 1}`} value={gapAt(index)} onChange={(event) => setGap(index, Number(event.target.value))}>
+            {withCurrent(GAP_CHOICES, gapAt(index)).map((hours) => <option key={hours} value={hours}>{breakText(hours)}</option>)}</select></label>)}</div>
+        : <p className="st-muted">With one attempt there are no retries.</p>}
+      <div className="cs-breaks">
+        <label className="sm-field">Busy on the first try, call again after
+          <select className="sm-input" aria-label="Quick retry when busy" value={form.busy_retry_minutes} onChange={(event) => set("busy_retry_minutes", Number(event.target.value))}>
+            {withCurrent(QUICK_CHOICES, form.busy_retry_minutes).map((minutes) => <option key={minutes} value={minutes}>{minutes ? `${minutes} minutes` : "Use the normal break"}</option>)}</select></label>
+        <label className="sm-field">Failed or dropped line on the first try, call again after
+          <select className="sm-input" aria-label="Quick retry when the call fails" value={form.technical_retry_minutes} onChange={(event) => set("technical_retry_minutes", Number(event.target.value))}>
+            {withCurrent(QUICK_CHOICES, form.technical_retry_minutes).map((minutes) => <option key={minutes} value={minutes}>{minutes ? `${minutes} minutes` : "Use the normal break"}</option>)}</select></label>
+      </div>
+      <label className="cs-check"><input type="checkbox" aria-label="Move long breaks to another part of the day" checked={form.retry_spread_day_parts} onChange={(event) => set("retry_spread_day_parts", event.target.checked)} />
+        <span>Move breaks of 12 hours or more to another part of the day (morning, afternoon, evening). If the lead answered before, that part of the day comes first.</span></label>
+      <label className="sm-field cs-narrow">Most calls when the lead asked for a callback
+        <select className="sm-input" aria-label="Most calls for a callback" value={form.callback_max_calls} onChange={(event) => set("callback_max_calls", Number(event.target.value))}>
+          {Array.from({ length: 20 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}{count === 10 ? " (recommended)" : ""}</option>)}</select></label>
+      <p className="st-muted cs-gap">A callback the lead asked for is kept even after the maximum above, up to this many calls.</p>
+      <ul className="cs-rules cs-gap">{RULES.map((rule) => <li key={rule}>{rule}</li>)}</ul>
     </section>
 
     <section className="st-card">

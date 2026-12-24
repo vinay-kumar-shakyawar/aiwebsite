@@ -2,7 +2,7 @@ import os
 from typing import Literal
 from bson import ObjectId
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pymongo.errors import DuplicateKeyError
 
 from crm import db_from, require_workspace_access
@@ -35,7 +35,8 @@ async def profiles(ws_id: str, request: Request):
     template = QualificationProfile(voice_provider=default_voice_provider, retry={"max_attempts": workflow.get("max_attempts", 4), "retry_rules": [{"outcome": o.value, "delay_minutes": workflow.get("retry_delay_minutes", 30)} for o in sorted(RETRYABLE)]})
     return {"profiles": [public(doc) for doc in docs], "default_profile_id": ws.get("qualification_profile_id"),
         "default_voice_provider": default_voice_provider, "legacy_config": ws.get("ai_qualification_config"),
-        "calling_settings": {**{key: workflow.get(key) for key in ("call_mode", "initial_delay_seconds", "timezone", "calling_window", "retry_delay_minutes", "max_attempts_set", "callback_hours", "unreached_stage")},
+        "calling_settings": {**{key: workflow.get(key) for key in ("call_mode", "initial_delay_seconds", "timezone", "calling_window", "retry_delay_minutes", "max_attempts_set", "callback_hours", "unreached_stage",
+                                                                    "retry_gaps_hours", "busy_retry_minutes", "technical_retry_minutes", "retry_spread_day_parts", "callback_max_calls")},
                              # What retries use today: the workspace maximum once set, otherwise the default profile's.
                              "max_attempts": workflow.get("max_attempts") if workflow.get("max_attempts_set") else (((default_profile or {}).get("retry") or {}).get("max_attempts") or workflow.get("max_attempts", 4))},
         "template": template.model_dump(mode="json"), "callback_authentication": "Workspace provider authentication; see Settings > Voice Providers"}
@@ -49,6 +50,19 @@ class CallingSettings(BaseModel):
     max_attempts: int | None = Field(default=None, ge=1, le=10)
     callback_hours: Literal["as_asked", "calling_window"] = "as_asked"
     unreached_stage: str = Field(default="", max_length=100)
+    # The breaks between unanswered tries. Left out (None) keeps what is saved.
+    retry_gaps_hours: list[float] | None = Field(default=None, min_length=1, max_length=10)
+    busy_retry_minutes: int | None = Field(default=None, ge=0, le=240)
+    technical_retry_minutes: int | None = Field(default=None, ge=0, le=240)
+    retry_spread_day_parts: bool | None = None
+    callback_max_calls: int | None = Field(default=None, ge=1, le=20)
+
+    @field_validator("retry_gaps_hours")
+    @classmethod
+    def _gaps(cls, gaps):
+        if gaps is not None and any(not 0.25 <= gap <= 168 for gap in gaps):
+            raise ValueError("Each break must be between 15 minutes and 7 days")
+        return gaps
 
 
 @router.put("/calling-settings")
@@ -57,7 +71,7 @@ async def update_calling_settings(ws_id: str, request: Request, body: CallingSet
     db = db_from(request)
     from plivo_calls import ensure_calling_workflow_config, normalize_workflow_config, public_workflow_config
     old = await ensure_calling_workflow_config(db, ws_id)
-    values = body.model_dump()
+    values = {key: value for key, value in body.model_dump().items() if value is not None or key == "max_attempts"}
     if values.get("max_attempts") is None:
         values.pop("max_attempts", None)
     else:

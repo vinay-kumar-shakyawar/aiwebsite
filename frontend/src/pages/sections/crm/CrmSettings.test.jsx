@@ -2,7 +2,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import SettingsCrm from "../SettingsCrm";
 import CrmQualification from "./CrmQualification";
-import CrmCalling, { callingSummary } from "./CrmCalling";
+import CrmCalling, { callingSummary, gapsToSave, breakText } from "./CrmCalling";
 import api from "../../../lib/api";
 
 let mockSection = "calling";
@@ -85,6 +85,24 @@ test("calling saves the mode, delay and one maximum for call attempts", async ()
   expect(heard).toHaveBeenCalled();
   expect(container.textContent).not.toContain("Retries follow your qualification profile");
   window.removeEventListener("arevei:calling-changed", heard);
+});
+
+test("the owner sets the breaks between tries", async () => {
+  api.get.mockResolvedValue({ data: { calling_settings: { ...calling, max_attempts: 4, max_attempts_set: true } } });
+  api.put.mockImplementation(async (_url, body) => ({ data: { ...body, max_attempts_set: true } }));
+  await act(async () => root.render(<CrmCalling base="/workspaces/workspace/crm" />));
+  expect(container.querySelectorAll('[aria-label^="Break after try"]').length).toBe(3);
+  expect(container.querySelector('[aria-label="Break after try 1"]').value).toBe("0.5");
+  await change(container.querySelector('[aria-label="Break after try 2"]'), "6");
+  await change(container.querySelector('[aria-label="Quick retry when busy"]'), "0");
+  await act(async () => container.querySelector('[aria-label="Move long breaks to another part of the day"]').click());
+  await change(container.querySelector('[aria-label="Most calls for a callback"]'), "6");
+  await act(async () => button("Save calling settings").click());
+  expect(api.put).toHaveBeenCalledWith("/workspaces/workspace/crm/qualification/calling-settings", expect.objectContaining({
+    retry_gaps_hours: [0.5, 6, 20, 24, 48], busy_retry_minutes: 0, retry_spread_day_parts: false, callback_max_calls: 6 }));
+  expect(gapsToSave([1], 4)).toEqual([1, 1, 1]);
+  expect(breakText(0.25)).toBe("15 minutes");
+  expect(breakText(48)).toBe("48 hours (2 days)");
 });
 
 test("the calling summary reads like the Leads button", () => {

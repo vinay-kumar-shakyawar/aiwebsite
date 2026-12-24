@@ -343,7 +343,7 @@ async def stage_rows(db, ws_id, states):
 async def flow(db, ws_id, ws):
     from ai_agents import ensure_agents
     from ai_ops import settings_of
-    from call_retry import LADDER_HOURS
+    from call_retry import retry_rules
     from connectors import connector_status
     from crm import ensure_crm_settings
     from managed_voice import voice_agent_state
@@ -407,7 +407,7 @@ async def flow(db, ws_id, ws):
         "calling": {
             "agent": rova, "enabled": bool(workflow.get("enabled", True)), "mode": workflow.get("call_mode") or "automatic",
             "delay_seconds": int(workflow.get("initial_delay_seconds") or 0), "window": {"start": window.get("start") or "09:30", "end": window.get("end") or "19:00"},
-            "timezone": workflow.get("timezone") or "Asia/Kolkata", "max_attempts": workflow.get("max_attempts"), "retry_hours": list(LADDER_HOURS),
+            "timezone": workflow.get("timezone") or "Asia/Kolkata", "max_attempts": workflow.get("max_attempts"), "retry_hours": retry_rules(workflow)["gaps"],
             "voice": {"ready": bool(active_type) and bool(voice.get("calling_enabled")), "type": active_type,
                       "agent_name": (voice.get("profile") or {}).get("agent_name") or (voice.get("dedicated") or {}).get("agent_name") or "",
                       "trial_calls_left": (voice.get("trial") or {}).get("calls_left")},

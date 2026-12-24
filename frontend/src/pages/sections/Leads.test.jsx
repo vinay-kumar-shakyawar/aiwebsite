@@ -93,7 +93,10 @@ test("the pipeline shows a column per open stage with a few leads and a way to s
   expect(calling.getAttribute("href")).toBe("/app/w/w1/settings/crm/calling");
   expect([calling.getAttribute("data-tip"), calling.getAttribute("aria-label")]).toEqual(["Calling · Scheduled · 09:30", "Calling: Scheduled · 09:30. Open calling settings"]);
   expect(button("Filters")).toBeTruthy();
-  expect(container.querySelector('[aria-label="Import CSV"]')).toBeNull();
+  // The toolbar is the same as in List: stage tabs, Import CSV and Select stay; only the view changes.
+  expect(container.querySelector('.ld-head [role="tablist"]')).not.toBeNull();
+  expect(container.querySelector('.ld-head-actions [aria-label="Import CSV"]')).not.toBeNull();
+  expect(button("Select")).toBeTruthy();
   // A card opens the full lead page.
   await act(async () => columns[0].querySelector(".ld-card-open").click());
   expect(mockNavigate).toHaveBeenCalledWith("/app/w/w1/leads/l2");
@@ -363,4 +366,11 @@ test("Add note on a row opens a note box and saves the note on that lead without
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1/notes", { body: "Wants the price list on WhatsApp" });
   expect(container.querySelector('[role="dialog"]')).toBeNull();
   expect(mockSetParams.mock.calls.filter(([next]) => typeof next !== "function" && next.get("lead"))).toEqual([]);
+});
+
+test("in the pipeline a stage tab narrows the board to that stage", async () => {
+  mockParams = new URLSearchParams("view=pipeline&stage=ai_qualified");
+  await render();
+  expect([...container.querySelectorAll(".ld-col")].map((column) => column.querySelector(".ld-col-head").textContent)).toEqual(["QUALIFIED1"]);
+  expect(container.querySelector('.ld-head [aria-selected="true"]').textContent).toMatch(/^Qualified /);
 });

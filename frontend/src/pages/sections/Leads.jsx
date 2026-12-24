@@ -594,17 +594,17 @@ export default function Leads() {
     <input type="search" placeholder={placeholder} value={query} onChange={(event) => setQuery(event.target.value)} /></label>;
 
   return <div className="sm ld" data-split={selected ? true : undefined}>
-    {/* Row 1: the stages where the title used to be (the section name is in the top bar), and on the right the shortcuts, the Leads | Customers switch and Add lead. */}
-    <header className="ld-head">{pipeline ? <div className="ld-board-info">{pipelineValue && <p className="ld-value">Pipeline value <b>{formatMoneyMinor(pipelineValue.value_minor, pipelineValue.currency)}</b></p>}<p className="ld-hint">Drag a card to change its stage</p></div> : stageTabs(false)}
+    {/* Row 1, the same in List and Pipeline: the stages, and on the right the shortcuts, the Leads | Customers switch and Add lead. */}
+    <header className="ld-head">{stageTabs(false)}
       <div className="ld-head-actions"><Link to={`/app/w/${ws.id}/settings/crm/calling`} className="ld-icon-btn ld-calling" aria-label={`Calling: ${calling || "settings"}. Open calling settings`} data-tip={calling ? `Calling · ${calling}` : "Calling settings"}><PhoneCall size={17} aria-hidden="true" /></Link>
-        {!pipeline && <button type="button" className="ld-icon-btn" aria-label="Import CSV" data-tip="Import CSV" onClick={() => setDialog("import")}><Upload size={17} aria-hidden="true" /></button>}
+        <button type="button" className="ld-icon-btn" aria-label="Import CSV" data-tip="Import CSV" onClick={() => setDialog("import")}><Upload size={17} aria-hidden="true" /></button>
         <nav aria-label="Leads and customers" className="ld-switch"><Link to={`/app/w/${ws.id}/leads`} aria-current="page">Leads</Link><Link to={`/app/w/${ws.id}/customers`}>Customers</Link></nav>
         <button type="button" className="ld-btn" data-kind="primary" data-size="lg" onClick={() => setDialog("add")}>+ Add lead</button></div></header>
 
     {/* Row 2: search, Select, Filters and List | Pipeline in one line. They stay on top when a lead is open beside the list. */}
     <>
       <div className="ld-bar"><div className="ld-tools">{searchBox("Search name, phone or campaign")}
-          {!pipeline && !selected && !filters.trashed && <button type="button" className="ld-btn ld-select" data-size="lg" aria-pressed={selecting} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>{selecting ? "Cancel" : "Select"}</button>}
+          {!selected && !filters.trashed && <button type="button" className="ld-btn ld-select" data-size="lg" aria-pressed={selecting} onClick={() => { if (selecting) stopSelecting(); else { if (pipeline) patch({ view: "" }); setSelecting(true); } }}>{selecting ? "Cancel" : "Select"}</button>}
           <button type="button" className="ld-btn" data-size="lg" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>Filters{activeFilters ? ` · ${activeFilters}` : ""}</button>
           <div role="group" aria-label="View" className="ld-view"><button type="button" aria-pressed={!pipeline} onClick={() => patch({ view: "" })}>List</button><button type="button" aria-pressed={pipeline} onClick={() => patch({ view: "pipeline", lead: "" })}>Pipeline</button></div></div></div>
       {showFilters && <section className="ld-filters" aria-label="Filters">
@@ -624,7 +624,8 @@ export default function Leads() {
     </>
 
     {error && <p role="alert" className="sm-alert">{error}</p>}
-    {view === "pipeline" && !selected ? <Pipeline base={base} stages={open} counts={counts} revision={revision} search={search} filters={boardQuery} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => navigate(`/app/w/${ws.id}/leads/${id}`)} /> : selected ? (
+    {pipeline && <div className="ld-board-info">{pipelineValue && <p className="ld-value">Pipeline value <b>{formatMoneyMinor(pipelineValue.value_minor, pipelineValue.currency)}</b></p>}<p className="ld-hint">Drag a card to change its stage</p></div>}
+    {view === "pipeline" && !selected ? <Pipeline base={base} stages={stage === "all" ? open : open.filter((state) => state.key === stage)} counts={counts} revision={revision} search={search} filters={boardQuery} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => navigate(`/app/w/${ws.id}/leads/${id}`)} /> : selected ? (
       <div className="ld-split">
         <section className="ld-side" aria-label="Leads">
           <ol>{leads.map((lead) => { const [line, tone] = leadStatusLine(lead, snapshots[lead.id]); return <li key={lead.id}><button type="button" aria-current={lead.id === selected || undefined} onClick={() => patch({ lead: lead.id })}>

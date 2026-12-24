@@ -386,6 +386,9 @@ test("in the pipeline a stage tab narrows the board to that stage", async () => 
   await render();
   expect([...container.querySelectorAll(".ld-col")].map((column) => column.querySelector(".ld-col-top").textContent)).toEqual(["QUALIFIED1"]);
   expect(container.querySelector('.ld-head [aria-selected="true"]').textContent).toMatch(/^Qualified /);
+  // On its own the stage fills the width as a grid of normal-sized cards, and loads more of them.
+  expect(container.querySelector(".ld-board").hasAttribute("data-single")).toBe(true);
+  expect(api.get).toHaveBeenCalledWith("/workspaces/w1/crm/leads", { params: { status: "ai_qualified", page: 1, limit: 12 } });
 });
 
 test("each pipeline card has last response, next action, Add note and Follow up; a column can tick all and act on them", async () => {

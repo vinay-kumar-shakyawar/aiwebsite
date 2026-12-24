@@ -443,3 +443,9 @@
   .ld-panel-head, .ld-panel-body { padding-left: 16px; padding-right: 16px; }
   .sm .ld-panel-body > .lt > .lt-tabs { margin: 0 -16px; padding: 0 16px; }
 }
+
+/* A single stage (picked from the stage tabs): the column spans the board and its cards sit in a grid at their usual width. */
+.ld-board[data-single] { grid-auto-columns: minmax(0, 1fr); overflow-x: visible; }
+.ld-board[data-single] .ld-col { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; gap: 12px; }
+.ld-board[data-single] .ld-col > :not(.ld-card) { grid-column: 1 / -1; }
+.ld-board[data-single] .ld-show { justify-self: center; min-width: 240px; }

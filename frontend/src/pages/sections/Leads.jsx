@@ -544,10 +544,13 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
   const load = useCallback((stage, limit) => cachedGet(`${base}/leads`, { params: { ...filters, status: stage, page: 1, limit, ...(search ? { search } : {}) } },
     (data) => setColumns((current) => ({ ...current, [stage]: { items: data.items || [], limit, total: data.total || 0 } }))).catch(() => {}), [base, search, filters]);
   const keys = stages.map((stage) => stage.key).join(",");
-  useEffect(() => { keys.split(",").filter(Boolean).forEach((stage) => load(stage, 3)); }, [keys, load, revision]);
+  // One stage on its own fills the width as a grid of cards, so it loads more of them at once.
+  const single = stages.length === 1;
+  const first = single ? 12 : 3;
+  useEffect(() => { keys.split(",").filter(Boolean).forEach((stage) => load(stage, first)); }, [keys, load, revision, first]);
   const snapshots = useSnapshots(base, Object.values(columns).flatMap((column) => column.items), revision);
   useEffect(() => { setPicked({}); }, [revision]);
-  const reloadAll = () => Object.entries(columns).forEach(([stage, column]) => load(stage, column.limit || 3));
+  const reloadAll = () => Object.entries(columns).forEach(([stage, column]) => load(stage, column.limit || first));
   const ticked = (stage) => (picked[stage] || []).filter((id) => (columns[stage]?.items || []).some((lead) => lead.id === id));
   const tick = (stage, id) => setPicked((current) => { const now = current[stage] || []; return { ...current, [stage]: now.includes(id) ? now.filter((item) => item !== id) : [...now, id] }; });
   const tickAll = (stage, on) => setPicked((current) => ({ ...current, [stage]: on ? (columns[stage]?.items || []).map((lead) => lead.id) : [] }));
@@ -566,11 +569,11 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
     try {
       await api.patch(`${base}/leads/${id}`, { status: to });
       toast.success(`Moved to ${stages.find((stage) => stage.key === to)?.label || to}`);
-      [from, to].forEach((stage) => load(stage, columns[stage]?.limit || 3)); onMoved();
+      [from, to].forEach((stage) => load(stage, columns[stage]?.limit || first)); onMoved();
     } catch (e) { fail(e); }
   };
   const allStates = allStages;
-  return <><div className="ld-board" ref={boardRef}>{stages.map((stage) => {
+  return <><div className="ld-board" ref={boardRef} data-single={single || undefined}>{stages.map((stage) => {
     const column = columns[stage.key];
     const total = column?.total ?? counts[stage.key] ?? 0;
     const chosen = ticked(stage.key);
@@ -599,10 +602,10 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
         <div className="ld-card-next">{snapshot ? <NextAction lead={lead} snapshot={snapshot} action={aiActions[lead.id]} /> : line ? <p><span data-tone={tone}>{line}</span></p> : null}
           {!snapshot?.next_action && <button type="button" className="ld-card-cta" onClick={() => onFollowUp?.(lead)}>+ Add follow-up</button>}</div>
         {/* 3. Background, quiet: what they last said. */}
-        {snapshot?.last_response && <p className="ld-card-last" title={snapshot.last_response}>“{snapshot.last_response}”<span>{[snapshot.last_response_source, dayLabel(snapshot.last_response_at)].filter(Boolean).join(" · ")}</span></p>}
+        {snapshot?.last_response && snapshot.last_response_source !== "none" && <p className="ld-card-last" title={snapshot.last_response}>“{snapshot.last_response}”<span>{[snapshot.last_response_source, dayLabel(snapshot.last_response_at)].filter(Boolean).join(" · ")}</span></p>}
         <div className="ld-card-actions"><button type="button" className="ld-card-link" onClick={() => onNote?.(lead)}>Add note</button>
           {snapshot?.next_action && <button type="button" className="ld-card-link" onClick={() => onFollowUp?.(lead)}>Follow up</button>}</div></div>; })}
-      {!column && Math.min(total, 3) > 0 && Array.from({ length: Math.min(total, 3) }, (_, i) => <div key={i} className="ld-card ld-card-wait" aria-hidden="true"><Bone w="65%" h={13} /><Bone w="45%" h={11} /></div>)}
+      {!column && Math.min(total, first) > 0 && Array.from({ length: Math.min(total, first) }, (_, i) => <div key={i} className="ld-card ld-card-wait" aria-hidden="true"><Bone w="65%" h={13} /><Bone w="45%" h={11} /></div>)}
       {column && column.items.length === 0 && <p className="ld-muted ld-empty">No leads here.</p>}
       {column && total > column.items.length && <button type="button" className="ld-show" onClick={() => load(stage.key, column.limit + 10)}>Show {total - column.items.length} more</button>}
     </section>;

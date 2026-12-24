@@ -6,6 +6,7 @@ import { Chip, Dialog, KIND_LABELS, SwitchOnDialog, WHATSAPP_NOTE, clock, proble
 import "../../styles/salesmars.css";
 import "./Automations.css";
 import { Bone, Card } from "../../components/Skeleton";
+import EmailFiles from "../../components/EmailFiles";
 
 const DAY = 1440;
 const STARTS = [["lead_added", "a lead is added"], ["stage", "a lead moves to a stage"], ["meeting", "a meeting is booked"], ["flow_ended", "the new-lead flow ends with no reply"]];
@@ -41,10 +42,11 @@ function Message({ text, tokens }) {
     return name ? <span key={index} className="am-token">{tokens[name] || name}</span> : <span key={index}>{part}</span>; });
 }
 
-function StepDialog({ step, trigger, tokens, conditions, calls, onSave, onRemove, onClose }) {
+function StepDialog({ step, trigger, tokens, conditions, calls, wsId, library = [], onUploaded, onSave, onRemove, onClose }) {
   const meeting = trigger === "meeting", branch = Boolean(step.parent);
   const [amount, unit] = split(step.offset_minutes || 0);
-  const [form, setForm] = useState({ ...step, amount, unit: String(unit), timing: !meeting ? "after" : step.anchor !== "meeting" ? "booking" : (step.offset_minutes || 0) <= 0 ? "before" : "after" });
+  const named = (ids) => (ids || []).map((id) => ({ id, name: library.find((file) => file.id === id)?.name || "Removed file" }));
+  const [form, setForm] = useState({ ...step, files: named(step.attachments), amount, unit: String(unit), timing: !meeting ? "after" : step.anchor !== "meeting" ? "booking" : (step.offset_minutes || 0) <= 0 ? "before" : "after" });
   const area = useRef(null);
   const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const insert = (name) => { const node = area.current, at = node ? node.selectionStart : form.message.length; set("message", `${form.message.slice(0, at)}{{${name}}}${form.message.slice(at)}`); };
@@ -54,7 +56,7 @@ function StepDialog({ step, trigger, tokens, conditions, calls, onSave, onRemove
       : { anchor: "enrol", offset_minutes: minutes };
     if (form.kind !== "call" && !form.message.trim()) { toast.error("Write the message for this step"); return; }
     onSave({ id: form.id, kind: form.kind, parent: form.parent || "", condition: form.condition, subject: form.kind === "email" ? form.subject || "" : "", message: form.message, label: form.label || "",
-      at: !meeting && !branch && minutes >= DAY ? form.at || "" : "", ...timing });
+      attachments: form.kind === "email" ? form.files.map((file) => file.id) : [], at: !meeting && !branch && minutes >= DAY ? form.at || "" : "", ...timing });
   };
   const usable = conditions.filter((item) => (branch ? item.key.startsWith("call_") : !item.key.startsWith("call_") && (meeting || item.key === "always")));
   return <Dialog label="Edit step" onClose={onClose} onSubmit={save}>
@@ -80,6 +82,8 @@ function StepDialog({ step, trigger, tokens, conditions, calls, onSave, onRemove
       <textarea ref={area} className="am-input" aria-label="Message" rows={4} maxLength={2000} value={form.message} onChange={(event) => set("message", event.target.value)} />
       <span className="am-chips">{Object.entries(tokens).filter(([name]) => meeting || (!name.startsWith("meeting_") && name !== "join_link")).map(([name, label]) =>
         <button key={name} type="button" className="am-token" style={{ border: 0, cursor: "pointer" }} onClick={() => insert(name)}>+ {label}</button>)}</span></label>
+    {form.kind === "email" && <div className="am-label">Attachments<EmailFiles wsId={wsId} value={form.files} onChange={(files) => set("files", files)} library={library} onUploaded={onUploaded} />
+      {form.files.some((file) => file.name === "Removed file") && <span className="am-note">A file was removed from your library. Remove it here, or this email will not be sent.</span>}</div>}
     {form.kind === "call" && <span className="am-small">Your voice agent places the call inside your calling hours. {calls === "trial" ? "On Free, AI calls work only while your trial calls last." : ""}</span>}
     <label className="am-label">Short name (optional)<input className="am-input" data-wide maxLength={60} value={form.label || ""} onChange={(event) => set("label", event.target.value)} placeholder="e.g. Evening slot" /></label>
     <div className="am-dialog-actions"><button type="button" className="am-text" data-tone="danger" data-left="" onClick={onRemove}>Remove step</button>
@@ -117,7 +121,7 @@ export default function AutomationEdit() {
 
   const type = trigger.type, pro = doc.plan.pro_steps;
   const change = (next) => { setSteps(ordered(next)); setDirty(true); };
-  const body = () => ({ name, trigger, steps: steps.map(({ id, kind, offset_minutes, at, anchor, condition, parent, subject, message, label }) => ({ id, kind, offset_minutes, at, anchor, condition, parent, subject, message, label })) });
+  const body = () => ({ name, trigger, steps: steps.map(({ id, kind, offset_minutes, at, anchor, condition, parent, subject, message, label, sender, attachments }) => ({ id, kind, offset_minutes, at, anchor, condition, parent, subject, message, label, sender, attachments: attachments || [] })) });
   const tops = steps.filter((row) => !row.parent);
   const numberOf = (row) => { if (!row.parent) return String(tops.indexOf(row) + 1); const parent = tops.findIndex((item) => item.id === row.parent);
     return `${parent + 1}${"abcdefgh"[steps.filter((item) => item.parent === row.parent).indexOf(row)] || ""}`; };
@@ -180,7 +184,8 @@ export default function AutomationEdit() {
     <td><Chip kind={item.kind}>{KIND_LABELS[item.kind]}</Chip>{item.kind === "whatsapp" && <span className="am-note">{WHATSAPP_NOTE}</span>}</td>
     <td>{item.parent ? (item.condition === "call_answered" ? "Call answered" : "No answer / busy") : doc.conditions.find((entry) => entry.key === item.condition)?.label || "Always"}
       {item.condition === "nobody_joined" && <span className="am-note">Asks you first: runs only when you say nobody joined</span>}</td>
-    <td data-col="msg">{item.subject && <strong><Message text={item.subject} tokens={doc.tokens} /></strong>}<Message text={item.message} tokens={doc.tokens} /></td>
+    <td data-col="msg">{item.subject && <strong><Message text={item.subject} tokens={doc.tokens} /></strong>}<Message text={item.message} tokens={doc.tokens} />
+      {item.attachments?.length > 0 && <span className="am-note">📎 {item.attachments.map((id) => (doc.files || []).find((file) => file.id === id)?.name || "Removed file").join(", ")}</span>}</td>
     <td>{item.kind === "call" ? "Your voice agent" : item.label || "—"}</td>
     <td>{needsPro(item) ? (pro ? <span className="am-pill">Growth Pro</span> : <Link className="am-pill" to="/app/plans" title="This step is skipped until you are on Growth Pro">🔒 Growth Pro</Link>) : <span className="am-pill" data-tone="muted">All plans</span>}</td>
     <td data-col="act">{!item.parent && <><button type="button" className="am-icon" aria-label={`Move step ${numberOf(item)} up`} disabled={tops.indexOf(item) === 0} onClick={() => move(item, -1)}>↑</button>{" "}
@@ -243,7 +248,8 @@ export default function AutomationEdit() {
       </aside>
     </div>}
 
-    {editing && <StepDialog step={editing.step} trigger={type} tokens={doc.tokens} conditions={doc.conditions} calls={doc.plan.calls} onSave={saveStep} onRemove={removeStep} onClose={() => setEditing(null)} />}
+    {editing && <StepDialog step={editing.step} trigger={type} tokens={doc.tokens} conditions={doc.conditions} calls={doc.plan.calls} wsId={ws.id} library={doc.files || []}
+      onUploaded={(file) => setDoc((current) => ({ ...current, files: [file, ...(current.files || [])] }))} onSave={saveStep} onRemove={removeStep} onClose={() => setEditing(null)} />}
     {dialog === "on" && <SwitchOnDialog name={name} busy={busy === "toggle"} onCancel={() => setDialog(null)} onConfirm={() => turn(true)} />}
     {dialog?.test && <Dialog label="Test result" onClose={() => setDialog(null)}>
       <h2>What a Lead Would Get</h2>

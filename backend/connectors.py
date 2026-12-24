@@ -16,6 +16,8 @@ import socket
 import urllib.parse
 import uuid
 from datetime import datetime, timedelta, timezone
+from email.mime.application import MIMEApplication
+from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr
@@ -112,27 +114,47 @@ def _open_smtp(transport, timeout=15):
     return server
 
 
-def build_message(to_email, subject, html_body, from_email, from_name="", reply_to=""):
-    message = MIMEMultipart("alternative")
+def attachment_part(item):
+    """One file as a MIME part, named so the lead's mail app shows and saves it."""
+    major, _, minor = str(item.get("mime") or "application/octet-stream").partition("/")
+    if major == "application":
+        part = MIMEApplication(item["data"], _subtype=minor or "octet-stream")
+    else:
+        part = MIMEBase(major, minor or "octet-stream")
+        part.set_payload(item["data"])
+        from email import encoders
+        encoders.encode_base64(part)
+    part.add_header("Content-Disposition", "attachment", filename=item.get("name") or "file")
+    return part
+
+
+def build_message(to_email, subject, html_body, from_email, from_name="", reply_to="", attachments=None):
+    """The email as MIME: plain text and HTML, plus files (``attachments``: [{name, mime, data}]) when given."""
+    body = MIMEMultipart("alternative")
+    message = MIMEMultipart("mixed") if attachments else body
     message["Subject"] = " ".join(str(subject).split())[:200]
     message["From"] = formataddr((" ".join(str(from_name or "").split())[:80], from_email)) if from_name else from_email
     message["To"] = to_email
     if valid_email(reply_to):
         message["Reply-To"] = valid_email(reply_to)
     from mailer import _plain_text
-    message.attach(MIMEText(_plain_text(html_body), "plain"))
-    message.attach(MIMEText(html_body, "html"))
+    body.attach(MIMEText(_plain_text(html_body), "plain"))
+    body.attach(MIMEText(html_body, "html"))
+    if attachments:
+        message.attach(body)
+        for item in attachments:
+            message.attach(attachment_part(item))
     return message
 
 
-def _smtp_send_sync(transport, to_email, subject, html_body, from_name, reply_to):
-    message = build_message(to_email, subject, html_body, transport["from_email"], from_name or transport.get("from_name"), reply_to)
+def _smtp_send_sync(transport, to_email, subject, html_body, from_name, reply_to, attachments=None):
+    message = build_message(to_email, subject, html_body, transport["from_email"], from_name or transport.get("from_name"), reply_to, attachments)
     with _open_smtp(transport) as server:
         server.sendmail(transport["from_email"], [to_email], message.as_string())
 
 
-async def smtp_send(transport, to_email, subject, html_body, from_name="", reply_to=""):
-    await asyncio.to_thread(_smtp_send_sync, transport, to_email, subject, html_body, from_name, reply_to)
+async def smtp_send(transport, to_email, subject, html_body, from_name="", reply_to="", attachments=None):
+    await asyncio.to_thread(_smtp_send_sync, transport, to_email, subject, html_body, from_name, reply_to, attachments)
 
 
 _ATOM = r"[^\s@<>,;:\"()\[\]\\]+"
@@ -145,12 +167,13 @@ def valid_email(value):
     return address if len(address) <= 254 and EMAIL_PATTERN.fullmatch(address) else ""
 
 
-async def send_workspace_email(db, ws, to_email, subject, html_body, *, reply_to="", to_owner=False, sender="auto"):
+async def send_workspace_email(db, ws, to_email, subject, html_body, *, reply_to="", to_owner=False, sender="auto", attachments=None):
     """Send one email for a workspace: its own mailbox when connected, otherwise the platform SMTP.
 
     The sender name is always "SalesMars by Arevei", except for mail to leads from the workspace's own connected mailbox,
     which keeps the business's name. Mail to the owner (``to_owner``) names the workspace in the subject instead.
     ``sender="platform"`` skips the workspace mailbox (an automation step can choose SalesMars mail).
+    ``attachments`` ([{name, mime, data}], from email_files.load_attachments) go with the email as real files.
     Returns {"sent": bool, "via": "smtp"|"gmail"|"platform"|None, "error": str}. Never raises.
     """
     to_email = valid_email(to_email)
@@ -161,16 +184,17 @@ async def send_workspace_email(db, ws, to_email, subject, html_body, *, reply_to
         subject = f"{subject} · {name}"
     brand = sender_name()
     fallback_reason = ""
+    files = {"attachments": attachments} if attachments else {}
     try:
         own = await get_connector(db, ws_id, "email_smtp") if sender != "platform" else None
         if own and own.get("enabled", True):
             transport = {**own["config"], "password": unseal(ws_id, "email_smtp", own["secrets"])["password"]}
             await asyncio.to_thread(assert_public_host, transport["host"])  # re-checked on every send, not only when saved
-            await smtp_send(transport, to_email, subject, html_body, brand if to_owner else own["config"].get("from_name") or name, reply_to)
+            await smtp_send(transport, to_email, subject, html_body, brand if to_owner else own["config"].get("from_name") or name, reply_to, **files)
             return {"sent": True, "via": "smtp", "error": ""}
         google = await get_connector(db, ws_id, "google") if sender != "platform" else None
         if google and google.get("send_email") and "gmail" in (google.get("services") or []):
-            await gmail_send(db, ws_id, google, to_email, subject, html_body, brand if to_owner else name, reply_to)
+            await gmail_send(db, ws_id, google, to_email, subject, html_body, brand if to_owner else name, reply_to, **files)
             return {"sent": True, "via": "gmail", "error": ""}
     except Exception as exc:  # the workspace mailbox failed: record it and still deliver from the platform
         fallback_reason = type(exc).__name__
@@ -181,7 +205,7 @@ async def send_workspace_email(db, ws, to_email, subject, html_body, *, reply_to
     if not transport:
         return {"sent": False, "via": None, "error": "Email is not configured on the server"}
     try:
-        await smtp_send(transport, to_email, subject, html_body, brand, reply_to)
+        await smtp_send(transport, to_email, subject, html_body, brand, reply_to, **files)
         return {"sent": True, "via": "platform", "error": fallback_reason}
     except Exception as exc:
         logger.warning("platform_email_failed workspace=%s error_type=%s", ws_id, type(exc).__name__)
@@ -293,8 +317,8 @@ async def _google(db, ws_id, method, url, connector=None, **kwargs):
     return response.json() if response.content else {}
 
 
-async def gmail_send(db, ws_id, connector, to_email, subject, html_body, from_name="", reply_to=""):
-    message = build_message(to_email, subject, html_body, connector.get("account_email") or "me", from_name, reply_to)
+async def gmail_send(db, ws_id, connector, to_email, subject, html_body, from_name="", reply_to="", attachments=None):
+    message = build_message(to_email, subject, html_body, connector.get("account_email") or "me", from_name, reply_to, attachments)
     raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
     await _google(db, ws_id, "POST", "https://gmail.googleapis.com/gmail/v1/users/me/messages/send", connector, json={"raw": raw})
 

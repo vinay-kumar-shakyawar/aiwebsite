@@ -193,7 +193,9 @@ def clean_steps(raw, trigger_type):
                       "parent": str(row.get("parent") or "")[:40], "subject": str(row.get("subject") or "").strip()[:200],
                       "message": str(row.get("message") or "").strip()[:2000], "label": str(row.get("label") or "").strip()[:60],
                       # Email only: "" = the workspace's own mailbox when connected (else SalesMars mail), "platform" = always SalesMars mail.
-                      "sender": "platform" if row["kind"] == "email" and row.get("sender") == "platform" else ""})
+                      "sender": "platform" if row["kind"] == "email" and row.get("sender") == "platform" else "",
+                      # Email only: ids of files from the email file library, sent as real attachments.
+                      "attachments": valid_file_ids(row.get("attachments")) if row["kind"] == "email" else []})
     by_id = {step["id"]: step for step in steps}
     for step in steps:
         parent = by_id.get(step["parent"]) if step["parent"] else None
@@ -206,6 +208,11 @@ def clean_steps(raw, trigger_type):
         if step["parent"] and not 0 <= step["offset_minutes"] <= 7 * 1440:
             raise HTTPException(422, "A branch can run up to 7 days after the call")
     return steps
+
+
+def valid_file_ids(value):
+    from email_files import valid_ids
+    return valid_ids(value if isinstance(value, list) else [])
 
 
 def step(kind, minutes=0, message="", label="", *, at="", subject="", anchor="enrol", condition="always", parent="", step_id=""):
@@ -773,8 +780,15 @@ async def do_email(db, ws, lead, row, values):
     body = render(row.get("message"), values)
     if not body:
         return "skipped", "This email step has no message.", {}
+    files = {}
+    if row.get("attachments"):
+        from email_files import MissingFile, load_attachments
+        try:
+            files["attachments"] = await load_attachments(db, str(ws["_id"]), row["attachments"])
+        except MissingFile as exc:  # never send the email without the file it promises
+            return "failed", f"{exc}. Attach the file again in this step.", {}
     sent = await send_workspace_email(db, ws, contact["email"], subject, lead_email(business, body), reply_to=await owner_email(db, ws),
-                                      sender="platform" if row.get("sender") == "platform" else "auto")
+                                      sender="platform" if row.get("sender") == "platform" else "auto", **files)
     if not sent["sent"]:
         return "failed", sent.get("error") or "The email could not be delivered.", {}
     await add_lead_note(db, str(ws["_id"]), str(lead["_id"]), f"Automation email sent: {subject}", f"Email sent: {subject}", source="automation")
@@ -1066,7 +1080,8 @@ async def preview(db, ws, automation, meeting_start=None, lead=None):
         moment = run_at_for(row, enrolment, zone).astimezone(zone)
         rows.append({"at": moment.isoformat(), "when": f"{moment:%a} {moment.hour % 12 or 12}:{moment:%M} {'AM' if moment.hour < 12 else 'PM'}", "kind": row["kind"],
                      "kind_label": KIND_LABELS[row["kind"]], "label": row.get("label") or when_text(row, trigger),
-                     "condition": row["condition"], "message": render(row.get("message"), values), "subject": render(row.get("subject"), values)})
+                     "condition": row["condition"], "message": render(row.get("message"), values), "subject": render(row.get("subject"), values),
+                     "attachments": list(row.get("attachments") or [])})
     rows.sort(key=lambda item: item["at"])
     return {"lead": contact_of(sample)["name"], "meeting": f"{start.astimezone(zone):%a} {start.astimezone(zone).hour % 12 or 12}:{start.astimezone(zone):%M} {'AM' if start.astimezone(zone).hour < 12 else 'PM'}" if trigger == "meeting" else "",
             "rows": rows}
@@ -1141,7 +1156,9 @@ async def detail(db, ws, doc):
     states = await crm_states(db, ws_id)
     labels = {state["key"]: state.get("label") or state["key"] for state in states}
     _, per = await stats_for(db, ws_id, utcnow())
+    from email_files import list_files
     return {**automation_out(doc, labels, plan, per.get(str(doc["_id"]))), "preview": await preview(db, ws, doc), "suggestion": suggestion_for(doc),
+            "files": await list_files(db, ws_id),
             "plan": {"id": plan, "pro_steps": PLAN_LIMITS[plan]["pro_steps"], "calls": PLAN_LIMITS[plan]["calls"]},
             "stages": [{"key": state["key"], "label": labels[state["key"]]} for state in states], "tokens": TOKENS,
             "conditions": [{"key": name, "label": label, "unavailable": name in UNAVAILABLE_CONDITIONS} for name, label in CONDITIONS.items()]}
@@ -1330,9 +1347,14 @@ async def test_on_me(ws_id: str, automation_id: str, request: Request):
     from ai_ops_emails import lead_email
     from connectors import send_workspace_email, valid_email
     sent, address = 0, valid_email(user.get("email"))
+    from email_files import MissingFile, load_attachments
     for row in [item for item in plan["rows"] if item["kind"] == "email" and item["message"]][:5]:
         if address:
-            result = await send_workspace_email(db, ws, address, f"[Test] {row['subject'] or doc.get('name')}", lead_email(ws.get("name") or "our team", row["message"]))
+            try:
+                files = {"attachments": await load_attachments(db, str(ws["_id"]), row["attachments"])} if row.get("attachments") else {}
+            except MissingFile:
+                files = {}
+            result = await send_workspace_email(db, ws, address, f"[Test] {row['subject'] or doc.get('name')}", lead_email(ws.get("name") or "our team", row["message"]), **files)
             sent += bool(result["sent"])
     return {**plan, "emails_sent": sent, "sent_to": address if sent else "",
             "note": "AI calls, WhatsApp and notifications are shown here but not sent in a test."}
@@ -1343,7 +1365,8 @@ Return JSON: {"reply": "one or two short sentences to the owner", "changes": ["s
 Each step: {"id": keep the given id for steps you keep, "" for new ones, "kind": "email"|"whatsapp"|"call"|"notify",
 "offset_minutes": integer, "at": "" or "HH:MM", "anchor": "enrol"|"meeting", "condition": "always"|"link_not_opened"|"nobody_joined"|"call_answered"|"call_not_answered",
 "parent": "" or the id of the AI call step this branches from, "subject": email subject, "message": text (for a call: one line telling the voice agent why it is calling), "label": 2-4 words,
-"sender": for email only, "" = the owner's connected mailbox when there is one, "platform" = SalesMars mail; keep the given value unless the owner asks}.
+"sender": for email only, "" = the owner's connected mailbox when there is one, "platform" = SalesMars mail; keep the given value unless the owner asks,
+"attachments": for email only, the ids of attached files; keep the given list unless the owner asks to remove a file (you cannot add files: the owner attaches them in the Grid)}.
 Timing: for a meeting automation use anchor "meeting" with negative minutes before the start (-60 = 1 h before) and anchor "enrol" with 0 for "at booking";
 otherwise minutes after the lead entered the flow (1440 = day 1) with "at" for a time of day. A branch has a parent and condition call_answered or call_not_answered.
 Tokens allowed in text: {{first_name}} {{owner}} {{business}} {{meeting_day}} {{meeting_time}} {{join_link}} {{booking_link}}.
@@ -1367,7 +1390,11 @@ async def assist(ws_id: str, automation_id: str, request: Request, body: dict = 
     try:
         with usage_scope(str(ws["_id"]), "automation_assist"):
             result = await llm_service.generate_json(ws.get("model_id"), ASSIST_SYSTEM, prompt, temperature=0.2, max_tokens=4000)
-        steps = clean_steps((result or {}).get("steps"), trigger)
+        proposed = (result or {}).get("steps")
+        if isinstance(proposed, list):  # files stay attached when the model leaves the field out
+            kept = {row["id"]: row.get("attachments") or [] for row in current}
+            proposed = [{**row, "attachments": kept.get(row.get("id"), [])} if isinstance(row, dict) and "attachments" not in row else row for row in proposed]
+        steps = clean_steps(proposed, trigger)
     except HTTPException:
         raise HTTPException(422, "I could not turn that into valid steps. Try saying it another way, or use the Grid.")
     except Exception:
@@ -1410,13 +1437,19 @@ def manager_tools():
              {"calling_start": hours, "calling_end": hours, "days_off": {"type": "array", "maxItems": 6, "items": {"type": "integer", "minimum": 0, "maximum": 6}},
               "max_calls_per_lead_per_day": {"type": "integer", "minimum": 1, "maximum": 5}, "stop_on_reply": {"type": "boolean"},
               "send_notes": {"type": "string", "maxLength": 500}, "handover": {"type": "string", "maxLength": 500}}, writes=True, page="agents/automations"),
+        tool("update_automation_email", "Writing an automation email", "AI crew", "Write the subject and message of one email step of an automation, and choose which files "
+             "from the email file library go with it as real attachments. Read the automations first: they list every step id and the files in the library. "
+             "Never promise a lead a file that is not in the library; ask the owner to upload it (AI crew › an agent's knowledge, or the email step in the Grid).",
+             {"automation_id": ID, "step_id": {"type": "string", "minLength": 1, "maxLength": 40}, "subject": {"type": "string", "maxLength": 200},
+              "message": {"type": "string", "maxLength": 2000}, "attachment_ids": {"type": "array", "maxItems": 5, "items": {"type": "string", "maxLength": 40}}},
+             ["automation_id", "step_id"], writes=True, page="agents/automations"),
         tool("switch_automation", "Switching an automation", "AI crew", "Switch an automation on or off. ON means real AI calls and emails start going to leads that match it, "
              "so always propose it first and wait for the owner to confirm. OFF cancels every step still waiting.",
              {"automation_id": ID, "enabled": {"type": "boolean"}}, ["automation_id", "enabled"], writes=True, page="agents/automations"),
     ]
 
 
-MANAGER_TOOL_NAMES = {"list_automations", "create_automation", "set_automation_rules", "switch_automation"}
+MANAGER_TOOL_NAMES = {"list_automations", "create_automation", "set_automation_rules", "update_automation_email", "switch_automation"}
 
 
 async def run_manager_tool(tools, name, args):
@@ -1424,11 +1457,24 @@ async def run_manager_tool(tools, name, args):
     db, ws = tools.db, await tools.db.workspaces.find_one({"_id": tools.workspace["_id"]}) or tools.workspace
     known = tools.__dict__.setdefault("known_automations", set())
     if name == "list_automations":
+        from email_files import list_files
         result = await page(db, ws)
         known.update(item["id"] for item in result["automations"])
+        files = await list_files(db, str(ws["_id"]))
+        names = {item["id"]: item["name"] for item in files}
+
+        def step_line(row):
+            line = {"id": row["id"], "step": f"{row['kind_label']} · {row['when']}"}
+            if row["kind"] == "email":
+                line.update(subject=row.get("subject") or "", message=(row.get("message") or "")[:300],
+                            attachments=[names.get(value, "removed file") for value in row.get("attachments") or []])
+            return line
         return {"automations": [{"id": item["id"], "name": item["name"], "on": item["enabled"], "starts": item["trigger_text"], "summary": item["summary"],
-                                 "steps": [f"{row['kind_label']} · {row['when']}" for row in item["steps"]]} for item in result["automations"]],
-                "rules": result["rules"], "plan": result["plan"], "note": "WhatsApp steps are prepared for the owner to send by hand; the app does not send WhatsApp."}
+                                 "steps": [step_line(row) for row in item["steps"]]} for item in result["automations"]],
+                "files": [{"id": item["id"], "name": item["name"], "size_kb": round(item["size"] / 1024)} for item in files],
+                "rules": result["rules"], "plan": result["plan"],
+                "note": "WhatsApp steps are prepared for the owner to send by hand; the app does not send WhatsApp. "
+                        "Emails can carry files from 'files' as real attachments (update_automation_email); never promise any other file."}
     if name == "create_automation":
         doc = await create(db, ws, args)
         known.add(str(doc["_id"]))
@@ -1441,6 +1487,30 @@ async def run_manager_tool(tools, name, args):
         rules = clean_rules(body, rules_of(ws))
         await db.workspaces.update_one({"_id": ws["_id"]}, {"$set": {"automation_rules": rules}})
         return {"saved": True, "rules": rules, "shown_on": "AI crew › Automations"}
+    if name == "update_automation_email":
+        if args["automation_id"] not in known:
+            raise ValueError("Read the automations before changing one")
+        from email_files import file_names
+        doc = await find_automation(db, str(ws["_id"]), args["automation_id"])
+        steps = [dict(row) for row in doc.get("steps") or []]
+        target = next((row for row in steps if row["id"] == args["step_id"]), None)
+        if not target or target["kind"] != "email":
+            raise ValueError("That step is not an email step of this automation")
+        if "subject" in args:
+            target["subject"] = args["subject"]
+        if "message" in args:
+            target["message"] = args["message"]
+        if "attachment_ids" in args:
+            names = await file_names(db, str(ws["_id"]), args["attachment_ids"])
+            unknown = [value for value in args["attachment_ids"] if value not in names]
+            if unknown:
+                raise ValueError("Some files are not in the email file library: read the automations again for the file ids")
+            target["attachments"] = list(args["attachment_ids"])
+        saved = await update(db, ws, doc, {"steps": steps})
+        row = next(item for item in saved["steps"] if item["id"] == args["step_id"])
+        names = await file_names(db, str(ws["_id"]), row.get("attachments"))
+        return {"saved": True, "name": saved.get("name"), "step": args["step_id"], "subject": row["subject"],
+                "attachments": [names.get(value, "removed file") for value in row.get("attachments") or []], "shown_on": "AI crew › Automations"}
     if name == "switch_automation":
         if args["automation_id"] not in known:
             raise ValueError("Read the automations before switching one")

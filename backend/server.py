@@ -29,6 +29,7 @@ from sales_leadership import router as sales_router, leadership_loop, sales_stra
 from brain_conversation import router as brain_conversation_router
 from brain_context import router as brain_context_router
 from brain_versions import router as brain_versions_router, record as record_brain_version
+from email_files import router as email_files_router
 from brain_learning import router as brain_learning_router, loop as brain_learning_loop, keep_owner_edits
 from coding import build_coding_router
 import agents
@@ -1359,6 +1360,7 @@ api.include_router(brain_conversation_router)
 api.include_router(brain_context_router)
 api.include_router(brain_versions_router)
 api.include_router(brain_learning_router)
+api.include_router(email_files_router)
 from onboarding import router as onboarding_router
 from lead_forms import router as lead_forms_router, public_router as lead_forms_public_router
 api.include_router(onboarding_router)

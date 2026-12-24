@@ -71,3 +71,24 @@ test("sent answers show each question quoted above its answer, folding a long se
   expect(card.querySelectorAll("blockquote").length).toBe(3);
   expect(container.querySelector('form[aria-label="Questions from the agent"]')).toBeNull();   // no open questions
 });
+
+test("an email answer can carry files from the library or a new upload, sent as attachment references", async () => {
+  const FILE = "a".repeat(24), NEW = "b".repeat(24);
+  api.get.mockImplementation((url) => Promise.resolve(url === "/workspaces/w1/email-files"
+    ? { data: { files: [{ id: FILE, name: "Brochure.pdf", size: 52000 }] } }
+    : { data: { log: [{ role: "assistant", content: "Which email?", questions: [QUESTIONS[0]] }] } }));
+  api.post.mockResolvedValue({ data: { file: { id: NEW, name: "Prices.xlsx", size: 2048 } } });
+  await act(async () => root.render(<AgentChat ws={WS} agent={AGENT} google={{}} onGoogle={jest.fn()} onChanged={jest.fn()} />));
+  const form = container.querySelector('form[aria-label="Questions from the agent"]');
+  await type(form.querySelector('[aria-label="What email should go with the proposal?: body"]'), "Attached.");
+  await act(async () => button("Attach a file", form).click());
+  await act(async () => [...form.querySelectorAll('[role="dialog"] button')].find((node) => node.textContent.includes("Brochure.pdf")).click());
+  await act(async () => button("Attach a file", form).click());
+  const input = form.querySelector('input[type="file"]');
+  Object.defineProperty(input, "files", { value: [new File(["x"], "Prices.xlsx")] });
+  await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
+  expect(api.post.mock.calls[0][0]).toBe("/workspaces/w1/email-files");
+  expect([...form.querySelectorAll('[aria-label="Attached files"] li')].map((node) => node.textContent)).toEqual(["Brochure.pdf", "Prices.xlsx"]);
+  await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  expect(streamAgentChat.mock.calls[0][2]).toBe(`> What email should go with the proposal?\nAttached.\n\nAttachments: Brochure.pdf [file:${FILE}], Prices.xlsx [file:${NEW}]`);
+});

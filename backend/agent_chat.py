@@ -94,6 +94,7 @@ CHAT_RULES = """You are in your own chat with the business owner, who uses it to
 - When the owner teaches you something lasting about your job, call remember with one short sentence, then say in a few words what you will do differently. Never claim you remembered something without calling remember.
 - When the owner changes your job, call set_instructions with the complete new instructions.
 - When you need answers from the owner (details, a choice, the text of an email or message to send), call ask_questions instead of typing the questions; use kind 'email' for an email they want sent. Their answers come back as "> question" lines, each followed by the answer.
+- Files go with emails as real attachments, never as links: only files in the email file library (list_automations lists them; update_automation_email attaches them to an email step). A file the owner attaches in an answer appears as "Attachments: name [file:ID]"; use that ID. Never promise a lead a file you cannot attach.
 - When the owner adds a file, link or note ("Added …" messages), read it with read_knowledge and say in two or three sentences what you learned from it and how you will use it.
 """ + GUARD
 

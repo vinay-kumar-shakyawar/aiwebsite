@@ -308,7 +308,25 @@ async def upload_knowledge(ws_id: str, agent_id: str, request: Request, file: Up
     checked_upload(file.filename, data)
     text = extract_text(file.filename, data)
     doc = await save_item(db, workspace, agent, "file", file.filename or "Document", text)
-    return await listing(db, ws_id, agent_id, doc)
+    out = await listing(db, ws_id, agent_id, doc)
+    out["attachable"] = await keep_for_email(db, ws_id, agent_id, file.filename, data)
+    return out
+
+
+async def keep_for_email(db, ws_id, agent_id, filename, data):
+    """A PDF or Word file the owner teaches an agent is also kept whole in the email file library, so the crew can attach
+    the real document to an email instead of promising it. Returns the library entry, or None when it cannot be attached."""
+    from email_files import COLLECTION as FILES, clean_name, extension, save_file
+    if extension(filename) not in (".pdf", ".docx"):
+        return None
+    existing = await db[FILES].find_one({"workspace_id": ws_id, "name": clean_name(filename), "size": len(data)}, {"data": 0})
+    if existing:
+        return {"id": str(existing["_id"]), "name": existing["name"]}
+    try:
+        saved = await save_file(db, ws_id, filename, data, source="knowledge", agent_id=agent_id)
+    except HTTPException:  # library full or not a real document: the agent still learns the text
+        return None
+    return {"id": saved["id"], "name": saved["name"]}
 
 
 @router.post("/{agent_id}/knowledge/note")

@@ -162,3 +162,20 @@ test("the list asks whether the lead joined before a no-show step runs, and appl
   await click(button("Nobody joined"));
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/automations/outbox/q1/joined", { joined: false });
 });
+
+test("an email step carries files from the library as attachments, and the grid names them", async () => {
+  const FILE = "c".repeat(24);
+  api.get.mockImplementation((url) => Promise.resolve({ data: { ...DETAIL, files: [{ id: FILE, name: "Brochure.pdf", size: 52000 }] } }));
+  await show(<AutomationEdit />);
+  await click(container.querySelector('[aria-label="Edit step 3"]'));
+  const dialog = container.querySelector('[role="dialog"]');
+  expect(dialog.textContent).toContain("Sent as a real attachment, not a link");
+  await click(button("Attach a file", dialog));
+  await click([...dialog.querySelectorAll('[aria-label="Attach a file"] button')].find((node) => node.textContent.includes("Brochure.pdf")));
+  await click(button("Done", dialog));
+  expect(container.querySelector('[data-testid="step-3"]').textContent).toContain("📎 Brochure.pdf");
+  await click(button("Save draft"));
+  const [, body] = api.put.mock.calls[0];
+  expect(body.steps.find((row) => row.id === "e1").attachments).toEqual([FILE]);
+  expect(body.steps.find((row) => row.id === "c1").attachments).toEqual([]);
+});

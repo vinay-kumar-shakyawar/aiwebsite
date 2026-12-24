@@ -13,7 +13,7 @@
 .bn-head .bn-btn { height: 40px; font-size: 14px; }
 .bn-note { margin: 0; padding: 12px 16px; border-radius: var(--sm-radius-card); border: 1px solid var(--sm-warning); background: var(--sm-bg-secondary); font-size: 13px; line-height: 20px; }
 
-.bn-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.bn-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
 .bn-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .bn-nav { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--sm-radius-panel); background: var(--sm-bg-secondary); border: 1px solid var(--sm-border); position: sticky; top: 0; }
 .sm .bn-nav a, .sm .bn-nav button { display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 12px; border-radius: var(--sm-radius-button); border: 0; background: transparent; text-decoration: none; font: 500 14px var(--sm-font); color: var(--sm-text-secondary); cursor: pointer; text-align: left; }
@@ -164,7 +164,7 @@
 .bn-months li p + p { margin-top: 6px; }
 
 @media (max-width: 1280px) {
-  .bn-grid { grid-template-columns: 200px minmax(0, 1fr); } .bn-grid > .bn-col:last-child { grid-column: 1 / -1; }
+  .bn-grid { grid-template-columns: 200px minmax(0, 1fr); }
   .bn-hgrid { grid-template-columns: 300px minmax(0, 1fr); } .bn-hgrid > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 1180px) { .bn-split { grid-template-columns: 1fr; } }

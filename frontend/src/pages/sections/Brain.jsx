@@ -168,7 +168,10 @@ export default function Brain() {
   const mark = (value) => (filled(value) ? ["done", "✓"] : ["add", "Add"]);
   const NAV = [["org", "Organisation", mark(profile)], ["brand", "Brand identity", mark(brand)],
     ["aud", "Audience & ICPs", audience.icps.some(filled) ? ["count", audience.icps.filter(filled).length] : ["add", "Add"]],
-    ["goals", "Goals & constraints", mark(goals)], ["mem", "Rules and lessons", memories.length + learned.length ? ["", memories.length + learned.length] : ["add", "Add"]]];
+    ["goals", "Goals & constraints", mark(goals)], ["mem", "Rules and lessons", memories.length + learned.length ? ["", memories.length + learned.length] : ["add", "Add"]],
+    ["extra", "Extra context", ["", ""]],
+    ["learn", "Learn from your pipeline", learning?.pending ? ["count", "Review"] : rules && rules.frequency !== "off" ? ["done", "On"] : ["", "Off"]],
+    ["web", "Website", building ? ["count", "Training"] : ws.brain_status === "error" ? ["add", "Failed"] : (brain._pages_crawled || []).length ? ["done", "✓"] : ["add", "Add"]]];
   const pages = (brain._pages_crawled || []).length;
   const latest = versions?.versions?.[0];
   const source = host(brain._source_url || ws.website_url);
@@ -183,12 +186,12 @@ export default function Brain() {
       {building && <p className="bn-note" role="status">The website is being read now. Saving is paused until training finishes, so your edits are not overwritten.</p>}
       {ws.brain_status === "ready" && source && pages === 0 && <p className="bn-note">This brain was saved without reading any website page. Fill it in here, or re-train from the website.</p>}
       {!coach && <div className="bn-grid">
-        <nav aria-label="Brain sections" className="bn-nav">{NAV.map(([id, label, [state, text]]) => <a key={id} href={`#bn-${id}`} aria-current={section === id ? "true" : undefined} onClick={() => setSection(id)}>{label}<span data-state={state || undefined}>{text}</span></a>)}
+        <nav aria-label="Brain sections" className="bn-nav">{NAV.map(([id, label, [state, text]]) => <a key={id} href={`#bn-${id}`} aria-current={section === id ? "true" : undefined} onClick={(event) => { event.preventDefault(); setSection(id); }}>{label}<span data-state={state || undefined}>{text}</span></a>)}
           <button type="button" onClick={() => setCoach(true)}>Teach by conversation</button>
           <button type="button" data-testid="edit-brain-btn" onClick={() => setJson(JSON.stringify(stripEmpty(draft), null, 2))}>Advanced editor (JSON)</button></nav>
 
         <div className="bn-col">
-          <section id="bn-org" className="bn-card" data-testid="brain-domain-business_profile"><div className="bn-card-head"><h2>Organisation</h2></div>
+          {section === "org" && <section id="bn-org" className="bn-card" data-testid="brain-domain-business_profile"><div className="bn-card-head"><h2>Organisation</h2></div>
             <div className="bn-g2"><Text label="Company name" value={profile.company_name} onChange={(v) => set("business_profile", "company_name", v)} /><Text label="Industry" value={profile.industry} onChange={(v) => set("business_profile", "industry", v)} /></div>
             <div className="bn-wide"><Text area label="Description" value={profile.description} onChange={(v) => set("business_profile", "description", v)} /></div>
             <div className="bn-g2"><Joined label="Offers" values={profile.offers} onChange={(v) => set("business_profile", "offers", v)} /><Text label="Pricing summary" value={profile.pricing_summary} onChange={(v) => set("business_profile", "pricing_summary", v)} /></div>
@@ -197,34 +200,30 @@ export default function Brain() {
               {/* Read-only here: these details have one home, Settings › CRM setup. */}
               <dl className="bn-facts">{[...DOCUMENT_FIELDS, ["address", "Address"], ["bank_details", "Bank details"]].filter(([key]) => String(organization[key] || "").trim()).map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{organization[key]}</dd></div>)}</dl>
               <p className="bn-muted">Edit these in <Link to={`${base}/settings/crm/organisation`}>Settings › CRM settings › Organisation details</Link>.</p></details>
-          </section>
+          </section>}
 
-          <section id="bn-brand" className="bn-card" data-testid="brain-domain-brand_identity"><div className="bn-card-head"><h2>Brand Identity</h2></div>
+          {section === "brand" && <section id="bn-brand" className="bn-card" data-testid="brain-domain-brand_identity"><div className="bn-card-head"><h2>Brand Identity</h2></div>
             <p className="bn-muted">How your business sounds in written content (blogs and posts) and on your website chat.</p>
             <div className="bn-g2"><div className="bn-stack"><Text label="Voice" value={brand.voice} onChange={(v) => set("brand_identity", "voice", v)} />
               <Text label="Personality" value={brand.personality} onChange={(v) => set("brand_identity", "personality", v)} /></div>
               <div className="bn-stack"><Chips label="Tone words" values={brand.tone_words} onChange={(v) => set("brand_identity", "tone_words", v)} />
-                <Chips label="Approved wording" values={brand.approved_wording} onChange={(v) => set("brand_identity", "approved_wording", v)} /></div></div></section>
+                <Chips label="Approved wording" values={brand.approved_wording} onChange={(v) => set("brand_identity", "approved_wording", v)} /></div></div></section>}
 
-          <section id="bn-aud" className="bn-card" data-testid="brain-domain-audience"><div className="bn-card-head"><h2>Audience &amp; ICPs</h2>
+          {section === "aud" && <section id="bn-aud" className="bn-card" data-testid="brain-domain-audience"><div className="bn-card-head"><h2>Audience &amp; ICPs</h2>
             <button type="button" className="bn-text" onClick={() => set("audience", "icps", [...audience.icps, clone(BRAIN_TEMPLATE.audience.icps[0])])}>+ Add ICP</button></div>
             <div className="bn-g2">{icps.map(([icp, index]) => <article key={index} className="bn-icp"><div className="bn-icp-head">
               <input aria-label="ICP name" placeholder="Name this customer type" value={icp.name ?? ""} onChange={(event) => setIcp(index, "name", event.target.value)} />
               <button type="button" className="bn-text" data-tone="quiet" onClick={() => set("audience", "icps", audience.icps.length > 1 ? audience.icps.filter((_, i) => i !== index) : clone(BRAIN_TEMPLATE.audience.icps))}>Remove</button></div>
-              {ICP_PARTS.map(([key, label, tone]) => <Chips key={key} tone={tone} label={label} values={icp[key]} onChange={(v) => setIcp(index, key, v)} />)}</article>)}</div></section>
+              {ICP_PARTS.map(([key, label, tone]) => <Chips key={key} tone={tone} label={label} values={icp[key]} onChange={(v) => setIcp(index, key, v)} />)}</article>)}</div></section>}
 
-          <section id="bn-goals" className="bn-card" data-testid="brain-domain-goals_constraints"><div className="bn-card-head"><h2>Goals &amp; Constraints</h2></div>
+          {section === "goals" && <section id="bn-goals" className="bn-card" data-testid="brain-domain-goals_constraints"><div className="bn-card-head"><h2>Goals &amp; Constraints</h2></div>
             <div className="bn-g2"><Joined label="KPIs" values={goals.kpis} onChange={(v) => set("goals_constraints", "kpis", v)} /><Joined label="Priorities" values={goals.priorities} onChange={(v) => set("goals_constraints", "priorities", v)} /></div>
-            <div className="bn-wide"><Joined label="Restrictions" values={goals.restrictions} onChange={(v) => set("goals_constraints", "restrictions", v)} /></div></section>
-
-        </div>
-
-        <div className="bn-col">
-          <section className="bn-card" aria-labelledby="bn-extra-title" data-testid="brain-extra-context"><div><h2 id="bn-extra-title">Extra Context</h2>
+            <div className="bn-wide"><Joined label="Restrictions" values={goals.restrictions} onChange={(v) => set("goals_constraints", "restrictions", v)} /></div></section>}
+          {section === "extra" && <section id="bn-extra" className="bn-card" aria-labelledby="bn-extra-title" data-testid="brain-extra-context"><div><h2 id="bn-extra-title">Extra Context</h2>
             <p className="bn-muted" style={{ marginTop: 4 }}>No fixed form: give the AI anything about your business. Upload brochures, price lists or plans, or write notes in your own words. The AI reads them with your Brain and suggests updates you can accept.</p></div>
             <div className="bc-card-bar"><ContextBar tools={tools} /></div>
-            <SuggestionList tools={tools} /></section>
-          <section className="bn-card" data-kind="feature" aria-label="Learn from your pipeline"><div><h2>Learn from Your Pipeline</h2>
+            <SuggestionList tools={tools} /></section>}
+          {section === "learn" && <section id="bn-learn" className="bn-card" data-kind="feature" aria-label="Learn from your pipeline"><div><h2>Learn from Your Pipeline</h2>
             <p className="bn-muted" style={{ marginTop: 4 }}>On the schedule you set, the brain reads call summaries and results, won and lost deals with their reasons, and what you approved or rejected, then suggests updates.</p></div>
             {learning?.pending && <div className="bn-suggest" data-testid="brain-proposal"><p className="bn-suggest-tag">CHANGES TO APPROVE</p>
               <p>Learned from {learning.pending.basis || "your pipeline"} · {shortDay(learning.pending.created_at)}</p>
@@ -246,15 +245,15 @@ export default function Brain() {
             {!rules && <p className="bn-muted">Learning settings could not be loaded. Reload the page to try again.</p>}
             <div className="bn-actions">{rules && learning.can_edit && <button type="button" className="bn-btn" disabled={Boolean(busy) || building || Boolean(learning.pending)} onClick={() => learn("/run", "learn")}>{busy === "learn" ? "Reading your pipeline…" : "Update now"}</button>}
               <Link className="bn-btn" to={`${base}/brain/history`}>Version history{latest ? ` (v${latest.number})` : ""}</Link>
-              {rules && learning.can_edit && rules.frequency !== "off" && <button type="button" className="bn-text" data-tone="quiet" disabled={busy === "learning"} onClick={() => saveLearning({ frequency: "off" })}>Turn off the schedule</button>}</div></section>
-          <section className="bn-card">
+              {rules && learning.can_edit && rules.frequency !== "off" && <button type="button" className="bn-text" data-tone="quiet" disabled={busy === "learning"} onClick={() => saveLearning({ frequency: "off" })}>Turn off the schedule</button>}</div></section>}
+          {section === "web" && <section id="bn-web" className="bn-card"><div className="bn-card-head"><h2>Website</h2></div>
             <p className="bn-eyebrow" data-state={building ? "building" : ws.brain_status === "error" ? "error" : undefined}>{building ? "● TRAINING" : ws.brain_status === "error" ? "TRAINING FAILED" : pages ? "● TRAINED" : "NOT TRAINED FROM A WEBSITE"}</p>
             <p className="bn-strong">{source ? `From ${source}` : "No website yet"}</p>
             <p className="bn-muted" style={{ marginBottom: 12 }}>{building ? "Reading the website now. This takes about a minute." : ws.brain_status === "error" ? (ws.brain_error || "The website could not be read. Edit the brain here, or try again.")
               : `${brain._trained_at ? `Last trained ${shortDay(brain._trained_at)} · ` : ""}${pages} page${pages === 1 ? "" : "s"} read. Your edits here are kept when you re-train.`}</p>
             <div className="bn-actions"><button type="button" className="bn-btn" data-testid="rebrain-btn" disabled={building || busy === "train" || !ws.website_url} onClick={retrain}>Re-train from website</button>
-              {(!ws.access_role || ws.access_role === "owner") && <Link className="bn-btn" to={`${base}/settings/workspace/website?edit=website`}>{ws.website_url ? "Edit website" : "Add website"}</Link>}</div></section>
-          <section id="bn-mem" className="bn-card" data-testid="brain-domain-decision_memory"><div className="bn-card-head"><h2>Rules and Lessons</h2></div>
+              {(!ws.access_role || ws.access_role === "owner") && <Link className="bn-btn" to={`${base}/settings/workspace/website?edit=website`}>{ws.website_url ? "Edit website" : "Add website"}</Link>}</div></section>}
+          {section === "mem" && <section id="bn-mem" className="bn-card" data-testid="brain-domain-decision_memory"><div className="bn-card-head"><h2>Rules and Lessons</h2></div>
             <p className="bn-muted">Every call, lead plan and daily plan reads these: what you want remembered, done or avoided, and what was learned from your pipeline.</p>
             <ul className="bn-list">{learned.map(([item, index]) => <li key={`learned-${index}`}><p>{item.text}</p><p><span>{[item.source, when(item.at)].filter(Boolean).join(" · ")}</span>
               <button type="button" className="bn-text" data-tone="quiet" aria-label={`Remove ${item.text}`} onClick={() => set("decision_memory", "learned", memory.learned.filter((_, i) => i !== index))}>Remove</button></p></li>)}
@@ -263,8 +262,7 @@ export default function Brain() {
             {!learned.length && !memories.length && <p className="bn-muted" style={{ marginTop: 10 }}>Nothing yet. Add a rule yourself, or lessons appear here after the brain learns from your pipeline.</p>}
             <details className="bn-details" style={{ marginTop: 12 }}><summary>Add something yourself</summary>
               <form className="bn-add" style={{ marginTop: 0 }} onSubmit={addMemory}><select aria-label="Kind" value={memo.kind} onChange={(event) => setMemo({ ...memo, kind: event.target.value })}>{MEMORY.map(([kind, label]) => <option key={kind} value={kind}>{`${label}`}</option>)}</select>
-                <input aria-label="Add a rule or lesson" placeholder="e.g. Never offer a discount on the first call" value={memo.text} onChange={(event) => setMemo({ ...memo, text: event.target.value })} /><button type="submit" className="bn-btn" disabled={!memo.text.trim()}>Add</button></form></details></section>
-          <section className="bn-card"><div className="bn-card-head"><h2>Used By</h2></div><p className="bn-muted">The calling agent reads Organisation, your ideal customers (with their objections) and Rules and lessons at the start of every call, so a change here reaches the next call. The sales strategist reads the same to write each lead’s plan, the daily plan and the sales strategy, together with Goals &amp; constraints and Extra context. The AI Manager chat answers from all of it. Brand identity is used for written content and website chat. Company details are used only on receipts and invoices.</p></section>
+                <input aria-label="Add a rule or lesson" placeholder="e.g. Never offer a discount on the first call" value={memo.text} onChange={(event) => setMemo({ ...memo, text: event.target.value })} /><button type="submit" className="bn-btn" disabled={!memo.text.trim()}>Add</button></form></details></section>}
         </div>
       </div>}
       {json != null && <div className="bn-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) setJson(null); }}>

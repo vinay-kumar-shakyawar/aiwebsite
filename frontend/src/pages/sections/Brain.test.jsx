@@ -30,6 +30,7 @@ let root, container;
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
 const button = (text) => [...container.querySelectorAll("button")].find((node) => node.textContent.trim() === text);
 const type = (field, value) => act(async () => { Object.getOwnPropertyDescriptor(field.constructor.prototype, "value").set.call(field, value); field.dispatchEvent(new Event("input", { bubbles: true })); });
+const open = (name) => act(async () => [...container.querySelectorAll('[aria-label="Brain sections"] a')].find((node) => node.textContent.startsWith(name)).click());
 const field = (label) => [...container.querySelectorAll("label.bn-field")].find((node) => node.firstChild.textContent === label).querySelector("input, textarea");
 
 beforeEach(() => {
@@ -46,36 +47,44 @@ test("the brain shows every section with its status, and saves edits without los
   await act(async () => root.render(<Brain />));
   await flush();
   expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
-  expect([...container.querySelectorAll('[aria-label="Brain sections"] a')].map((node) => node.textContent)).toEqual(["Organisation✓", "Brand identity✓", "Audience & ICPs1", "Goals & constraintsAdd", "Rules and lessons2"]);
+  expect([...container.querySelectorAll('[aria-label="Brain sections"] a')].map((node) => node.textContent)).toEqual(["Organisation✓", "Brand identity✓", "Audience & ICPs1", "Goals & constraintsAdd", "Rules and lessons2", "Extra context", "Learn from your pipelineOff", "Website✓"]);
+  // Like Settings: one section at a time, Organisation first.
+  expect(container.querySelectorAll(".bn-col > section").length).toBe(1);
   expect(field("Offers").value).toBe("Website redesign · Brand identity");
-  expect(container.querySelector('[aria-label="ICP name"]').value).toBe("Funded startup founders");
-  const text = container.textContent;
-  expect(text).toContain("PAINSNo time×");
-  expect(text).toContain("BUYING TRIGGERSNew funding round×");   // the old workspace-wide list now sits in the first ICP
-  expect(text).toContain("● TRAINEDFrom northlight.studio2 pages read. Your edits here are kept when you re-train.");
+  expect(container.textContent).not.toContain("The calling agent reads Organisation");   // "Used By" is gone
   expect(container.querySelector(".bn-head p").textContent).toBe("What the AI knows about your business. Learning from your pipeline is off until you set a schedule.");
-  expect(text).toContain("reads call summaries and results");
-  expect(text).not.toContain("Publishing cadence");
-  expect(text).not.toContain("Ping");
+  expect(container.textContent).not.toContain("Publishing cadence");
+  expect(container.textContent).not.toContain("Ping");
   // Company details have one home: read-only here, edited in Settings › CRM setup.
   expect(container.querySelector('[data-testid="brain-domain-organization"]').textContent).toContain("Bank detailsHDFC 1234");
   expect(container.querySelector('[data-testid="brain-domain-organization"] input, [data-testid="brain-domain-organization"] textarea')).toBeNull();
   expect(container.querySelector('[data-testid="brain-domain-organization"] a').getAttribute("href")).toBe("/app/w/w1/settings/crm/organisation");
-  expect(text).toContain("Proposals before 11 AMRememberRemove");
-  expect(text).not.toContain("Evidence");
-  expect(text).not.toContain("Founders");
-  expect(text).not.toContain("Brand colours");
-  expect(text).toContain("The calling agent reads Organisation");
-  expect(text).toContain("Version history (v3)");
+  expect(container.textContent).not.toContain("Evidence");
+  expect(container.textContent).not.toContain("Brand colours");
+  await open("Audience");
+  expect(container.querySelector('[aria-label="ICP name"]').value).toBe("Funded startup founders");
+  expect(container.textContent).toContain("PAINSNo time×");
+  expect(container.textContent).toContain("BUYING TRIGGERSNew funding round×");   // the old workspace-wide list now sits in the first ICP
+  await open("Website");
+  expect(container.textContent).toContain("● TRAINEDFrom northlight.studio2 pages read. Your edits here are kept when you re-train.");
+  await open("Learn from");
+  expect(container.textContent).toContain("reads call summaries and results");
+  expect(container.textContent).toContain("Version history (v3)");
   expect(container.querySelector('a[href="/app/w/w1/brain/history"]')).toBeTruthy();
+  await open("Rules and lessons");
+  expect(container.textContent).toContain("Proposals before 11 AMRememberRemove");
+  expect(container.textContent).not.toContain("Founders");
   expect(container.querySelector('a[href="/app/w/w1/brain/strategy"]').textContent).toBe("Build sales strategy");
   expect(button("Save changes")).toBeUndefined();
 
+  await act(async () => container.querySelector('[aria-label="Remove Morning calls"]').click());
+  await open("Organisation");
   await type(field("Offers"), "Website redesign; Monthly care");
+  await open("Goals");
   await type(field("Restrictions"), "No discounts above 10%");
+  await open("Brand");
   await type(container.querySelector('[aria-label="Add to tone words"]'), "Specific");
   await act(async () => container.querySelector('[aria-label="Add to tone words"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
-  await act(async () => container.querySelector('[aria-label="Remove Morning calls"]').click());
   await act(async () => button("Save changes").click());
   await flush();
   const saved = api.put.mock.calls[0][1].brain;
@@ -106,6 +115,7 @@ test("the JSON editor, the brain coach, re-training and the old sales tab still 
   expect(container.querySelector(".bn-grid")).toBeNull();
   await act(async () => button("Back to the brain").click());
 
+  await open("Website");
   await act(async () => button("Re-train from website").click());
   await flush();
   expect(window.confirm).not.toHaveBeenCalled();   // edits are merged back in, so there is nothing to warn about
@@ -120,13 +130,16 @@ test("learning from the pipeline starts off, asks before automatic updates, and 
   mockWs = { ...mockWs, brain: { ...BRAIN, _trained_at: "2026-12-02T05:00:00+00:00", decision_memory: { learned: [{ text: "Fixed scope closes faster", source: "Learned from 6 calls", at: "2026-11-01T05:00:00+00:00" }] } } };
   await act(async () => root.render(<Brain />));
   await flush();
+  await open("Website");
+  expect(container.textContent).toContain("Last trained 2 Dec · 2 pages read.");
+  await open("Rules and lessons");
+  expect(container.textContent).toContain("Fixed scope closes fasterLearned from 6 calls · 1 NovRemove");
+  await open("Learn from");
   const card = container.querySelector('[aria-label="Learn from your pipeline"]');
   expect([...card.querySelectorAll('[aria-label="How often"] label')].map((node) => node.textContent)).toEqual(["Weekly", "Every 15 days", "Monthly", "Custom"]);
   expect(card.querySelectorAll('[aria-label="How often"] input:checked').length).toBe(0);
   expect(card.querySelector('[name="bn-apply"]:checked').parentNode.textContent).toBe("Show me the changes to approve first");
   expect(card.textContent).toContain("No schedule yet.");
-  expect(container.textContent).toContain("Last trained 2 Dec · 2 pages read.");
-  expect(container.textContent).toContain("Fixed scope closes fasterLearned from 6 calls · 1 NovRemove");
 
   api.put.mockResolvedValue({ data: { ...LEARNING, settings: { ...LEARNING.settings, frequency: "15d", next_at: "2026-12-15T05:00:00+00:00", last_at: "2026-12-01T05:00:00+00:00", last_summary: "added 2 objections, 1 buying trigger" } } });
   await act(async () => card.querySelectorAll('[name="bn-frequency"]')[1].click());
@@ -162,6 +175,7 @@ test("saving is paused while the website is being read", async () => {
   expect(container.querySelector('[role="status"]').textContent).toContain("Saving is paused");
   await type(field("Industry"), "Studio");
   expect(button("Save changes").disabled).toBe(true);
+  await open("Website");
   expect(button("Re-train from website").disabled).toBe(true);
 });
 

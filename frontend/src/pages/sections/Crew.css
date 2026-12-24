@@ -352,3 +352,27 @@
 .sm .cr-skel[data-kind="chat"] i:nth-child(2) { width: 40%; align-self: flex-end; }
 @keyframes cr-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .sm .cr-skel i, .sm .cr-text.is-streaming *::after, .sm .cr-text.is-streaming > :last-child::after { animation: none; } }
+
+/* The agent's questions as a form, and the owner's answers under each question (like a quoted reply). */
+.sm .cr-ask { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; padding: 16px; border-radius: 16px; border: 1px solid var(--sm-border); background: var(--sm-surface); }
+.sm .cr-ask-q { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.sm .cr-ask-q legend { padding: 0 0 8px 12px; border-left: 2px solid var(--sm-text-muted); font: 500 14px/20px var(--sm-font); color: var(--sm-text-secondary); }
+.sm .cr-ask-q textarea, .sm .cr-ask-q input { width: 100%; }
+.sm .cr-ask-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.sm .cr-ask-options button { padding: 6px 14px; border-radius: var(--sm-radius-pill); border: 1px solid var(--sm-border); background: transparent; color: var(--sm-warm-ivory); font: 400 13px/18px var(--sm-font); cursor: pointer; }
+.sm .cr-ask-options button[aria-checked="true"] { border-color: var(--sm-mars-orange); background: var(--sm-surface-hover); }
+.sm .cr-ask-email { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--sm-bg-secondary); border: 1px solid var(--sm-surface-hover); }
+.sm .cr-ask-email label { display: flex; flex-direction: column; gap: 4px; }
+.sm .cr-ask-email label > span { font-size: 12px; color: var(--sm-text-secondary); }
+.sm .cr-ask-email textarea { min-height: 150px; resize: vertical; font: 400 14px/21px var(--sm-font); }
+.sm .cr-ask-tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sm .cr-ask-tokens > span { font-size: 12px; color: var(--sm-text-muted); margin-right: 2px; }
+.sm .cr-ask-tokens button { padding: 2px 10px; border-radius: var(--sm-radius-pill); border: 1px dashed var(--sm-border); background: none; color: var(--sm-solar-amber); font: 500 12px/18px ui-monospace, monospace; cursor: pointer; }
+.sm .cr-ask-tokens button:hover { border-style: solid; }
+.sm .cr-ask-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--sm-text-muted); }
+.sm .cr-qa { gap: 14px !important; max-width: min(560px, 85%) !important; padding: 14px 16px !important; border-radius: 16px !important; white-space: normal !important; }
+.sm .cr-qa-pair { display: flex; flex-direction: column; gap: 6px; }
+.sm .cr-qa blockquote { margin: 0; padding-left: 12px; border-left: 2px solid var(--sm-text-muted); font-size: 14px; line-height: 21px; color: var(--sm-text-secondary); }
+.sm .cr-qa-pair p { white-space: pre-wrap; color: var(--sm-warm-ivory); }
+.sm .cr-qa-more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--sm-text-secondary); font: 500 13px/18px var(--sm-font); cursor: pointer; }
+.sm .cr-qa-more:hover { color: var(--sm-warm-ivory); }

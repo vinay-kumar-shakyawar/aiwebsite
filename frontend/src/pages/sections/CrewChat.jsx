@@ -43,11 +43,85 @@ function Text({ value }) {
   });
 }
 
-function Message({ entry, onReply, busy }) {
-  if (entry.role === "user") return <li className="cr-msg" data-role="user"><p>{entry.content}</p></li>;
+/** Answers to the agent's questions travel as "> question" lines, each followed by its answer. Null for any other message. */
+export function parseAnswers(text) {
+  const lines = String(text || "").split("\n");
+  if (!lines[0]?.startsWith("> ")) return null;
+  const pairs = [];
+  lines.forEach((line) => {
+    if (line.startsWith("> ")) pairs.push({ question: line.slice(2).trim(), answer: [] });
+    else pairs[pairs.length - 1].answer.push(line);
+  });
+  const done = pairs.map((pair) => ({ question: pair.question, answer: pair.answer.join("\n").trim() }));
+  return done.some((pair) => pair.answer) ? done : null;
+}
+export const writeAnswers = (pairs) => pairs.map(({ question, answer }) => `> ${question}\n${answer.trim() || "No answer"}`).join("\n\n");
+
+/** The owner's answers, each under its question; long sets fold behind "Show more". */
+function Answers({ pairs }) {
+  const [open, setOpen] = useState(false);
+  const long = pairs.length > 2 || pairs.some((pair) => pair.answer.length > 220);
+  const shown = open || !long ? pairs : pairs.slice(0, 2);
+  return <li className="cr-msg cr-qa" data-role="user" data-open={open || !long || undefined}>
+    {shown.map((pair, index) => <div key={index} className="cr-qa-pair"><blockquote>{pair.question}</blockquote><p>{pair.answer}</p></div>)}
+    {long && <button type="button" className="cr-qa-more" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Show less" : "Show more"}<span aria-hidden="true">{open ? "⌃" : "⌄"}</span></button>}
+  </li>;
+}
+
+/** An email the owner writes for the agent: subject and body, with the placeholders the agent fills in. */
+function EmailAnswer({ value, onChange, placeholders = [], label }) {
+  const body = useRef(null), subject = useRef(null);
+  const last = useRef("body");
+  const insert = (token) => {
+    const field = last.current === "subject" ? subject.current : body.current;
+    const key = last.current;
+    const text = value[key] || "";
+    const at = field && typeof field.selectionStart === "number" ? field.selectionStart : text.length;
+    const end = field && typeof field.selectionEnd === "number" ? field.selectionEnd : at;
+    onChange({ ...value, [key]: text.slice(0, at) + token + text.slice(end) });
+    requestAnimationFrame(() => { field?.focus(); field?.setSelectionRange?.(at + token.length, at + token.length); });
+  };
+  return <div className="cr-ask-email">
+    <label><span>Subject</span><input ref={subject} className="cw-input" value={value.subject || ""} maxLength={200} aria-label={`${label}: subject`} placeholder="e.g. Your proposal from {{business_name}}"
+      onFocus={() => { last.current = "subject"; }} onChange={(event) => onChange({ ...value, subject: event.target.value })} /></label>
+    <label><span>Body</span><textarea ref={body} className="cw-input" rows={7} value={value.body || ""} maxLength={6000} aria-label={`${label}: body`}
+      placeholder={"Hi {{lead_name}},\n\nThank you for your time today. Please find the proposal attached…"}
+      onFocus={() => { last.current = "body"; }} onChange={(event) => onChange({ ...value, body: event.target.value })} /></label>
+    {placeholders.length > 0 && <div className="cr-ask-tokens" aria-label="Insert a placeholder"><span>Insert</span>{placeholders.map((token) =>
+      <button key={token} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => insert(token)}>{token}</button>)}</div>}
+  </div>;
+}
+
+/** The agent's questions as a short form under its message. Sends the answers as one message. */
+export function QuestionForm({ questions, onSend, busy }) {
+  const [values, setValues] = useState(() => questions.map((question) => (question.kind === "email" ? { subject: "", body: "" } : "")));
+  const [other, setOther] = useState({});
+  const set = (index, value) => setValues((current) => current.map((item, i) => (i === index ? value : item)));
+  const answerOf = (question, value) => (question.kind === "email"
+    ? [value.subject.trim() && `Subject: ${value.subject.trim()}`, value.body.trim()].filter(Boolean).join("\n\n") : String(value).trim());
+  const answers = questions.map((question, index) => answerOf(question, values[index]));
+  const ready = answers.some(Boolean);
+  return <form className="cr-ask" aria-label="Questions from the agent" onSubmit={(event) => { event.preventDefault(); if (ready && !busy) onSend(writeAnswers(questions.map((question, index) => ({ question: question.question, answer: answers[index] })))); }}>
+    {questions.map((question, index) => <fieldset key={index} className="cr-ask-q">
+      <legend>{question.question}</legend>
+      {question.kind === "email" ? <EmailAnswer value={values[index]} onChange={(value) => set(index, value)} placeholders={question.placeholders} label={question.question} />
+        : question.kind === "choice" ? <div className="cr-ask-options" role="radiogroup" aria-label={question.question}>
+          {question.options.map((option) => <button key={option} type="button" role="radio" aria-checked={values[index] === option && !other[index]} onClick={() => { setOther({ ...other, [index]: false }); set(index, option); }}>{option}</button>)}
+          <button type="button" role="radio" aria-checked={Boolean(other[index])} onClick={() => { setOther({ ...other, [index]: true }); set(index, ""); }}>Other</button>
+          {other[index] && <input className="cw-input" autoFocus aria-label={`${question.question}: your answer`} value={values[index]} maxLength={500} onChange={(event) => set(index, event.target.value)} />}</div>
+        : <textarea className="cw-input" rows={2} aria-label={question.question} value={values[index]} maxLength={2000} onChange={(event) => set(index, event.target.value)} placeholder="Your answer" />}
+    </fieldset>)}
+    <div className="cr-ask-foot"><span>{answers.filter(Boolean).length} of {questions.length} answered</span>
+      <button type="submit" className="cw-btn" data-kind="primary" disabled={busy || !ready}>Send answers</button></div>
+  </form>;
+}
+
+function Message({ entry, onReply, onAnswer, busy }) {
+  if (entry.role === "user") { const pairs = parseAnswers(entry.content); return pairs ? <Answers pairs={pairs} /> : <li className="cr-msg" data-role="user"><p>{entry.content}</p></li>; }
   return <li className="cr-msg" data-role="agent" data-failed={entry.failed || undefined}>
     {entry.content ? <div className={`cr-text ${entry.working ? "is-streaming" : ""}`}><Text value={entry.content} /></div> : entry.working ? <p className="cr-working" role="status">{entry.status || "Thinking…"}</p> : null}
     {entry.proposal && !entry.working && <ProposalCard groups={entry.proposal} onReply={onReply} busy={busy} />}
+    {entry.questions?.length > 0 && !entry.working && onAnswer && <QuestionForm questions={entry.questions} onSend={onAnswer} busy={busy} />}
     {entry.learned?.map((text) => <p key={text} className="cr-remembered">Remembered: {text}</p>)}
   </li>;
 }
@@ -116,6 +190,7 @@ export function AgentChat({ ws, agent, google, onGoogle, onChanged }) {
         if (event.type === "tool_started") return { ...turn, status: event.delegated_to ? `${event.delegated_to} is working on it…` : event.tool === "read_knowledge" ? "Reading what you gave me…" : "Working on it…" };
         if (event.type === "learned") return { ...turn, learned: [...turn.learned, event.text] };
         if (event.type === "proposal") return { ...turn, proposal: event.groups };
+        if (event.type === "questions") return { ...turn, questions: event.questions };
         // The reply streams in piece by piece; a preamble before an action is withdrawn (answer_reset).
         if (event.type === "answer_delta" || event.type === "answer_reset" || event.type === "answer") return { ...turn, content: foldAnswer(turn.content, event) };
         return turn;
@@ -167,7 +242,8 @@ export function AgentChat({ ws, agent, google, onGoogle, onChanged }) {
       ? <div className="cr-empty"><Face agent={agent} size={88} /><p>{agent.setup_needed ? "Tell me what you want me to do. I’ll ask a few questions and set myself up." : `Talk to me like a colleague. Teach me how you want things done, add files with +, or give me work.`}</p>
         <div className="cr-starters">{starters.map((starter) => <button key={starter} type="button" onClick={() => start(starter)} disabled={working}>{starter}</button>)}</div></div>
       : <ol className="cr-log" aria-live="polite" aria-label={`Conversation with ${agent.name}`}>
-        {entries.map((entry, index) => <Message key={index} entry={entry} busy={busy} onReply={index === lastProposal && index === entries.length - 1 && !busy ? send : undefined} />)}
+        {entries.map((entry, index) => <Message key={index} entry={entry} busy={busy} onReply={index === lastProposal && index === entries.length - 1 && !busy ? send : undefined}
+          onAnswer={index === entries.length - 1 && !busy ? send : undefined} />)}
         <li ref={end} aria-hidden="true" className="cr-end" />
       </ol>}
     {error && <p role="alert" className="sm-alert">{error}</p>}

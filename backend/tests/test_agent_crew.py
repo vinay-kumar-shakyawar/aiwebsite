@@ -111,6 +111,29 @@ def test_a_new_agent_writes_its_own_job_from_the_conversation(crew):
         asyncio.run(tools.execute("set_instructions", {"description": "x", "instructions": "You call leads about renewals every month.", "actions": ["call"]}))
 
 
+def test_the_agent_asks_its_questions_as_a_form_with_an_email_editor(crew):
+    db, ws, agents = crew
+    tools = agent_chat.AgentTools(db, ws, None, agents["proposal"], "chat")
+    shown = []
+
+    async def emit(event):
+        shown.append(event)
+    tools.emit = emit
+    assert "ask_questions" in tools.registry
+    assert "ask_questions" not in agent_chat.AgentTools(db, ws, None, agents["proposal"], "delegated").registry   # only in the owner's chat
+    result = asyncio.run(tools.execute("ask_questions", {"questions": [
+        {"question": "What email should go with the proposal?", "kind": "email", "placeholders": ["lead_name", "{{product_name}}", "lead_name"]},
+        {"question": "How many call attempts?", "kind": "choice", "options": ["1", "2", "3"]},
+        {"question": "Which leads?", "kind": "choice", "options": ["Only one"]}]}))
+    assert result["shown"]
+    assert shown == [{"type": "questions", "questions": [
+        {"question": "What email should go with the proposal?", "kind": "email", "placeholders": ["{{lead_name}}", "{{product_name}}"]},
+        {"question": "How many call attempts?", "kind": "choice", "options": ["1", "2", "3"]},
+        {"question": "Which leads?", "kind": "text"}]}]     # a choice needs two options
+    system = asyncio.run(agent_chat.agent_system(db, ws, agents["proposal"], "chat"))
+    assert "ask_questions" in system
+
+
 async def _new_agent(db, ws):
     ws_id = str(ws["_id"])
     from ai_ops import utcnow

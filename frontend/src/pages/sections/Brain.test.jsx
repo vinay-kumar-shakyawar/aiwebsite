@@ -23,9 +23,6 @@ const VERSIONS = { total: 3, versions: [
   V(3, { audience: { icps: [{ name: "Founders", objections: ["Price", "Need to wait for the board"] }] }, goals_constraints: { priorities: ["Fill Q1; push bundles"] } }),
   V(2, { audience: { icps: [{ name: "Founders", objections: ["Price"] }] }, goals_constraints: { priorities: ["Fill Q1"] } }, { source: "website", source_label: "Re-trained from website", author: "", note: "14 pages read" }),
   V(1, { audience: { icps: [{ name: "Founders", objections: ["Price"] }] } }, { source: "start", source_label: "Starting point", author: "" })] };
-const LEARNING = { can_edit: true, pending: null, settings: { frequency: "off", custom_days: 10, apply: "approve", next_at: null, last_at: null, last_summary: "" } };
-const PENDING = { id: "p1", created_at: "2026-12-01T05:00:00+00:00", summary: "added 1 objection", basis: "22 calls and 4 lost deals", groups: [{ label: "Audience › Funded startup founders › Objections", added: ["Need board sign-off"] }] };
-let learningData;
 let root, container;
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
 const button = (text) => [...container.querySelectorAll("button")].find((node) => node.textContent.trim() === text);
@@ -37,8 +34,7 @@ beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true; mockSearch = "";
   mockWs = { id: "w1", name: "Website leads", website_url: "https://northlight.studio/", brain_status: "ready", brain: BRAIN };
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
-  learningData = LEARNING;
-  api.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/brain/learning") ? learningData : VERSIONS })); api.put.mockResolvedValue({ data: {} }); api.post.mockResolvedValue({ data: { ok: true } });
+  api.get.mockImplementation(() => Promise.resolve({ data: VERSIONS })); api.put.mockResolvedValue({ data: {} }); api.post.mockResolvedValue({ data: { ok: true } });
   window.confirm = jest.fn(() => true);
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); });
@@ -47,12 +43,12 @@ test("the brain shows every section with its status, and saves edits without los
   await act(async () => root.render(<Brain />));
   await flush();
   expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
-  expect([...container.querySelectorAll('[aria-label="Brain sections"] a')].map((node) => node.textContent)).toEqual(["Organisation✓", "Brand identity✓", "Audience & ICPs1", "Goals & constraintsAdd", "Rules and lessons2", "Extra context", "Learn from your pipelineOff", "Website✓"]);
+  expect([...container.querySelectorAll('[aria-label="Brain sections"] a')].map((node) => node.textContent)).toEqual(["Organisation✓", "Brand identity✓", "Audience & ICPs1", "Goals & constraintsAdd", "Rules and lessons2", "Extra context", "Website✓"]);
   // Like Settings: one section at a time, Organisation first.
   expect(container.querySelectorAll(".bn-col > section").length).toBe(1);
   expect(field("Offers").value).toBe("Website redesign · Brand identity");
   expect(container.textContent).not.toContain("The calling agent reads Organisation");   // "Used By" is gone
-  expect(container.querySelector(".bn-head p").textContent).toBe("What the AI knows about your business. Learning from your pipeline is off until you set a schedule.");
+  expect(container.querySelector(".bn-head p").textContent).toBe("What the AI knows about your business. Every call, lead plan and sales strategy reads it.");
   expect(container.textContent).not.toContain("Publishing cadence");
   expect(container.textContent).not.toContain("Ping");
   // Company details have one home: read-only here, edited in Settings › CRM setup.
@@ -67,9 +63,9 @@ test("the brain shows every section with its status, and saves edits without los
   expect(container.textContent).toContain("BUYING TRIGGERSNew funding round×");   // the old workspace-wide list now sits in the first ICP
   await open("Website");
   expect(container.textContent).toContain("● TRAINEDFrom northlight.studio2 pages read. Your edits here are kept when you re-train.");
-  await open("Learn from");
-  expect(container.textContent).toContain("reads call summaries and results");
-  expect(container.textContent).toContain("Version history (v3)");
+  expect(container.textContent).not.toContain("Learn from your pipeline");   // removed for now
+  expect(api.get).not.toHaveBeenCalledWith("/workspaces/w1/brain/learning");
+  expect(container.querySelector(".bn-head").textContent).toContain("Version history (v3)");
   expect(container.querySelector('a[href="/app/w/w1/brain/history"]')).toBeTruthy();
   await open("Rules and lessons");
   expect(container.textContent).toContain("Proposals before 11 AMRememberRemove");
@@ -122,7 +118,7 @@ test("the brain coach, re-training and the old sales tab still work", async () =
   expect(container.querySelector('[data-testid="redirect"]').textContent).toBe("strategy");
 });
 
-test("learning from the pipeline starts off, asks before automatic updates, and waits for the owner's approval", async () => {
+test("lessons learned earlier stay in Rules and lessons", async () => {
   mockWs = { ...mockWs, brain: { ...BRAIN, _trained_at: "2026-12-02T05:00:00+00:00", decision_memory: { learned: [{ text: "Fixed scope closes faster", source: "Learned from 6 calls", at: "2026-11-01T05:00:00+00:00" }] } } };
   await act(async () => root.render(<Brain />));
   await flush();
@@ -130,38 +126,6 @@ test("learning from the pipeline starts off, asks before automatic updates, and 
   expect(container.textContent).toContain("Last trained 2 Dec · 2 pages read.");
   await open("Rules and lessons");
   expect(container.textContent).toContain("Fixed scope closes fasterLearned from 6 calls · 1 NovRemove");
-  await open("Learn from");
-  const card = container.querySelector('[aria-label="Learn from your pipeline"]');
-  expect([...card.querySelectorAll('[aria-label="How often"] label')].map((node) => node.textContent)).toEqual(["Weekly", "Every 15 days", "Monthly", "Custom"]);
-  expect(card.querySelectorAll('[aria-label="How often"] input:checked').length).toBe(0);
-  expect(card.querySelector('[name="bn-apply"]:checked').parentNode.textContent).toBe("Show me the changes to approve first");
-  expect(card.textContent).toContain("No schedule yet.");
-
-  api.put.mockResolvedValue({ data: { ...LEARNING, settings: { ...LEARNING.settings, frequency: "15d", next_at: "2026-12-15T05:00:00+00:00", last_at: "2026-12-01T05:00:00+00:00", last_summary: "added 2 objections, 1 buying trigger" } } });
-  await act(async () => card.querySelectorAll('[name="bn-frequency"]')[1].click());
-  await flush();
-  expect(api.put).toHaveBeenCalledWith("/workspaces/w1/brain/learning", { frequency: "15d", custom_days: 10, apply: "approve" });
-  expect(card.textContent).toContain("Next update: 15 December · Last: 1 Dec — added 2 objections, 1 buying trigger");
-
-  window.confirm = jest.fn(() => false);
-  await act(async () => card.querySelectorAll('[name="bn-apply"]')[1].click());
-  expect(window.confirm).toHaveBeenCalled();
-  expect(api.put).toHaveBeenCalledTimes(1);   // declined: automatic updates stay off
-
-  api.post.mockResolvedValue({ data: { ...LEARNING, pending: PENDING, outcome: "pending" } });
-  await act(async () => button("Update now").click());
-  await flush();
-  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/brain/learning/run");
-  const proposal = container.querySelector('[data-testid="brain-proposal"]');
-  expect(proposal.textContent).toContain("Learned from 22 calls and 4 lost deals");
-  expect(proposal.textContent).toContain("Need board sign-off");
-  expect(mockRefresh).not.toHaveBeenCalled();
-  api.post.mockResolvedValue({ data: { ...LEARNING, pending: null, outcome: "approved", number: 4 } });
-  await act(async () => button("Approve changes").click());
-  await flush();
-  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/brain/learning/proposals/p1/approve");
-  expect(mockRefresh).toHaveBeenCalled();
-  expect(container.querySelector('[data-testid="brain-proposal"]')).toBeNull();
 });
 
 test("saving is paused while the website is being read", async () => {

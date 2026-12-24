@@ -149,7 +149,16 @@ def test_no_evidence_means_no_model_call_and_no_proposal(model):
     asyncio.run(run())
 
 
+def test_paused_learning_never_runs_on_a_schedule(model):
+    db = database()
+    db.workspaces.rows.append({"_id": ObjectId(), "brain_learning": {"frequency": "weekly", "next_at": "2000-01-01T00:00:00+00:00"}})
+    assert learning.PAUSED
+    assert asyncio.run(learning.tick(db, NOW))["learned"] == 0
+    model.assert_not_called()
+
+
 def test_tick_touches_only_workspaces_whose_owner_set_a_schedule(model, monkeypatch):
+    monkeypatch.setattr(learning, "PAUSED", False)
     monkeypatch.delenv("BACKGROUND_WORKSPACE_IDS", raising=False)
     async def run():
         db = database()

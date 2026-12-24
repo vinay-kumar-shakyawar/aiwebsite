@@ -24,6 +24,9 @@ router = APIRouter(prefix="/workspaces/{ws_id}/brain/learning", tags=["Brain lea
 FREQUENCIES = {"weekly": 7, "15d": 15, "monthly": 30}
 FIELDS = {"objections": "objection", "buying_triggers": "buying trigger", "pains": "pain", "motivations": "motivation"}
 BASIS = {"calls": ("call", "Learned from {n} {noun}"), "deals": ("deal", "Learned from {n} {noun}"), "approvals": ("approval", "From your approvals")}
+# Paused: the Brain page no longer offers learning from the pipeline, so scheduled updates do not run
+# (even for workspaces that set a schedule earlier). "Keep the best version" still runs. Set False to bring it back.
+PAUSED = True
 FIRST_WINDOW_DAYS = 30   # how far back the first update looks
 MAX_ADDED = 6            # additions per list in one update
 MAX_LEARNED = 40         # learned insights kept in decision memory
@@ -363,7 +366,7 @@ async def tick(db, now=None, limit=2, budget_seconds=200):
     done = {"learned": 0, "switched": 0}
     started = asyncio.get_running_loop().time()
     left = lambda: budget_seconds - (asyncio.get_running_loop().time() - started)
-    due = await db.workspaces.find({**scope(), "brain_learning.next_at": {"$lte": now.isoformat()},
+    due = [] if PAUSED else await db.workspaces.find({**scope(), "brain_learning.next_at": {"$lte": now.isoformat()},
                                     "brain_learning.frequency": {"$in": [*FREQUENCIES, "custom"]}}).to_list(limit)
     for ws in due:
         if left() < 25: break

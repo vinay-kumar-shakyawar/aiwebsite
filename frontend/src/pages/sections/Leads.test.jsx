@@ -87,7 +87,13 @@ test("the pipeline shows a column per open stage with a few leads and a way to s
   expect(api.get).toHaveBeenCalledWith("/workspaces/w1/crm/leads", { params: { status: "new", page: 1, limit: 3 } });
   expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
   expect(container.querySelector(".ld-hint")).toBeNull();   // the drag hint shows when you hover a card
-  expect(columns[0].querySelector(".ld-card").getAttribute("title")).toBe("Drag this card to another stage to change its stage, or use Move to…");
+  // Resting the pointer on a card shows the drag help in a wrapping tooltip, not a cut-off browser title.
+  expect(columns[0].querySelector(".ld-card").hasAttribute("title")).toBe(false);
+  await act(async () => columns[0].querySelector(".ld-card").dispatchEvent(new MouseEvent("mouseover", { bubbles: true })));
+  await act(() => new Promise((done) => setTimeout(done, 600)));
+  expect(document.querySelector(".ld-tip").textContent).toBe("Drag this card onto another stage to move the lead, or use Move to…. Near the edges the board scrolls by itself.");
+  await act(async () => columns[0].querySelector(".ld-card").dispatchEvent(new MouseEvent("mouseout", { bubbles: true })));
+  expect(document.querySelector(".ld-tip")).toBeNull();
   expect(container.querySelector(".ld-value").textContent).toMatch(/^Pipeline value .*12,500/);
   // The Calling button sits in the header row beside Add lead and opens Settings › CRM settings › Calling.
   const calling = container.querySelector(".ld-head-actions .ld-calling");
@@ -107,6 +113,8 @@ test("the pipeline shows a column per open stage with a few leads and a way to s
   await fire(columns[0].querySelector(".ld-card"), "dragstart");
   await fire(columns[1], "dragover");
   expect(container.querySelectorAll(".ld-col")[1].dataset.over).toBe("true");
+  expect(container.querySelectorAll(".ld-col")[1].querySelector(".ld-drop").textContent).toBe("Drop here to move to Qualified");   // shows where the card lands
+  expect(container.querySelectorAll(".ld-col")[0].querySelector(".ld-drop")).toBeNull();
   await fire(columns[1], "drop");
   await flush();
   expect(api.patch).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l2", { status: "ai_qualified" });

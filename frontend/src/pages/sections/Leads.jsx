@@ -471,12 +471,74 @@ function BulkAdd({ base, kind, leads, onClose, onSaved }) {
     </div></div>;
 }
 
-const CARD_TIP = "Drag this card to another stage to change its stage, or use Move to…";
+const CARD_TIP = "Drag this card onto another stage to move the lead, or use Move to…. Near the edges the board scrolls by itself.";
+const EDGE = 70; // px from an edge where the board starts to scroll
+
+/** Scrolls the board sideways when the pointer nears its left or right edge, and the page up or down while a card is dragged near the top or bottom. */
+function useEdgeScroll(boardRef) {
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return undefined;
+    let frame = 0;
+    let pointer = null; // { x, y, dragging }
+    const page = () => {
+      for (let node = board.parentElement; node; node = node.parentElement) {
+        if (/(auto|scroll)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight) return node;
+      }
+      return document.scrollingElement || document.documentElement;
+    };
+    const speed = (gap) => Math.ceil(((EDGE - Math.max(0, gap)) / EDGE) * 20);
+    const step = () => {
+      frame = 0;
+      if (!pointer) return;
+      const rect = board.getBoundingClientRect();
+      let moved = false;
+      if (pointer.dragging || (pointer.y >= rect.top && pointer.y <= rect.bottom)) {
+        if (pointer.x < rect.left + EDGE && board.scrollLeft > 0) { board.scrollLeft -= speed(pointer.x - rect.left); moved = true; }
+        else if (pointer.x > rect.right - EDGE && board.scrollLeft + board.clientWidth < board.scrollWidth - 1) { board.scrollLeft += speed(rect.right - pointer.x); moved = true; }
+      }
+      if (pointer.dragging) {
+        const box = page();
+        const whole = box === document.scrollingElement || box === document.documentElement;
+        const top = whole ? 0 : box.getBoundingClientRect().top;
+        const bottom = whole ? window.innerHeight : box.getBoundingClientRect().bottom;
+        if (pointer.y < top + EDGE && box.scrollTop > 0) { box.scrollTop -= speed(pointer.y - top); moved = true; }
+        else if (pointer.y > bottom - EDGE && box.scrollTop + box.clientHeight < box.scrollHeight - 1) { box.scrollTop += speed(bottom - pointer.y); moved = true; }
+      }
+      if (moved) frame = requestAnimationFrame(step);
+    };
+    const track = (dragging) => (event) => { pointer = { x: event.clientX, y: event.clientY, dragging }; if (!frame) frame = requestAnimationFrame(step); };
+    const hover = track(false);
+    const dragging = track(true);
+    const stop = () => { pointer = null; };
+    board.addEventListener("mousemove", hover);
+    board.addEventListener("mouseleave", stop);
+    document.addEventListener("dragover", dragging);
+    document.addEventListener("dragend", stop);
+    document.addEventListener("drop", stop);
+    return () => {
+      cancelAnimationFrame(frame);
+      board.removeEventListener("mousemove", hover); board.removeEventListener("mouseleave", stop);
+      document.removeEventListener("dragover", dragging); document.removeEventListener("dragend", stop); document.removeEventListener("drop", stop);
+    };
+  }, [boardRef]);
+}
 
 function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, revision, search, filters, aiActions = {}, onNote, onFollowUp, onBulk }) {
   const [columns, setColumns] = useState({}); // stage -> { items, limit }
   const [picked, setPicked] = useState({}); // stage -> ticked lead ids
   const [busy, setBusy] = useState("");
+  const [tip, setTip] = useState(null); // { left, top, below } of the card the pointer rests on
+  const tipTimer = useRef(0);
+  const boardRef = useRef(null);
+  useEdgeScroll(boardRef);
+  const showTip = (event) => {
+    const card = event.currentTarget;
+    clearTimeout(tipTimer.current);
+    tipTimer.current = setTimeout(() => { const rect = card.getBoundingClientRect(); const below = rect.top < 90; setTip({ left: rect.left + rect.width / 2, top: below ? rect.bottom + 8 : rect.top - 8, below }); }, 500);
+  };
+  const hideTip = () => { clearTimeout(tipTimer.current); setTip(null); };
+  useEffect(() => { window.addEventListener("scroll", hideTip, true); return () => { clearTimeout(tipTimer.current); window.removeEventListener("scroll", hideTip, true); }; }, []);
   const [drag, setDrag] = useState(null); // { id, from }
   const [over, setOver] = useState("");
   const load = useCallback((stage, limit) => cachedGet(`${base}/leads`, { params: { ...filters, status: stage, page: 1, limit, ...(search ? { search } : {}) } },
@@ -508,7 +570,7 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
     } catch (e) { fail(e); }
   };
   const allStates = allStages;
-  return <div className="ld-board">{stages.map((stage) => {
+  return <><div className="ld-board" ref={boardRef}>{stages.map((stage) => {
     const column = columns[stage.key];
     const total = column?.total ?? counts[stage.key] ?? 0;
     const chosen = ticked(stage.key);
@@ -525,9 +587,10 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
         <button type="button" className="ld-mini" onClick={() => onBulk?.("note", chosenLeads)}>Add note</button>
         <button type="button" className="ld-mini" disabled={busy === stage.key} onClick={() => window.confirm(`Move ${chosen.length} lead${chosen.length === 1 ? "" : "s"} to Trash? You can restore them from the Trash filter.`) && bulk(stage.key, { action: "archive" }, "moved to Trash")}>Move to Trash</button>
         <button type="button" className="sm-link" onClick={() => tickAll(stage.key, false)}>Clear</button></div>}
-      {(column?.items || []).map((lead) => { const snapshot = snapshots[lead.id]; const [line, tone] = leadStatusLine(lead, snapshot); return <div key={lead.id} className="ld-card" title={CARD_TIP} draggable data-dragging={drag?.id === lead.id || undefined} data-picked={chosen.includes(lead.id) || undefined}
+      {drag && over === stage.key && drag.from !== stage.key && <div className="ld-drop" aria-hidden="true">Drop here to move to {stage.label}</div>}
+      {(column?.items || []).map((lead) => { const snapshot = snapshots[lead.id]; const [line, tone] = leadStatusLine(lead, snapshot); return <div key={lead.id} className="ld-card" onMouseEnter={showTip} onMouseLeave={hideTip} draggable data-dragging={drag?.id === lead.id || undefined} data-picked={chosen.includes(lead.id) || undefined}
         onClick={(event) => { if (!ownControl(event)) onOpen(lead.id); }}
-        onDragStart={(event) => { event.dataTransfer?.setData("text/plain", lead.id); if (event.dataTransfer) event.dataTransfer.effectAllowed = "move"; setDrag({ id: lead.id, from: stage.key }); }} onDragEnd={() => { setDrag(null); setOver(""); }}>
+        onDragStart={(event) => { hideTip(); event.dataTransfer?.setData("text/plain", lead.id); if (event.dataTransfer) event.dataTransfer.effectAllowed = "move"; setDrag({ id: lead.id, from: stage.key }); }} onDragEnd={() => { setDrag(null); setOver(""); }}>
         <div className="ld-card-top"><input type="checkbox" className="ld-card-tick" aria-label={`Select ${leadName(lead)}`} checked={chosen.includes(lead.id)} onChange={() => tick(stage.key, lead.id)} />
           <button type="button" className="ld-card-open" onClick={() => onOpen(lead.id)}><span>{leadName(lead)}</span><span>{company(lead) || source(lead)}</span>{line && !snapshot && <span data-tone={tone}>{line}</span>}</button></div>
         {snapshot && <><div className="ld-card-info"><p className="ld-card-label">Last response</p><div className="ld-last"><LastResponse snapshot={snapshot} /></div></div>
@@ -538,7 +601,8 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
       {column && column.items.length === 0 && <p className="ld-muted ld-empty">No leads here.</p>}
       {column && total > column.items.length && <button type="button" className="ld-show" onClick={() => load(stage.key, column.limit + 10)}>Show {total - column.items.length} more</button>}
     </section>;
-  })}</div>;
+  })}</div>
+  {tip && <div className="ld-tip" role="tooltip" data-below={tip.below || undefined} style={{ left: tip.left, top: tip.top }}>{CARD_TIP}</div>}</>;
 }
 
 export default function Leads() {

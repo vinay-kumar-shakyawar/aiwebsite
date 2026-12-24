@@ -2375,11 +2375,6 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
             call_brief = built if built and built.get("text") else None
         except Exception:
             logger.exception("Could not build the calling agent's brief for lead %s", lead_id)
-    # AI salesperson on: the call follows the playbook scenario for the lead's stage (its objective leads the brief).
-    from ai_salesperson import objective_for
-    scenario, call_brief = await objective_for(db, ws_id, lead, workspace, callback=callback, call_brief=call_brief)
-    if scenario:
-        await update_call_session(db, ws_id, session_id, {"scenario_id": scenario["id"], "scenario_title": scenario["title"], "scenario_stage": scenario["stage"]})
     await update_call_session(db, ws_id, session_id, {"profile_snapshot": profile.model_dump(mode="json"), "profile_id": profile_id, "crew_agent": crew})
     base_payload = qualification_payload(public_base(), ws_id, lead_id, lead, lead_phone, agent_config, session_id)
     base_payload["qualification_profile"] = profile.model_dump(mode="json")
@@ -2394,9 +2389,7 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         if brief:
             base_payload["pending_discussion"] = [brief, *(base_payload.get("pending_discussion") or [])]
             base_payload["call_brief"] = brief
-    if scenario:
-        base_payload["call_objective"] = brief  # objective_v1 agents take it as its own variable
-    if provider.name == "sarvam" and agent_config.get("payload_mode") in ("lead_context_v1", "managed_v1", "objective_v1"):
+    if provider.name == "sarvam" and agent_config.get("payload_mode") in ("lead_context_v1", "managed_v1"):
         from lead_context import prepare_lead_context
         from lead_memory import lead_memory_text
         settings = await ensure_crm_settings(db, ws_id)
@@ -2407,10 +2400,7 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         )
         from connectors import meetings_ready
         meetings = await meetings_ready(db, ws_id)  # no calendar or booking link: the agent never brings up a meeting
-        if agent_config.get("payload_mode") == "objective_v1" and scenario:
-            context = context_with_brief(context, None, questions if is_first_call(call_brief) else [], meetings=meetings)  # the objective goes in call_objective
-        else:
-            context = context_with_brief(context, call_brief, questions, meetings=meetings)
+        context = context_with_brief(context, call_brief, questions, meetings=meetings)
         base_payload.update({"lead_name": base_payload["customer_name"], "lead_context": context})
         if agent_config.get("payload_mode") == "managed_v1":
             base_payload["voice_agent_variables"] = call_variables(voice_agent or {}, call_brief, questions, workspace, meetings=meetings)

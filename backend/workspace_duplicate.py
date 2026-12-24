@@ -1,8 +1,8 @@
 """Duplicate a workspace: a new campaign that starts with the setup of an existing one.
 
 Copied: workspace settings, the business brain, sales strategy, CRM setup (stages, fields, templates,
-organisation details, tags), qualification profiles, the AI salesperson (calling playbook, scoring criteria
-and its on/off switch), products and services, the AI crew's configuration and calling settings.
+organisation details, tags), qualification profiles, products and services, the AI crew's configuration and
+calling settings (including callback hours and the stage for unreached leads).
 Never copied: leads, calls, payments, team access, lead sources, voice agent or any credential.
 The copy starts quiet: its daily AI run is off and new leads are not called until the owner turns that on.
 """
@@ -19,8 +19,7 @@ router = APIRouter(tags=["workspaces"])
 # Settings that live on the workspace record itself.
 WORKSPACE_KEYS = ("website_url", "model_id", "ai_qualification_config", "modules", "currency", "brain", "roadmap",
                   "sales_profile", "sales_strategy", "strategy_summary", "sales_review_day", "quick_start",
-                  "qualification_voice_provider", "allowed_blog_origins",
-                  "ai_salesperson", "qualification_criteria", "playbook")
+                  "qualification_voice_provider", "allowed_blog_origins")
 AI_OPS_SKIP = {"memory", "last_run_at", "last_run_id", "enabled"}        # run history stays with the original
 CALLING_KEYS = ("initial_delay_seconds", "timezone", "calling_window", "retry_delay_minutes", "max_attempts", "max_attempts_set",
                 "callback_hours", "unreached_stage")

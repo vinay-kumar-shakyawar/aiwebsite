@@ -19,14 +19,9 @@ from tests.test_qualification_integration import isolated
 from voice_config import decrypt, load_config, save_config
 
 USER = {"_id": ObjectId(), "email": "owner@example.com"}
-# Agents created before the AI salesperson (payload_mode lead_context_v1): three inputs, twelve qualification outputs.
-OLD_VARIABLES = ["lead_name", "lead_phone", "lead_context", "requirement", "product_fit", "budget", "eligibility",
+ALL_VARIABLES = ["lead_name", "lead_phone", "lead_context", "requirement", "product_fit", "budget", "eligibility",
                  "purchase_timeline", "buying_intent", "decision_maker_status", "location", "preferences", "objections",
                  "not_interested", "dnd_requested"]
-# New agents (objective_v1): the same three inputs plus call_objective, then the core outputs every call needs.
-INPUTS = ["lead_name", "lead_phone", "lead_context", "call_objective"]
-ALL_VARIABLES = INPUTS + ["call_summary", "next_step", "callback_requested", "callback_time", "meeting_requested", "meeting_time",
-                          "not_interested", "dnd_requested"]
 
 
 @pytest.fixture(autouse=True)
@@ -102,7 +97,7 @@ class FakeSarvam:
             if operation == "get" and "versions" in arguments["params"]["include"]:
                 return {"versions": [{"app_version": 1, "status": "committed"}, {"app_version": 2, "status": "draft"}], "id": "App-1"}
             if operation == "get":
-                variables = {v: {"name": v, "update_post_interaction": v not in INPUTS} for v in dict.fromkeys(ALL_VARIABLES + OLD_VARIABLES)}
+                variables = {v: {"name": v, "update_post_interaction": v not in ("lead_name", "lead_phone", "lead_context")} for v in ALL_VARIABLES}
                 prompt = {"initial_state_name": "start", "states": {"start": {"instructions": "# ROLE ... lead_context ..."}}}
                 return {"variables": variables, "prompt_text": prompt, "id": "App-1"}
             if operation == "commit":
@@ -153,7 +148,7 @@ def test_create_agent_end_to_end_connects_calling_configuration(sarvam):
         assert result["creation"]["status"] == "connected" and result["creation"]["app_id"] == "App-1" and result["creation"]["app_version"] == 1
         doc, secrets = await load_config(db, ws, "sarvam")
         assert doc["config"] == {"organization_id": "org-sarvam", "workspace_id": "ws-sarvam", "app_id": "App-1", "app_version": 1,
-                                 "connection_id": "conn-1", "agent_phone_number": "+917971413693", "payload_mode": "objective_v1"}
+                                 "connection_id": "conn-1", "agent_phone_number": "+917971413693", "payload_mode": "lead_context_v1"}
         assert secrets["api_key"] == "rest-key" and len(secrets["callback_token"]) >= 32
         assert doc["enabled"] and doc["status"] == "connected"
         assert (await db.workspaces.find_one({"_id": ObjectId(ws)}))["qualification_voice_provider"] == "sarvam"
@@ -162,8 +157,8 @@ def test_create_agent_end_to_end_connects_calling_configuration(sarvam):
         create = sarvam.creates()[0]["arguments"]
         variables = create["config"]["llm_config"]["agent_config"]["agent_variables"]
         assert set(variables) == set(ALL_VARIABLES)
-        assert all(not variables[v]["update_post_interaction"] for v in INPUTS)
-        assert all(variables[v]["update_post_interaction"] and variables[v]["post_interaction_prompt"] for v in ALL_VARIABLES[len(INPUTS):])
+        assert all(not variables[v]["update_post_interaction"] for v in ("lead_name", "lead_phone", "lead_context"))
+        assert all(variables[v]["update_post_interaction"] and variables[v]["post_interaction_prompt"] for v in ALL_VARIABLES[3:])
         assert create["config"]["language_config"] == {"initial_language_name": "English", "supported_languages": ["English", "Hindi"]}
         prompt = next(c for c in sarvam.tool_calls if "prompt_append" in c["arguments"])["arguments"]
         assert prompt["prompt_scope"] == "state" and "Never quote prices." in prompt["prompt_append"] and "Acme" in prompt["prompt_append"]

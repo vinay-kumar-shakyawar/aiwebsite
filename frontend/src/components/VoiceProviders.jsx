@@ -254,13 +254,10 @@ export default function VoiceProviders({ workspaceId, initialProvider }) {
         <label className="va-label">Agent input mode
           <select aria-label="Agent input mode" className={input} value={sarvamMode} onChange={(e) => setDraft({ ...draft, config: { ...draft.config, payload_mode: e.target.value } })}>
             <option value="lead_context_v1">Lead context (recommended)</option>
-            <option value="objective_v1">AI salesperson (lead context and call objective)</option>
             <option value="legacy">Existing agent (legacy variables)</option>
           </select>
         </label>
-        <p className="va-small">{sarvamMode === "lead_context_v1" ? "SalesMars sends lead_name, lead_phone, and a dynamic lead_context to every call."
-          : sarvamMode === "objective_v1" ? "SalesMars also sends call_objective: what this call must achieve for the lead's stage, from your calling playbook."
-          : "Keeps the original variables expected by your current working agent."}</p>
+        <p className="va-small">{sarvamMode === "lead_context_v1" ? "SalesMars sends lead_name, lead_phone, and a dynamic lead_context to every call." : "Keeps the original variables expected by your current working agent."}</p>
         <details className="va-details">
           <summary className="va-sum">Set up a new Sarvam agent</summary>
           <p className="va-small">Add the business details once. SalesMars will create the prompt and exact variable checklist.</p>

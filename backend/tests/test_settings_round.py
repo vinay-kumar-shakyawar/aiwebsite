@@ -23,9 +23,7 @@ def seeded():
               "modules": {"agency": True, "real_estate": False}, "brain": {"business_profile": {"company_name": "Northlight"}},
               "quick_start": {"questions": ["Budget?"]}, "qualification_profile_id": str(profile_id), "public_key": "old-key",
               "ai_ops": {"enabled": True, "run_at": "09:00", "memory": ["old"], "last_run_at": "2026-12-01"},
-              "voice_secret": "never-copied", "strategy_status": "ready",
-              "ai_salesperson": {"enabled": True}, "qualification_criteria": {"criteria": [{"key": "budget"}]},
-              "playbook": {"scenarios": [{"id": "qualify", "stage": "new"}]}}
+              "voice_secret": "never-copied", "strategy_status": "ready"}
 
     async def fill():
         await db.workspaces.insert_one(source)
@@ -60,8 +58,6 @@ def test_duplicate_copies_setup_and_nothing_else():
     calling = run(db.plivo_workflow_configs.find_one({"workspace_id": new_id}))
     assert calling["call_mode"] == "manual" and calling["calling_window"]["start"] == "10:00" and "agent_id" not in calling
     assert (calling["callback_hours"], calling["unreached_stage"]) == ("calling_window", "cold")
-    assert doc["playbook"] == source["playbook"] and doc["qualification_criteria"] == source["qualification_criteria"]
-    assert doc["ai_salesperson"] == {"enabled": True}
     item = run(db.catalog_items.find_one({"workspace_id": new_id}))
     assert item["name"] == "Website" and item["details"] == {"custom_type": "Course"} and "last_sold_to_lead_id" not in item
     assert run(db.catalog_items.count_documents({"workspace_id": str(source["_id"])})) == 1     # the original keeps its own

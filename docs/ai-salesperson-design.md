@@ -1,5 +1,7 @@
 # AI salesperson: Phase 1 and Phase 2 design
 
+> **Phase 2 was removed on 24 Dec 2026.** The calling playbook, scoring criteria, after-call assessment, the on/off switch and `objective_v1` Sarvam agents are no longer in the code. Only Phase 1 (callbacks, lead memory, saved answers, the unreached stage and pausing AI on a lead) is built. The Phase 2 sections below are kept as a record of the design.
+
 Status: being built. Phase 3 (how far the AI goes, handoff levels, plans and automations following the playbook, other voice providers) comes after real tests.
 
 ## Why

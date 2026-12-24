@@ -666,7 +666,7 @@ async def dial_owner(db, ws, call_id, kind, ref_id, lead, say, now, attempt=1, e
         await require_calls_allowed(db, ws, lead, voice_agent)
         provider = get_provider("sarvam")
         config = await provider.configuration(db, ws_id)
-        if config.get("payload_mode") not in ("lead_context_v1", "managed_v1", "objective_v1"):
+        if config.get("payload_mode") not in ("lead_context_v1", "managed_v1"):
             return None, "The voice agent cannot place this kind of call."
         user = await db.users.find_one({"_id": ObjectId(ws["user_id"])}) if ObjectId.is_valid(str(ws.get("user_id"))) else None
         owner_name, business = clean((user or {}).get("name"), 60), ws.get("name") or "the business"

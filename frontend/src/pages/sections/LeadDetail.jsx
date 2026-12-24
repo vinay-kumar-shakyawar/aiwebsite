@@ -62,6 +62,9 @@ export default function LeadDetail() {
     catch (e) { toast.error(formatError(e.response?.data?.detail || e.message)); return null; }
     finally { setBusy(""); }
   };
+  // The top bar shows the lead's name instead of a plain "Lead".
+  const name = lead ? leadName(lead) : "";
+  useEffect(() => { if (name) window.dispatchEvent(new CustomEvent("arevei:page-name", { detail: { path: window.location.pathname, name } })); }, [name]);
   if (error) return <div className="sm ld lx"><p role="alert" className="sm-alert">{error}</p><p><Link to={`/app/w/${wsId}/leads`}>← Leads</Link></p></div>;
   if (!lead) return <div className="sm ld lx" role="status" aria-label="Loading lead"><div className="lx-wait" aria-hidden="true"><Bone w={110} h={12} /><Bone w="40%" h={28} r={6} /><Bone w="30%" h={13} /><Tiles count={4} height={92} /><Card height={260} lines={6} /></div></div>;
 

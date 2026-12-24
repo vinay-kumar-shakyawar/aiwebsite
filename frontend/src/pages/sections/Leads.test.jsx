@@ -108,9 +108,10 @@ test("the pipeline shows a column per open stage with a few leads and a way to s
   expect(container.querySelector('.ld-head [role="tablist"]')).not.toBeNull();
   expect(container.querySelector('.ld-head-actions [aria-label="Import CSV"]')).not.toBeNull();
   expect(button("Select")).toBeTruthy();
-  // A card opens the full lead page.
+  // A card opens the lead beside the board, as in the list; the full page is one click further.
   await act(async () => columns[0].querySelector(".ld-card-open").click());
-  expect(mockNavigate).toHaveBeenCalledWith("/app/w/w1/leads/l2");
+  expect(mockSetParams.mock.calls.at(-1)[0].get("lead")).toBe("l2");
+  expect(mockNavigate).not.toHaveBeenCalledWith("/app/w/w1/leads/l2");
   // Dragging the card onto another column changes its stage.
   api.patch.mockResolvedValue({ data: {} });
   const fire = (node, type) => act(async () => { const event = new Event(type, { bubbles: true, cancelable: true }); event.dataTransfer = { setData: jest.fn() }; node.dispatchEvent(event); });
@@ -421,4 +422,14 @@ test("each pipeline card has last response, next action, Add note and Follow up;
   await act(async () => [...container.querySelectorAll(".ld-col")[0].querySelectorAll(".ld-col-bulk button")].find((node) => node.textContent === "Move to Trash").click());
   await flush();
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/crm/leads/bulk", expect.objectContaining({ action: "archive" }));
+});
+
+test("a lead opened from the pipeline shows beside the board, with the board still there", async () => {
+  mockParams = new URLSearchParams("view=pipeline&lead=l1");
+  await render();
+  const split = container.querySelector(".ld-split-board");
+  expect(split.querySelector(".ld-board-pane .ld-board")).not.toBeNull();
+  expect(split.querySelector(".ld-panel")).not.toBeNull();
+  expect(container.querySelector('.ld-view [aria-pressed="true"]').textContent).toBe("Pipeline");
+  expect(container.querySelector(".ld-side")).toBeNull();   // no list beside the lead in the pipeline
 });

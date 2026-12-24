@@ -449,3 +449,9 @@
 .ld-board[data-single] .ld-col { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; gap: 12px; }
 .ld-board[data-single] .ld-col > :not(.ld-card) { grid-column: 1 / -1; }
 .ld-board[data-single] .ld-show { justify-self: center; min-width: 240px; }
+
+/* A lead opened from the pipeline: the board stays on the left and scrolls sideways, the lead opens on the right as in the list. */
+.ld-split-board { grid-template-columns: minmax(0, 1fr) minmax(380px, 46%); }
+.ld-board-pane { min-width: 0; min-height: 0; overflow: auto; }
+.ld-card[data-current] { border-color: var(--sm-mars-orange); box-shadow: 0 0 0 1px var(--sm-mars-orange); }
+@media (max-width: 900px) { .ld-split-board { grid-template-columns: 1fr; } .ld-board-pane { display: none; } }

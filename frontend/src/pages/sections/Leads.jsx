@@ -524,7 +524,7 @@ function useEdgeScroll(boardRef) {
   }, [boardRef]);
 }
 
-function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, revision, search, filters, aiActions = {}, onNote, onFollowUp, onBulk }) {
+function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, revision, search, filters, aiActions = {}, onNote, onFollowUp, onBulk, selectedId, onSnapshots }) {
   const [columns, setColumns] = useState({}); // stage -> { items, limit }
   const [picked, setPicked] = useState({}); // stage -> ticked lead ids
   const [busy, setBusy] = useState("");
@@ -550,6 +550,7 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
   useEffect(() => { keys.split(",").filter(Boolean).forEach((stage) => load(stage, first)); }, [keys, load, revision, first]);
   const snapshots = useSnapshots(base, Object.values(columns).flatMap((column) => column.items), revision);
   useEffect(() => { setPicked({}); }, [revision]);
+  useEffect(() => { onSnapshots?.(snapshots); }, [snapshots, onSnapshots]);
   const reloadAll = () => Object.entries(columns).forEach(([stage, column]) => load(stage, column.limit || first));
   const ticked = (stage) => (picked[stage] || []).filter((id) => (columns[stage]?.items || []).some((lead) => lead.id === id));
   const tick = (stage, id) => setPicked((current) => { const now = current[stage] || []; return { ...current, [stage]: now.includes(id) ? now.filter((item) => item !== id) : [...now, id] }; });
@@ -591,7 +592,7 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
         <button type="button" className="ld-mini" disabled={busy === stage.key} onClick={() => window.confirm(`Move ${chosen.length} lead${chosen.length === 1 ? "" : "s"} to Trash? You can restore them from the Trash filter.`) && bulk(stage.key, { action: "archive" }, "moved to Trash")}>Move to Trash</button>
         <button type="button" className="sm-link" onClick={() => tickAll(stage.key, false)}>Clear</button></div>}
       {drag && over === stage.key && drag.from !== stage.key && <div className="ld-drop" aria-hidden="true">Drop here to move to {stage.label}</div>}
-      {(column?.items || []).map((lead) => { const snapshot = snapshots[lead.id]; const [line, tone] = leadStatusLine(lead, snapshot); return <div key={lead.id} className="ld-card" onMouseEnter={showTip} onMouseLeave={hideTip} draggable data-dragging={drag?.id === lead.id || undefined} data-picked={chosen.includes(lead.id) || undefined}
+      {(column?.items || []).map((lead) => { const snapshot = snapshots[lead.id]; const [line, tone] = leadStatusLine(lead, snapshot); return <div key={lead.id} className="ld-card" onMouseEnter={showTip} onMouseLeave={hideTip} draggable data-dragging={drag?.id === lead.id || undefined} data-picked={chosen.includes(lead.id) || undefined} data-current={lead.id === selectedId || undefined}
         onClick={(event) => { if (!ownControl(event)) onOpen(lead.id); }}
         onDragStart={(event) => { hideTip(); event.dataTransfer?.setData("text/plain", lead.id); if (event.dataTransfer) event.dataTransfer.effectAllowed = "move"; setDrag({ id: lead.id, from: stage.key }); }} onDragEnd={() => { setDrag(null); setOver(""); }}>
         {/* 1. Who: name, then phone and source, then the stage switch under them. */}
@@ -664,7 +665,7 @@ export default function Leads() {
   }, [listKey, setParams]);
   const request = useRef(0);
   useEffect(() => {
-    if (view === "pipeline" && !selected) return;
+    if (view === "pipeline") return;
     const id = ++request.current;
     const wanted = { page, limit: size, ...(stage !== "all" ? { status: stage } : {}), ...(search ? { search } : {}), ...filterQuery };
     const key = JSON.stringify(wanted);
@@ -672,11 +673,11 @@ export default function Leads() {
       .catch((e) => { if (id === request.current) setError(formatError(e.response?.data?.detail || e.message)); });
   }, [base, view, selected, stage, search, filterQuery, page, size, revision]);
   useEffect(() => {
-    if (view !== "pipeline" || selected) return undefined;
+    if (view !== "pipeline") return undefined;
     let live = true;
     api.get(`${base}/pipeline-value`, { params: { ...boardQuery, ...(search ? { search } : {}) } }).then(({ data: next }) => { if (live) setPipelineValue(next); }).catch(() => { if (live) setPipelineValue(null); });
     return () => { live = false; };
-  }, [base, view, selected, boardQuery, search, revision]);
+  }, [base, view, boardQuery, search, revision]);
   useEffect(() => {
     const changed = () => setRevision((value) => value + 1);
     window.addEventListener("arevei:manager-changed", changed); window.addEventListener("arevei:follow-up-changed", changed);
@@ -686,6 +687,7 @@ export default function Leads() {
   const leads = useMemo(() => data?.items || [], [data]);
   const snapshots = useSnapshots(base, filters.trashed ? [] : leads, revision);
   const aiActions = useAiActions(ws.id, revision);
+  const [boardSnapshots, setBoardSnapshots] = useState({}); // the pipeline's cards, so a lead opened from the board has its next step
   const states = settings.states || [];
   const open = states.filter((state) => state.key !== "lost");
   const counts = shell?.analytics?.status_counts || {};
@@ -738,12 +740,16 @@ export default function Leads() {
   const openRow = (event, id) => { if (!ownControl(event)) patch({ lead: id }); };
   const rowKey = (event, id) => { if ((event.key === "Enter" || event.key === " ") && event.target === event.currentTarget) { event.preventDefault(); patch({ lead: id }); } };
   const tabs = [["all", "All", total], ...open.map((state) => [state.key, state.label, counts[state.key] || 0])];
-  const pipeline = view === "pipeline" && !selected;
+  const pipeline = view === "pipeline";
 
   const stageTabs = (compact) => <div role="tablist" aria-label="Stage" className={compact ? "ld-chips" : "ld-tabs"}>{tabs.filter(([key]) => !compact || !selected || stageTone(key) !== "won").map(([key, label, count]) =>
     <button key={key} role="tab" type="button" aria-selected={stage === key} onClick={() => patch({ stage: key === "all" ? "" : key, page: "" })}>{label} {count}</button>)}</div>;
   const searchBox = (placeholder) => <label className="ld-search"><span className="ld-hidden">{placeholder}</span><span className="ld-search-icon">{searchIcon}</span>
     <input type="search" placeholder={placeholder} value={query} onChange={(event) => setQuery(event.target.value)} /></label>;
+
+  const board = <Pipeline base={base} stages={stage === "all" ? open : open.filter((state) => state.key === stage)} allStages={open} counts={counts} revision={revision} search={search} filters={boardQuery} aiActions={aiActions}
+      onNote={(lead) => setDialog({ note: lead })} onFollowUp={(lead) => setDialog({ followUp: lead })} onBulk={(kind, list) => setDialog({ bulk: kind, leads: list })} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => patch({ lead: id })} selectedId={selected} onSnapshots={setBoardSnapshots} />;
+  const leadPanel = selected && <LeadPanel key={selected} base={base} wsId={ws.id} leadId={selected} settings={settings} currency={ws.currency || "INR"} revision={revision} snapshot={snapshots[selected] || boardSnapshots[selected]} approval={aiActions[selected]} onSettings={setSettings} onClose={() => patch({ lead: "" })} onChanged={refresh} onFollowUp={(lead, autoSuggest) => setDialog({ followUp: lead, autoSuggest })} />;
 
   return <div className="sm ld" data-split={selected ? true : undefined}>
     {/* Row 1, the same in List and Pipeline: the stages, and on the right the shortcuts, the Leads | Customers switch and Add lead. */}
@@ -777,14 +783,13 @@ export default function Leads() {
 
     {error && <p role="alert" className="sm-alert">{error}</p>}
     {pipeline && <div className="ld-board-info">{pipelineValue && <p className="ld-value">Pipeline value <b>{formatMoneyMinor(pipelineValue.value_minor, pipelineValue.currency)}</b></p>}</div>}
-    {view === "pipeline" && !selected ? <Pipeline base={base} stages={stage === "all" ? open : open.filter((state) => state.key === stage)} allStages={open} counts={counts} revision={revision} search={search} filters={boardQuery} aiActions={aiActions}
-      onNote={(lead) => setDialog({ note: lead })} onFollowUp={(lead) => setDialog({ followUp: lead })} onBulk={(kind, list) => setDialog({ bulk: kind, leads: list })} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => navigate(`/app/w/${ws.id}/leads/${id}`)} /> : selected ? (
+    {view === "pipeline" ? (selected ? <div className="ld-split ld-split-board"><div className="ld-board-pane">{board}</div>{leadPanel}</div> : board) : selected ? (
       <div className="ld-split">
         <section className="ld-side" aria-label="Leads">
           <ol>{leads.map((lead) => { const [line, tone] = leadStatusLine(lead, snapshots[lead.id]); return <li key={lead.id}><button type="button" aria-current={lead.id === selected || undefined} onClick={() => patch({ lead: lead.id })}>
             <span className="ld-side-row"><span><b>{leadName(lead)}</b>{company(lead) && <span> · {company(lead)}</span>}<CallResult lead={lead} /></span><StagePill stage={lead.status} states={states} /></span>
             {snapshots[lead.id]?.last_response && <span className="ld-side-text">{snapshots[lead.id].last_response}</span>}{line && <span className="ld-side-line" data-tone={tone}>{line}</span>}</button></li>; })}</ol></section>
-        <LeadPanel key={selected} base={base} wsId={ws.id} leadId={selected} settings={settings} currency={ws.currency || "INR"} revision={revision} snapshot={snapshots[selected]} approval={aiActions[selected]} onSettings={setSettings} onClose={() => patch({ lead: "" })} onChanged={refresh} onFollowUp={(lead, autoSuggest) => setDialog({ followUp: lead, autoSuggest })} />
+        {leadPanel}
       </div>
     ) : <>
       {ticks && <section className="ld-bulk" aria-label="Bulk actions"><b>{picked.length ? `${picked.length} selected` : "Tick the leads to change together"}</b>

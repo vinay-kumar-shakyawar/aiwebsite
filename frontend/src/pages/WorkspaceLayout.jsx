@@ -170,6 +170,8 @@ export default function WorkspaceLayout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [ws, setWs] = useState(null);
+  const [pageName, setPageName] = useState(null); // { path, name } a page reports for the top bar, such as a lead's name
+  useEffect(() => { const named = (event) => setPageName(event.detail || null); window.addEventListener("arevei:page-name", named); return () => window.removeEventListener("arevei:page-name", named); }, []);
   const isOwner = Boolean(ws) && (!ws.access_role || ws.access_role === "owner");
   useReminderNotifications(isOwner ? wsId : null, navigate);
   const [notes, setNotes] = useState([]);
@@ -313,7 +315,7 @@ export default function WorkspaceLayout() {
   // Where an own-header page sits: its sidebar destination, then the page inside it.
   const [, , , , , subSection, deepSection] = location.pathname.split("/");
   const home = active === "settings" ? { label: "Settings", to: "settings" } : items.find((item) => item.key === active);
-  const subPage = (deepSection && SUB_PAGES[`${currentSection}/${subSection}/${deepSection}`]) || SUB_PAGES[subSection ? `${currentSection}/${subSection}` : currentSection] || (currentSection === "leads" && subSection ? "Lead" : "");
+  const subPage = (deepSection && SUB_PAGES[`${currentSection}/${subSection}/${deepSection}`]) || SUB_PAGES[subSection ? `${currentSection}/${subSection}` : currentSection] || (currentSection === "leads" && subSection ? (pageName?.path === location.pathname && pageName.name) || "Lead" : "");
   // The same controls, in the same order, on every page: AI model, activity, account.
   const tools = <>
     <ModelPicker compact value={ws.model_id} onChange={changeModel} />

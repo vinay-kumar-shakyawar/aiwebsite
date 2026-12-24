@@ -1,6 +1,6 @@
 # Cversion1: what this version adds
 
-Status on 23 Dec 2026: all of this is built and tested, but **not committed**. It sits on top of `fefa41c` (Rishabh's latest `main`) on branch `ui-layout-and-leads-redesign`.
+Status on 24 Dec 2026: built, tested and committed locally (`5ed0816`, then `fa96e6a` removing Phase 2), not pushed. It sits on top of `fefa41c` (Rishabh's latest `main`) on branch `ui-layout-and-leads-redesign`.
 
 - **What it is:** Phase 1 of the AI salesperson, plus five smaller changes. Phase 1 is always on.
 - **Phase 2 removed:** Phase 2 (playbook, scoring criteria, after-call assessment, objective_v1 agents) was removed on 24 Dec 2026.

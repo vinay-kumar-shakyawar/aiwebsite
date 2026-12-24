@@ -180,8 +180,11 @@ function LostReason({ saved, disabled, onSave }) {
  * `member`: a shared team member's view. Only the member endpoints under `base` are called; owner-only parts
  * (lead plan, profile choice, tags editing, ownership, do-not-call switch, test lead, review, note removal) are not shown.
  */
-export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "INR", revision = 0, onLead, onSettings = () => {}, onChanged = () => {}, onCopyLink, member = false, intro = null }) {
-  const [tab, setTab] = useState(rememberedTab);
+export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "INR", revision = 0, onLead, onSettings = () => {}, onChanged = () => {}, onCopyLink, member = false, intro = null, overview = null }) {
+  // With an overview (the full lead view) the sections run down the left, as in Settings, and Overview opens first.
+  const side = Boolean(overview);
+  const tabs = side ? ["Overview", ...LEAD_TABS] : LEAD_TABS;
+  const [tab, setTab] = useState(() => (side ? "Overview" : rememberedTab()));
   const [busy, setBusy] = useState("");
   const [reminders, setReminders] = useState([]);
   const [tick, setTick] = useState(0); // a follow-up changed somewhere on the page
@@ -215,11 +218,13 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
       if (typeof scroller.scrollTo === "function") scroller.scrollTo({ top, behavior: "smooth" }); else scroller.scrollTop = top;
     }
   };
-  const choose = (next, focus) => { setTab(next); rememberTab(next); if (focus) buttons.current[next]?.focus({ preventScroll: true }); reveal(); };
+  const choose = (next, focus) => { setTab(next); if (next !== "Overview") rememberTab(next); if (focus) buttons.current[next]?.focus({ preventScroll: true }); reveal(); };
   const onKey = (event) => {
-    const index = LEAD_TABS.indexOf(tab);
-    const next = event.key === "ArrowRight" ? LEAD_TABS[(index + 1) % LEAD_TABS.length] : event.key === "ArrowLeft" ? LEAD_TABS[(index + LEAD_TABS.length - 1) % LEAD_TABS.length]
-      : event.key === "Home" ? LEAD_TABS[0] : event.key === "End" ? LEAD_TABS[LEAD_TABS.length - 1] : null;
+    const index = tabs.indexOf(tab);
+    const forward = side ? "ArrowDown" : "ArrowRight";
+    const backward = side ? "ArrowUp" : "ArrowLeft";
+    const next = event.key === forward ? tabs[(index + 1) % tabs.length] : event.key === backward ? tabs[(index + tabs.length - 1) % tabs.length]
+      : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[tabs.length - 1] : null;
     if (next) { event.preventDefault(); choose(next, true); }
   };
   const act = async (key, request, message) => {
@@ -254,13 +259,14 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
   const history = tab === "Details" ? historyRows(lead, reminders, states) : [];
   const payments = (part) => <section className="lx-card"><LeadPayments base={base} lead={lead} currency={currency} disabled={trashed} onUpdated={(updated) => { onLead(updated); onChanged(); }} part={part} /></section>;
 
-  return <div className="lt">
-    <div className="lt-tabs" role="tablist" aria-label="Lead sections" onKeyDown={onKey} ref={bar}>
-      {LEAD_TABS.map((name, index) => <button key={name} type="button" role="tab" id={`lt-tab-${index}`} aria-selected={tab === name} aria-controls="lt-panel" tabIndex={tab === name ? 0 : -1}
+  return <div className="lt" data-layout={side ? "side" : undefined}>
+    <div className="lt-tabs" role="tablist" aria-label="Lead sections" aria-orientation={side ? "vertical" : undefined} onKeyDown={onKey} ref={bar}>
+      {tabs.map((name, index) => <button key={name} type="button" role="tab" id={`lt-tab-${index}`} aria-selected={tab === name} aria-controls="lt-panel" tabIndex={tab === name ? 0 : -1}
         ref={(node) => { buttons.current[name] = node; }} onClick={() => choose(name)}>{name}</button>)}
     </div>
     {intro && <div className="lt-intro">{intro}</div>}
-    <div className="lt-panel" role="tabpanel" id="lt-panel" aria-labelledby={`lt-tab-${LEAD_TABS.indexOf(tab)}`} tabIndex={0} ref={panel}>
+    <div className="lt-panel" role="tabpanel" id="lt-panel" aria-labelledby={`lt-tab-${tabs.indexOf(tab)}`} tabIndex={0} ref={panel}>
+      {tab === "Overview" && overview}
       {tab === "AI Insights" && (trashed ? <p className="ld-muted">Restore this lead to see AI insights.</p> : <>
         {!member && <LeadStory wsId={wsId} leadId={lead.id} />}
         {!member && <LeadPlanCard wsId={wsId} leadId={lead.id} />}

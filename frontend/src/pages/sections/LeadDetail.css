@@ -161,3 +161,6 @@ button.lx-tag { cursor: pointer; }
 .lx-ai-key { color: var(--sm-solar-amber); }
 
 .lx-wait { display: flex; flex-direction: column; gap: 14px; }
+
+/* WhatsApp in its own green, the other action icons in the text colour. */
+.sm .lx-wa svg { color: #25D366; }

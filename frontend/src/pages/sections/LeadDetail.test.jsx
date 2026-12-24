@@ -54,14 +54,17 @@ test("the lead page shows the next action and the eight tabs with qualification,
   const text = container.textContent;
   expect(text).toContain("Wants the proposal by Wednesday.");
   expect(text).toContain("Send the proposal");
-  expect([...document.querySelectorAll('[role="tab"]')].map((node) => node.textContent)).toEqual(["AI Insights", "Details", "Qualification", "Follow-Up", "Payments", "Receipts", "Invoice", "Notes"]);
-  expect(document.querySelector('[role="tab"][aria-selected="true"]').textContent).toBe("Details");
+  // The sections run down the left, as in Settings; Overview (last response and next action) opens first.
+  expect([...document.querySelectorAll('[role="tab"]')].map((node) => node.textContent)).toEqual(["Overview", "AI Insights", "Details", "Qualification", "Follow-Up", "Payments", "Receipts", "Invoice", "Notes"]);
+  expect(document.querySelector(".lt").dataset.layout).toBe("side");
+  expect(document.querySelector('[role="tab"][aria-selected="true"]').textContent).toBe("Overview");
+  await openTab("Details");
   expect([...document.querySelectorAll(".lx-history li")].map((row) => [row.dataset.tone, row.querySelector("p").firstChild.textContent, row.querySelector("p + p").textContent])).toEqual([
     [undefined, "Note", "Co-founder joins the next call."], ["call", "AI call · qualification", "Answered · qualified (82/100)"], ["done", "Follow-up completed", "“Loved the demo”"], ["stage", "Stage changed", "Meeting → Proposal · Sarah"]]);
   expect(document.querySelector('select[aria-label="Sales agent"]').value).toBe("a1");
-  expect(text).toContain("Captured on");
+  expect(container.textContent).toContain("Captured on");
   expect(document.querySelector(".lx-tag").textContent).toBe("Hot×");
-  expect(text).toContain("Convert this lead to a customer");
+  expect(container.textContent).toContain("Convert this lead to a customer");
   await openTab("Qualification");
   expect(document.querySelector(".lx-score").textContent).toBe("82/ 100 · Qualified");
   expect(container.textContent).toContain("Next action: book meeting");
@@ -117,6 +120,7 @@ test("a lead is converted to a customer from the page after confirming", async (
   api.post.mockResolvedValue({ data: { ...CUSTOMER, conversion_type: "payment_plan", payment_plan: { stages: [] }, payment_summary: undefined, receipts: [] } });
   await act(async () => root.render(<LeadDetail />));
   await flush();
+  await openTab("Details");
   await act(async () => document.querySelector('input[value="payment_plan"]').click());
   await act(async () => button("Convert lead").click());
   await flush();
@@ -186,6 +190,7 @@ test("details save on leaving a field, read-only fields stay read-only and an AI
   serve(LEAD, { fields: [{ key: "full_name", label: "Full name", type: "text" }, { key: "email", label: "Email", type: "email" }, { key: "source", label: "Source", type: "text", editable: false }] });
   await act(async () => root.render(<LeadDetail />));
   await flush();
+  await openTab("Details");
   const email = document.querySelector('input[aria-label="Email"]');
   expect(document.querySelector('input[aria-label="Source"]')).toBeNull();
   expect([...document.querySelectorAll(".lt-ro")].map((node) => node.textContent)).toEqual(["SourceMeta ad", expect.stringContaining("Captured on")]);
@@ -198,13 +203,13 @@ test("details save on leaving a field, read-only fields stay read-only and an AI
   expect(document.querySelector('a[href*="/crm"]')).toBeNull();
 
   window.confirm = jest.fn(() => false);
-  await act(async () => button("More ▾").click());
+  await act(async () => button("More").click());
   await act(async () => button("Call with AI").click());
   expect(window.confirm).toHaveBeenCalled();
   expect(api.post).not.toHaveBeenCalled();
   window.confirm = jest.fn(() => true);
   api.post.mockResolvedValue({ data: { status: "started", agent_display_name: "Rova" } });
-  await act(async () => button("More ▾").click());
+  await act(async () => button("More").click());
   await act(async () => button("Call with AI").click());
   await flush();
   expect(api.post).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1/calls/outbound", {});
@@ -245,12 +250,12 @@ test("junk, do-not-call, ownership, sharing, tags and the opportunity are saved 
   expect(api.patch).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1/opportunity", { module: "services", item_id: "o1", quantity: 1, amount: "5000" });
 
   api.patch.mockResolvedValue({ data: { ...LEAD, status: "lost", qualification_call: { qualification_category: "junk" } } });
-  await act(async () => button("More ▾").click());
+  await act(async () => button("More").click());
   await act(async () => button("Mark as junk").click());
   await flush();
   expect(api.patch).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1/junk", { is_junk: true, reason: "" });
   expect(document.querySelector(".ld-head p").textContent).toContain("Junk");
-  await act(async () => button("More ▾").click());
+  await act(async () => button("More").click());
   expect(button("Not junk")).toBeDefined();
   expect(button("Call with AI")).toBeUndefined();
 });

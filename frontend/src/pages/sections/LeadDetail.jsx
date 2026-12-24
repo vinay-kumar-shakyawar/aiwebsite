@@ -10,7 +10,8 @@ import LeadWhatsAppCompose from "../../components/LeadWhatsAppCompose";
 import LeadTabs from "../../components/LeadTabs";
 import LeadJourney from "../../components/LeadJourney";
 import { LeadLabels, factRows } from "../../components/LeadParts";
-import { dayLabel, leadName, stageTone } from "./Leads";
+import { dayLabel, leadName, stageTone, WhatsAppLogo } from "./Leads";
+import { ArrowLeft, Mail, MessageSquareText, MoreHorizontal, Phone, X } from "lucide-react";
 import Modal from "../../components/Modal";
 import "../../styles/salesmars.css";
 import "./Leads.css";
@@ -31,7 +32,7 @@ export default function LeadDetail({ leadId: shownId, popup = false, onClose }) 
   const leadId = shownId || params.leadId;
   const navigate = useNavigate();
   // In the popup, "back to Leads" just closes it; on the page it goes to the Leads list.
-  const back = popup ? <button type="button" className="ld-btn" data-size="lg" onClick={onClose}>Close</button> : <Link className="ld-btn" data-size="lg" to={`/app/w/${wsId}/leads`}>← Leads</Link>;
+  const back = popup ? <button type="button" className="ld-btn" data-size="lg" onClick={onClose}><X size={16} aria-hidden="true" />Close</button> : <Link className="ld-btn" data-size="lg" to={`/app/w/${wsId}/leads`}><ArrowLeft size={16} aria-hidden="true" />Leads</Link>;
   const base = `/workspaces/${wsId}/crm`;
   const [lead, setLead] = useState(null);
   const [settings, setSettings] = useState({ states: [], tag_library: undefined });
@@ -136,10 +137,11 @@ export default function LeadDetail({ leadId: shownId, popup = false, onClose }) 
       <LeadLabels wsId={wsId} lead={lead} settings={settings} onSettings={setSettings} onLead={merge} disabled={trashed} /></div>
       <div className="ld-head-actions lx-actions">{back}
         {trashed && <button type="button" className="ld-btn" data-size="lg" data-kind="primary" disabled={busy === "restore"} onClick={restore}>{busy === "restore" ? "Restoring…" : "Restore"}</button>}
-        {phone && <button type="button" className="ld-btn" data-size="lg" onClick={() => setWhatsapp(true)}>WhatsApp</button>}
-        {phone && <button type="button" className="ld-btn" data-size="lg" onClick={() => setSms(true)}>SMS</button>}
-        {values.email && <a className="ld-btn" data-size="lg" href={`mailto:${values.email}`}>Email</a>}
-        <div className="lx-more"><button type="button" className="ld-btn" data-size="lg" aria-expanded={panel === "more"} onClick={() => setPanel(panel === "more" ? "" : "more")}>More ▾</button>
+        {phone && <a className="ld-btn" data-size="lg" href={`tel:${phone}`}><Phone size={16} aria-hidden="true" />Call</a>}
+        {phone && <button type="button" className="ld-btn lx-wa" data-size="lg" onClick={() => setWhatsapp(true)}><WhatsAppLogo size={16} />WhatsApp</button>}
+        {phone && <button type="button" className="ld-btn" data-size="lg" onClick={() => setSms(true)}><MessageSquareText size={16} aria-hidden="true" />SMS</button>}
+        {values.email && <a className="ld-btn" data-size="lg" href={`mailto:${values.email}`}><Mail size={16} aria-hidden="true" />Email</a>}
+        <div className="lx-more"><button type="button" className="ld-btn" data-size="lg" aria-expanded={panel === "more"} onClick={() => setPanel(panel === "more" ? "" : "more")}><MoreHorizontal size={16} aria-hidden="true" />More</button>
           {panel === "more" && <div className="lx-menu" role="menu">{phone && !trashed && !junk && <button type="button" role="menuitem" disabled={busy === "call"} onClick={callWithAi}>Call with AI</button>}
             {!trashed && <button type="button" role="menuitem" onClick={toggleJunk}>{junk ? "Not junk" : "Mark as junk"}</button>}
             <button type="button" role="menuitem" onClick={toggleTest}>{lead.is_test_lead ? "Not a test lead" : "Mark as test lead"}</button>
@@ -151,9 +153,9 @@ export default function LeadDetail({ leadId: shownId, popup = false, onClose }) 
       <p className="lx-phone-top"><b>Lead</b>{popup ? <button type="button" className="sm-link" onClick={onClose}>Close</button> : <Link to={`/app/w/${wsId}/leads`}>← Leads</Link>}</p>
       <h2>{leadName(lead)}</h2>
       <p className="lx-phone-sub">{company ? `${company} · ` : ""}<span className="ld-pill" data-tone={stageTone(lead.status)}>{stage}</span>{junk ? " · Junk" : ""}</p>
-      <div className="lx-phone-actions">{phone ? <a className="ld-btn" href={`tel:${phone}`}>Call</a> : <span className="ld-btn" aria-disabled="true">Call</span>}
-        {phone ? <button type="button" className="ld-btn" onClick={() => setWhatsapp(true)}>WhatsApp</button> : <span className="ld-btn" aria-disabled="true">WhatsApp</span>}
-        {values.email ? <a className="ld-btn" href={`mailto:${values.email}`}>Email</a> : <span className="ld-btn" aria-disabled="true">Email</span>}</div>
+      <div className="lx-phone-actions">{phone ? <a className="ld-btn" href={`tel:${phone}`}><Phone size={15} aria-hidden="true" />Call</a> : <span className="ld-btn" aria-disabled="true">Call</span>}
+        {phone ? <button type="button" className="ld-btn lx-wa" onClick={() => setWhatsapp(true)}><WhatsAppLogo size={15} />WhatsApp</button> : <span className="ld-btn" aria-disabled="true">WhatsApp</span>}
+        {values.email ? <a className="ld-btn" href={`mailto:${values.email}`}><Mail size={15} aria-hidden="true" />Email</a> : <span className="ld-btn" aria-disabled="true">Email</span>}</div>
       <div className="lx-phone-card" data-tone="warn"><p className="ld-eyebrow" data-tone="warn">NEXT STEP{approval || next ? " · NEEDS YOU" : ""}{!approval && next?.due_at ? ` · ${stamp(next.due_at).toUpperCase()}` : ""}</p><p><b>{nextLine}</b></p>
         {approveButton || (!trashed && <button type="button" className="ld-btn" data-kind="primary" onClick={() => { setFull(true); setPanel(next ? "outcome" : "plan"); setTitle(""); }}>{next ? "Record the outcome" : "Plan a follow-up"}</button>)}</div>
       {facts.length > 0 && <div className="lx-phone-card"><p className="ld-eyebrow">FROM {agent ? `${String(agent).toUpperCase()}’S` : "THE AI"} CALL</p><p>{facts.map((row, index) => <span key={row.label}>{index ? " · " : ""}<b>{row.label}</b> {row.value}</span>)}</p></div>}
@@ -164,6 +166,7 @@ export default function LeadDetail({ leadId: shownId, popup = false, onClose }) 
     {trashed && <p className="ld-box ld-muted">This lead is in trash{lead.delete_after ? ` and can be restored until ${dayLabel(lead.delete_after)}` : ""}.</p>}
     <div className="lx-split lx-one">
       <div className="lx-col">
+        <LeadTabs wsId={wsId} base={base} lead={lead} settings={settings} currency={currency} revision={revision} onLead={merge} onSettings={setSettings} onCopyLink={copyLink} overview={<>
         <section className="ld-box" data-tone="warn"><div className="ld-two">
           <div><p className="ld-eyebrow">LAST RESPONSE{snapshot?.last_response_at ? ` · ${dayLabel(snapshot.last_response_at).toUpperCase()}` : ""}</p><p>{snapshot ? snapshot.last_response || "Nothing recorded yet." : "…"}</p></div>
           <div><p className="ld-eyebrow" data-tone="warn">NEXT ACTION{next?.due_at ? ` · ${stamp(next.due_at).toUpperCase()}` : ""}</p><p><b>{next?.title || snapshot?.suggested_action || "No follow-up planned"}</b></p>
@@ -179,7 +182,7 @@ export default function LeadDetail({ leadId: shownId, popup = false, onClose }) 
             <label className="sm-field">When<input className="sm-input" type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} required /></label></Modal>}
           <p className="lx-note">AI suggestions are drafts. Nothing is sent until you save or approve it.</p></section>
         {!trashed && <LeadJourney wsId={wsId} leadId={lead.id || leadId} revision={revision} />}
-        <LeadTabs wsId={wsId} base={base} lead={lead} settings={settings} currency={currency} revision={revision} onLead={merge} onSettings={setSettings} onCopyLink={copyLink} />
+        </>} />
       </div>
     </div>
     <LeadWhatsAppCompose open={whatsapp} onOpenChange={setWhatsapp} phone={values.phone} leadName={leadName(lead)} onMarkSent={addNote} />

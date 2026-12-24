@@ -129,3 +129,18 @@
 .lt-story-talks li p { font-size: 14px; line-height: 20px; color: #E9E2D8; }
 .lt-story-mail { display: flex; align-items: center; gap: 8px; color: var(--sm-text-secondary); }
 .lt-story-mail svg { flex: none; color: var(--sm-text-muted); }
+
+/* The full lead view: sections down the left, the open one on the right, as in Settings. */
+.lt[data-layout="side"] { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.lt[data-layout="side"] > .lt-tabs { position: sticky; top: 8px; flex-direction: column; gap: 2px; padding: 6px; overflow: visible; border: 1px solid var(--sm-border); border-radius: var(--sm-radius-card); background: var(--sm-bg-secondary); }
+.sm .lt[data-layout="side"] .lt-tabs button { display: flex; align-items: center; min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--sm-radius-button); text-align: left; }
+.sm .lt[data-layout="side"] .lt-tabs button:hover { background: var(--sm-surface); }
+.sm .lt[data-layout="side"] .lt-tabs button[aria-selected="true"] { background: var(--sm-surface-hover); border-bottom-color: transparent; }
+.lt[data-layout="side"] > .lt-intro, .lt[data-layout="side"] > .lt-panel { grid-column: 2; }
+.lt[data-layout="side"] > .lt-panel { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 760px) {
+  .lt[data-layout="side"] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .lt[data-layout="side"] > .lt-tabs { position: static; flex-direction: row; overflow-x: auto; padding: 0; border: 0; background: none; }
+  .sm .lt[data-layout="side"] .lt-tabs button { flex: none; border: 1px solid var(--sm-border); border-radius: 999px; white-space: nowrap; }
+  .lt[data-layout="side"] > .lt-intro, .lt[data-layout="side"] > .lt-panel { grid-column: 1; }
+}

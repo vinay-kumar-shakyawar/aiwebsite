@@ -274,7 +274,7 @@ def plan_length(ws, months=None):
 async def sales_strategy(db, ws, months=None):
     import agents
     if not ws.get("sales_profile"): raise HTTPException(409, "Complete sales setup before preparing strategy")
-    if ws.get("brain_status") != "ready": raise HTTPException(409, "Finish business Brain training before preparing strategy")
+    if ws.get("brain_status") != "ready": raise HTTPException(409, "Finish Brain training before preparing strategy")
     report = await snapshot(db, ws)
     from brain_context import owner_context
     context = {"organisation": ws["sales_profile"], "live_sales": report}

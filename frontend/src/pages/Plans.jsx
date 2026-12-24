@@ -6,7 +6,7 @@ import { money, moneyIn, startCheckout, taxNote } from "../lib/checkout";
 import { SalesMarsLogo } from "../components/AuthLayout";
 import LimitPrompt from "../components/LimitPrompt";
 import "../styles/salesmars.css";
-import "./Plans.css";
+import "./Plans.css";
 import { Bone, Tiles } from "../components/Skeleton";
 
 const FEATURES = {
@@ -240,7 +240,7 @@ export default function Plans() {
     </article>)}</div>
 
     <section className="pl-panel" aria-labelledby="addons">
-      <div className="pl-panel-head"><h2 id="addons">Team Members and Leads Included</h2><p>When a month’s leads go past what your plan includes, you are asked to add leads or upgrade within {data.grace_days} days. AI credits cover the AI Manager, business brain, daily plan and qualification; they reset every month and all plans stop automations when a lead answers a call.{region.tax_rate ? ` All prices + ${region.tax_rate}% ${region.tax_name}.` : ""}</p></div>
+      <div className="pl-panel-head"><h2 id="addons">Team Members and Leads Included</h2><p>When a month’s leads go past what your plan includes, you are asked to add leads or upgrade within {data.grace_days} days. AI credits cover the AI Manager, Brain, daily plan and qualification; they reset every month and all plans stop automations when a lead answers a call.{region.tax_rate ? ` All prices + ${region.tax_rate}% ${region.tax_name}.` : ""}</p></div>
       <div className="pl-scroll"><table className="pl-table">
         <thead><tr><th scope="col" /><th scope="col">GROWTH</th><th scope="col" data-pro>GROWTH PRO</th></tr></thead>
         <tbody>

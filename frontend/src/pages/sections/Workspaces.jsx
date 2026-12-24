@@ -51,7 +51,7 @@ export default function Workspaces() {
   const [site, setSite] = useState(null);   // { item, url, retrain } while the Edit website window is open
   const loadList = () => api.get("/workspaces").then(({ data }) => setList(data || [])).catch(() => setList([]));
   useEffect(() => { loadList(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // The Business brain page links here with ?edit=website to open the Edit website window straight away.
+  // The Brain page links here with ?edit=website to open the Edit website window straight away.
   const [params, setParams] = useSearchParams();
   const section = useSettingsSection(WORKSPACE_SECTIONS, params.get("edit") === "website" ? "website" : undefined);
   useEffect(() => { if (params.get("edit") === "website") { editSite(ws); setParams({}, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,7 +66,7 @@ export default function Workspaces() {
       if (item.id === ws.id) { setWs(data); if (rebuild) await refresh(); }
       await loadList();
       setSite(null);
-      toast.success(rebuild ? "Website updated. The business brain is reading the new website; it updates in a few minutes." : "Website updated.");
+      toast.success(rebuild ? "Website updated. The Brain is reading the new website; it updates in a few minutes." : "Website updated.");
     } catch (e) { toast.error(formatError(e.response?.data?.detail || e.message)); }
     finally { setBusy(""); }
   };
@@ -78,9 +78,9 @@ export default function Workspaces() {
     finally { setBusy(""); }
   };
   const retrain = async () => {
-    if (!window.confirm("Read the website again and rebuild the business brain? Your own edits to the brain may be replaced.")) return;
+    if (!window.confirm("Read the website again and rebuild the Brain? Your own edits to the brain may be replaced.")) return;
     setBusy("brain");
-    try { await api.post(`/workspaces/${ws.id}/rebrain`); await refresh(); toast.success("Reading the website. The business brain updates in a few minutes."); }
+    try { await api.post(`/workspaces/${ws.id}/rebrain`); await refresh(); toast.success("Reading the website. The Brain updates in a few minutes."); }
     catch (e) { toast.error(formatError(e.response?.data?.detail || e.message)); }
     finally { setBusy(""); }
   };
@@ -92,7 +92,7 @@ export default function Workspaces() {
   };
   const shared = (item) => item.access_role && item.access_role !== "owner";
   const duplicate = async (item) => {
-    if (!window.confirm(`Make a copy of ${item.name}? Its settings, pipeline, templates, business brain, questions, products and AI agents are copied. Leads, calls, payments, team access, lead sources and voice accounts are not.`)) return;
+    if (!window.confirm(`Make a copy of ${item.name}? Its settings, pipeline, templates, Brain, questions, products and AI agents are copied. Leads, calls, payments, team access, lead sources and voice accounts are not.`)) return;
     setBusy(`copy-${item.id}`);
     try { const { data } = await api.post(`/workspaces/${item.id}/duplicate`); toast.success(`${data.name} is ready. Connect its lead sources and voice account next.`); navigate(`/app/w/${data.id}`); }
     catch (e) { toast.error(formatError(e.response?.data?.detail || e.message)); setBusy(""); }
@@ -106,22 +106,22 @@ export default function Workspaces() {
     {adding && <Modal as="form" bodyClassName="st" title="New Workspace" subtitle="One workspace runs one campaign." onClose={() => setAdding(false)} locked={busy === "new"} onSubmit={create}
       footer={<><button type="button" className="st-btn" onClick={() => setAdding(false)}>Cancel</button><button type="submit" className="st-btn" data-kind="primary" disabled={busy === "new" || !url.trim()}>{busy === "new" ? "Creating…" : "Create workspace"}</button></>}>
       <label className="sm-field">Website<input className="sm-input" required value={url} onChange={(event) => setUrl(event.target.value)} placeholder="yourcompany.com" /></label>
-      <p className="st-muted">Paste a website URL; we train its business brain.</p></Modal>}
+      <p className="st-muted">Paste a website URL; we train its Brain.</p></Modal>}
     {site && <Modal as="form" bodyClassName="st" title="Edit Website" subtitle={site.item.name} onClose={() => setSite(null)} locked={busy === "site"} onSubmit={saveSite}
       footer={<><button type="button" className="st-btn" onClick={() => setSite(null)} disabled={busy === "site"}>Cancel</button><button type="submit" className="st-btn" data-kind="primary" disabled={busy === "site" || !site.url.trim() || (site.url.trim() === (site.item.website_url || "") && !site.retrain)}>{busy === "site" ? <><Loader2 size={14} className="sm-spin" aria-hidden="true" />Checking the website…</> : "Save website"}</button></>}>
       <label className="sm-field">Website<input className="sm-input" required autoFocus type="text" inputMode="url" value={site.url} onChange={(event) => setSite({ ...site, url: event.target.value })} placeholder="yourcompany.com" /></label>
       <p className="st-muted">We open the link once to check it works before saving.</p>
-      <label className="st-check"><input type="checkbox" checked={site.retrain} onChange={(event) => setSite({ ...site, retrain: event.target.checked })} /> Re-train the business brain from this website now</label>
+      <label className="st-check"><input type="checkbox" checked={site.retrain} onChange={(event) => setSite({ ...site, retrain: event.target.checked })} /> Re-train the Brain from this website now</label>
     </Modal>}
     <SettingsSections ws={ws} path="settings/workspace" sections={WORKSPACE_SECTIONS} current={section} label="Workspace">
     {section === "team" && <TeamAccess ws={ws} plan={shell?.plan} />}
     {section === "modules" && <BusinessType ws={ws} busy={busy} onSave={save} />}
     {section === "website" && <section className="st-card"><h2>Currency & Website</h2>
-        <p className="st-muted">The currency for amounts, and the website the business brain learns from.</p>
+        <p className="st-muted">The currency for amounts, and the website the Brain learns from.</p>
         <div className="st-body">
         <label className="sm-field">Currency<select className="sm-input" value={ws.currency || "INR"} disabled={busy === "currency"} onChange={(event) => save("currency", { currency: event.target.value }, "Currency updated")}>
           {[...new Set([ws.currency || "INR", ...CURRENCIES])].map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
-        <p className="st-muted st-site">{ws.website_url ? <span>The business brain was trained from <b style={{ color: "var(--sm-warm-ivory)" }}>{host(ws.website_url)}</b>.</span> : "This workspace has no website yet."}{ws.brain_status === "building" ? " It is being rebuilt now." : ""}</p>
+        <p className="st-muted st-site">{ws.website_url ? <span>The Brain was trained from <b style={{ color: "var(--sm-warm-ivory)" }}>{host(ws.website_url)}</b>.</span> : "This workspace has no website yet."}{ws.brain_status === "building" ? " It is being rebuilt now." : ""}</p>
         <div className="st-actions"><button type="button" className="st-btn" onClick={() => editSite(ws)} disabled={Boolean(busy)}>{ws.website_url ? "Edit website" : "Add website"}</button>
           <button type="button" className="st-btn" disabled={busy === "brain" || ws.brain_status === "building" || !ws.website_url} onClick={retrain}>Re-train from website</button></div></div></section>}
     {section === "workspaces" && <section className="st-card"><h2>Your Workspaces</h2>
@@ -132,7 +132,7 @@ export default function Workspaces() {
         <div className="st-actions"><button type="button" className="st-btn" disabled={item.id === ws.id} onClick={() => navigate(`/app/w/${item.id}`)}>Open</button>
           {!shared(item) && <button type="button" className="st-btn" disabled={Boolean(busy)} onClick={() => editSite(item)}>Edit website</button>}
           {!shared(item) && <button type="button" className="st-btn" disabled={Boolean(busy)} onClick={() => duplicate(item)}>{busy === `copy-${item.id}` ? "Copying…" : "Duplicate"}</button>}</div></article>)}
-      <button type="button" className="st-new" onClick={() => setAdding(true)}>+ New workspace<span>Paste a website URL; we train its business brain</span></button>
+      <button type="button" className="st-new" onClick={() => setAdding(true)}>+ New workspace<span>Paste a website URL; we train its Brain</span></button>
     </div></section>}
     </SettingsSections>
   </div>;

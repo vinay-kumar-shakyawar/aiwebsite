@@ -404,7 +404,7 @@ function CallStep({ wsId, user, zone, onBack, onDone }) {
   const start = async () => {
     setError(""); setCall((current) => ({ status: "starting", seconds: 0, verified: current.verified }));
     try {
-      // What the business sells and the owner's call questions reach every call on their own (from the Business brain
+      // What the business sells and the owner's call questions reach every call on their own (from the Brain
       // and quick start), so they are not copied into the agent here.
       const profile = {
         agent_name: agentName.trim(), business_name: business.trim(),

@@ -4,7 +4,7 @@ An agent is never an empty box. Its playbook is put together live from three thi
 business details exist and follows every later change:
 
 1. the role's pre-built way of working (goal, how it works, objections, hand-over), written for every business;
-2. the business facts from the Business brain (offer, prices, customers, rules, brand voice) and the call questions;
+2. the business facts from the Brain (offer, prices, customers, rules, brand voice) and the call questions;
 3. what the owner changed: a section they rewrote (``ai_agents.playbook_edits``) replaces the pre-built text.
 
 What the owner teaches in chat (``memory``) stays separate and is applied on top. Nothing here is stored except the

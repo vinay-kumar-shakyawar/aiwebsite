@@ -90,7 +90,7 @@ export const GUIDES = [
       ]],
       ["Step 2: write the call like a person would", [
         "The agent should introduce itself in your business’s name, say why it is calling (“you asked about … on our website”), and ask permission to ask a few quick questions. Keep each question to one sentence, and let the lead talk.",
-        "Give the agent facts about your business (what you sell, prices if you share them, locations, what happens next) so it can answer simple questions instead of dodging them. In SalesMars this lives in the Business Brain, which the agent reads before each call.",
+        "Give the agent facts about your business (what you sell, prices if you share them, locations, what happens next) so it can answer simple questions instead of dodging them. In SalesMars this lives in the Brain, which the agent reads before each call.",
       ]],
       ["Step 3: define hot, warm, cold and junk", [
         "Write down what each category means for you before the first call, for example:",

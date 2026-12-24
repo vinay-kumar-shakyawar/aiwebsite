@@ -55,7 +55,7 @@ PAID = ("growth", "growth_pro")
 DEFAULT_PLANS = deepcopy(PLANS)       # Arevei admin can change the limits from Admin > Plan limits (``plan_limits``)
 LIMIT_FIELDS = ("team", "leads", "workspaces", "ai_credits")   # what Arevei admin can change per plan
 
-# AI credits: what the platform AI (AI Manager, business brain, daily plan, qualification) may use in a
+# AI credits: what the platform AI (AI Manager, Brain, daily plan, qualification) may use in a
 # calendar month, for all the owner's workspaces together. One credit is 1,000 tokens read or written by
 # the model, whichever model runs. Voice-call minutes are billed by the voice provider and are not credits.
 # Reported only: nothing is blocked or charged when the credits run out.

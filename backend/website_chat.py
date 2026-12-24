@@ -1,7 +1,7 @@
 """Website chat: an AI chat bubble on the owner's own website, run by the Website chat agent of the AI crew.
 
 The owner creates a chat widget (look, greeting, allowed websites, booking page, voice and "Call me now") and pastes one
-script tag on their site. Visitors chat with the Website chat agent, which answers from the Business brain and what the
+script tag on their site. Visitors chat with the Website chat agent, which answers from the Brain and what the
 owner taught it (``ai_agents.agent_prompt``). When a visitor is interested it asks for a name and phone number and saves
 the lead (only with a phone number or email); it finds free times and books meetings through ``meeting_booking``;
 "Call me now" places a real AI call through the normal calling path. Every conversation is kept for the owner and,

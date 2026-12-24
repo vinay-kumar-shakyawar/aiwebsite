@@ -30,7 +30,7 @@ const star = <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
   <path fill="url(#bc-star)" d="M12 0C12 7 17 12 24 12C17 12 12 17 12 24C12 17 7 12 0 12C7 12 12 7 12 0Z" /></svg>;
 const spark = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>;
 
-/** The brain coach: only a chat. Teach the brain by answering one question at a time; shown as a section of the Business brain page. */
+/** The brain coach: only a chat. Teach the brain by answering one question at a time; shown as a section of the Brain page. */
 export default function BrainConversation() {
   const { ws, refresh } = useOutletContext();
   const [conversation, setConversation] = useState(null), [answer, setAnswer] = useState("");

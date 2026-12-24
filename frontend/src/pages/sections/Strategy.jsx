@@ -220,7 +220,7 @@ export default function Strategy() {
 
   return <div className="sm bn">
     <header className="bn-head"><div><p>Your sales leadership team: revenue, pipeline and conversion priorities.</p></div>
-      <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Business Brain</Link></div></header>
+      <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Brain</Link></div></header>
     <div className="bn-split">
       <section ref={chat} aria-label="Sales strategy conversation" className="bn-chat">
         <div className="bn-chat-head"><div><p>Meet your sales strategist</p><p>One question at a time. Answer any way you like; say as much as you want.</p></div></div>

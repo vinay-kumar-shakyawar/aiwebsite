@@ -90,13 +90,13 @@ def build_email(step, name, ws_id="", brain_ready=False):
                                                               f"{base}/agents/voice" if base else setup, "Pick up the phone and play the lead.")
     if step == 3:
         if brain_ready:
-            intro = (f"<p {P}>Your business brain already knows the basics. Now give it the part only you know: how you sell. "
+            intro = (f"<p {P}>Your Brain already knows the basics. Now give it the part only you know: how you sell. "
                      "Who is a good lead, what you offer, what to say about price, when to push for a meeting.</p>")
             target, label = f"{base}/brain/strategy", "Set your sales strategy"
         else:
             intro = (f"<p {P}>Your AI is only as good as what it knows. Add your website and it reads it for you, then answer a few questions "
                      "in your own words. Tell it as much as you like, and add documents too.</p>")
-            target, label = f"{base}/brain", "Teach your business brain"
+            target, label = f"{base}/brain", "Teach your Brain"
         body = (hi + intro + f"<p {P}>Every call, follow-up and daily plan uses this, so it is the single best ten minutes you can spend.</p>"
                 + _tip("Write the way you would brief a new salesperson. Plain words beat perfect ones."))
         return "Teach your AI how you sell", _email(step, "Teach your AI your business", eyebrow, body, label, target if base else setup,

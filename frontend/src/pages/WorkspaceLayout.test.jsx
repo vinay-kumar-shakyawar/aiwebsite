@@ -40,8 +40,8 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); });
 
 test("navigation has the seven destinations and names the catalogue for the workspace", () => {
-  expect(mainNavigation({ agency: true }).map((item) => item.label)).toEqual(["Home", "Business Brain", "Leads", "Follow-Ups", "AI Crew", "Properties", "Products", "Reports"]);
-  expect(mainNavigation({ real_estate: false, agency: true }).map((item) => item.label)).toEqual(["Home", "Business Brain", "Leads", "Follow-Ups", "AI Crew", "Products", "Reports"]);
+  expect(mainNavigation({ agency: true }).map((item) => item.label)).toEqual(["Home", "Brain", "Leads", "Follow-Ups", "AI Crew", "Properties", "Products", "Reports"]);
+  expect(mainNavigation({ real_estate: false, agency: true }).map((item) => item.label)).toEqual(["Home", "Brain", "Leads", "Follow-Ups", "AI Crew", "Products", "Reports"]);
   expect(mainNavigation({ real_estate: true })[5]).toEqual({ key: "properties", label: "Properties", to: "properties" });
   // Both modules on: both catalogue pages are in the sidebar, Properties first.
   expect(mainNavigation({ real_estate: true, agency: true }).slice(5, 7).map((item) => item.to)).toEqual(["properties", "products-services"]);
@@ -59,7 +59,7 @@ test("the shell shows the sidebar, counts, trial card and switches workspace", a
   await act(async () => root.render(<WorkspaceLayout />));
   await flush();
   const side = container.querySelector('[aria-label="Sidebar"]');
-  expect([...side.querySelectorAll("nav a")].map((link) => link.textContent)).toEqual(["Home", "Business Brain", "Leads38", "Follow-Ups5", "AI Crew", "Products", "Reports"]);
+  expect([...side.querySelectorAll("nav a")].map((link) => link.textContent)).toEqual(["Home", "Brain", "Leads38", "Follow-Ups5", "AI Crew", "Products", "Reports"]);
   expect(side.querySelector('[aria-current="page"]').textContent).toBe("Home");
   expect(side.querySelector('[data-testid="nav-followups"]').getAttribute("href")).toBe("/app/w/w1/follow-ups");
   expect(side.textContent).toContain("FREE TRIAL3 of 5 AI calls left");

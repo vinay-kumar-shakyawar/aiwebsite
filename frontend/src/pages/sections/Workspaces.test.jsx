@@ -50,7 +50,7 @@ test("Workspace modules shows the Real Estate and Agency cards and installs one,
   expect(api.patch).toHaveBeenCalledWith("/workspaces/w1", { modules: { real_estate: true, agency: true } });
 });
 
-test("Edit website checks the new link, saves it and re-trains the business brain", async () => {
+test("Edit website checks the new link, saves it and re-trains the Brain", async () => {
   api.patch.mockResolvedValue({ data: { ...WS, website_url: "https://northlight.co" } });
   api.post.mockResolvedValue({ data: { ok: true } });
   await act(async () => root.render(<Workspaces />));

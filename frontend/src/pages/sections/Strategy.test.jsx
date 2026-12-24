@@ -27,7 +27,7 @@ test("asks one question and shows the polished answer without saving an incomple
     messages: [{ role: "user", content: "we build websites" }, { role: "assistant", content: "Website design for local businesses" }], question: { field: "ideal_customer", text: "Who buys?", optional: false } } });
   await act(async () => root.render(<Strategy />));
   expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
-  expect(container.querySelector('a[href="/app/w/workspace/brain"]').textContent).toBe("← Business Brain");
+  expect(container.querySelector('a[href="/app/w/workspace/brain"]').textContent).toBe("← Brain");
   expect(container.textContent).toContain("What do you sell?");
   expect(container.textContent).toContain("0 of 6");
   expect(container.textContent).toContain("offeringsWaiting for your answer");

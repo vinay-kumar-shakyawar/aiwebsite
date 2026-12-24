@@ -16,7 +16,7 @@ const allSections = [
   { name: "Customers", label: "Customers", prompt: "Which customers have outstanding dues, and what was collected this month?" },
   { name: "Properties", label: "Catalog", prompt: "Summarize my property inventory and what is still available.", module: "real_estate" },
   { name: "Products", label: "Catalog", prompt: "List my products and services and flag anything inactive or sold out.", module: "agency" },
-  { name: "Brain", label: "Business brain", prompt: "Summarize what you know about my business and any knowledge gaps." },
+  { name: "Brain", label: "Brain", prompt: "Summarize what you know about my business and any knowledge gaps." },
   { name: "AI Agents", label: "Settings", prompt: "Who is on my sales team and how are leads assigned?" },
   { name: "Qualification", label: "AI crew", prompt: "Show my qualification questions and AI calling settings." },
   { name: "Daily Plan", label: "Follow-ups", prompt: "Which follow-ups are due today and which are overdue?" },

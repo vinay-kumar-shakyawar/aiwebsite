@@ -28,7 +28,7 @@ def deterministic_lead_context(lead, profile, settings, workspace=None, memory="
     """Render dynamic CRM fields with their configured labels and no schema assumptions.
 
     The offer and target customer come from the qualification profile; when it leaves them empty they come from the
-    Business brain (read live), so a call never goes out without knowing what the business sells.
+    Brain (read live), so a call never goes out without knowing what the business sells.
     """
     profile = profile.model_dump(mode="json") if hasattr(profile, "model_dump") else dict(profile or {})
     values = dict(lead.get("field_values") or {})

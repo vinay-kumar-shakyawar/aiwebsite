@@ -113,10 +113,10 @@ export default function Brain() {
     } catch (e) { toast.error(formatError(e.response?.data?.detail || "The brain could not be saved. Try again.")); return false; }
     finally { setBusy(""); }
   };
-  const save = () => put(stripEmpty(draft), "Business brain saved");
+  const save = () => put(stripEmpty(draft), "Brain saved");
   const retrain = async () => {
     setBusy("train");
-    try { await api.post(`/workspaces/${ws.id}/rebrain`); await refresh(); toast.success("Reading the website. The business brain updates in about a minute."); }
+    try { await api.post(`/workspaces/${ws.id}/rebrain`); await refresh(); toast.success("Reading the website. The Brain updates in about a minute."); }
     catch (e) { toast.error(formatError(e.response?.data?.detail || "Re-training could not start.")); }
     finally { setBusy(""); }
   };

@@ -254,7 +254,7 @@ test("the playbook shows what the agent already knows, where it came from, what 
   expect([...container.querySelectorAll(".ap-missing li span")].map((node) => node.textContent)).toEqual(["Your prices", "Questions for the first call"]);
   expect(container.querySelector(".ap-missing a").getAttribute("href")).toBe("/app/w/w1/brain");
   const section = (key) => container.querySelector(`[data-testid="section-${key}"]`);
-  expect(section("business").textContent).toContain("From your Business brain");
+  expect(section("business").textContent).toContain("From your Brain");
   expect(section("goal").textContent).toContain("Ready-made for this job");
   expect(section("tone").textContent).toContain("You wrote this");
   expect([...section("business").querySelectorAll("button")].map((node) => node.textContent)).not.toContain("Edit");

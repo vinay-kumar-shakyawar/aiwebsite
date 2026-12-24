@@ -54,7 +54,7 @@ def normalize_brain_organization(brain, crawl):
 
 
 async def build_brain(model_id, crawl):
-    prompt = f"""Analyse this crawled website content and produce the business Brain.
+    prompt = f"""Analyse this crawled website content and produce the Brain.
 
 CRAWLED CONTENT (from {crawl['page_count']} pages):
 {crawl['combined_text']}

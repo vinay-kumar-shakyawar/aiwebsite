@@ -11,7 +11,7 @@ import "./Crew.css";
 import "./CrewFlow.css";
 import "./AgentPage.css";
 
-const SOURCE = { brain: ["From your Business brain", "brain"], "pre-built": ["Ready-made for this job", "built"], you: ["You wrote this", "you"],
+const SOURCE = { brain: ["From your Brain", "brain"], "pre-built": ["Ready-made for this job", "built"], you: ["You wrote this", "you"],
   setting: ["Your settings", "brain"], missing: ["Missing", "missing"] };
 
 function SectionEdit({ section, busy, onSave, onClose }) {
@@ -37,7 +37,7 @@ function QuestionsEdit({ questions, busy, onSave, onClose }) {
 
 function Playbook({ page, base, onEdit, onQuestions, onReset, onKnows, onInstructions }) {
   const { playbook, agent } = page;
-  const fix = (item) => item.fix === "brain" ? <Link className="cw-btn" to={`${base}/brain`}>Add in Business brain</Link>
+  const fix = (item) => item.fix === "brain" ? <Link className="cw-btn" to={`${base}/brain`}>Add in Brain</Link>
     : item.fix === "questions" ? <button type="button" className="cw-btn" onClick={onQuestions}>Add questions</button>
     : <button type="button" className="cw-btn" onClick={onInstructions}>Describe the job</button>;
   return <div className="ap-play">
@@ -56,7 +56,7 @@ function Playbook({ page, base, onEdit, onQuestions, onReset, onKnows, onInstruc
           <footer>
             {section.editable && <button type="button" className="cw-text" onClick={() => onEdit(section)}>Edit</button>}
             {section.source === "you" && <button type="button" className="cw-text" onClick={() => onReset(section)}>Use the ready-made text</button>}
-            {(section.key === "business" || section.key === "customers") && <Link className="cw-text" to={`${base}/brain`}>Change in Business brain</Link>}
+            {(section.key === "business" || section.key === "customers") && <Link className="cw-text" to={`${base}/brain`}>Change in Brain</Link>}
             {section.key === "questions" && <button type="button" className="cw-text" onClick={onQuestions}>Edit questions</button>}
           </footer>
         </article>;

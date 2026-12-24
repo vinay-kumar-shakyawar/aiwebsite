@@ -53,7 +53,7 @@ export default function AdminPlanLimits() {
         <thead><tr><th scope="col">Add-on</th><th scope="col">For plan</th><th scope="col">India price / month</th></tr></thead>
         <tbody>{data.addons.map((addon) => <tr key={addon.id}><th scope="row">{addon.label}</th><td>{addon.plan_name}</td><td>₹{addon.price.toLocaleString("en-IN")}</td></tr>)}</tbody>
       </table></div>
-      <p className="ad-foot">One AI credit is {(data.tokens_per_credit ?? 1000).toLocaleString()} tokens of AI work (AI Manager, business brain, daily plan, qualification), counted per calendar month across an owner’s workspaces. Credits are reported to the customer only: nothing is blocked or charged when they run out. The number of automations per plan is fixed in the product (Free 1, Growth 1, Growth Pro unlimited).</p>
+      <p className="ad-foot">One AI credit is {(data.tokens_per_credit ?? 1000).toLocaleString()} tokens of AI work (AI Manager, Brain, daily plan, qualification), counted per calendar month across an owner’s workspaces. Credits are reported to the customer only: nothing is blocked or charged when they run out. The number of automations per plan is fixed in the product (Free 1, Growth 1, Growth Pro unlimited).</p>
       <p className="ad-foot">Add-ons are fixed here because each one is tied to an add-on product in Dodo Payments. Their prices in other countries follow the Growth price of that region.</p>
     </>}
     {editing && <LimitForm plan={editing} onClose={() => setEditing(null)} onSaved={(next) => { setData(next); setEditing(null); }} />}

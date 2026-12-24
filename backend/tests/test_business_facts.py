@@ -1,4 +1,4 @@
-"""The Business brain summary every agent reads, and the places that now read it live."""
+"""The Brain summary every agent reads, and the places that now read it live."""
 from business_facts import business_facts, facts
 from crm import effective_organization
 from lead_context import deterministic_lead_context

@@ -54,7 +54,7 @@ const summary = () => ({
 const briefing = () => ({ generated_at: iso(0), profile_ready: false, active_opportunities: 14, overdue_tasks: 5, stale_leads: 12, known_pipeline_value: null, unpriced_opportunities: 14, capped: false,
   priorities: [{ lead_id: "l1", name: "Rishabh Katiyar", stage: "ai_qualified", owner: "Unassigned", next_action: "Review the outstanding commitment.", signals: [{ reason: "2 pending actions are overdue." }] }] });
 const checklist = () => ({ done: 1, total: 2, next: { key: "strategy", title: "Build your sales strategy" },
-  items: [{ key: "brain", title: "Train your Business Brain", done: true, href: "/old" }, { key: "strategy", title: "Build your sales strategy", description: "A month-by-month plan.", done: false, minutes: 6, href: "/app/w/w1/setup" }] });
+  items: [{ key: "brain", title: "Train your Brain", done: true, href: "/old" }, { key: "strategy", title: "Build your sales strategy", description: "A month-by-month plan.", done: false, minutes: 6, href: "/app/w/w1/setup" }] });
 
 const setupStatus = () => ({ items: [
   { key: "voice", level: "blocking", title: "No voice agent is connected, so the AI cannot call your leads.", how: "Connect your own Sarvam agent.", action: "Set up voice agent", href: "/app/w/w1/agents/voice", dismissible: false },
@@ -224,7 +224,7 @@ test("first time: only the set-up card is live, voice agent first, optional step
   const firstTime = { done: 1, total: 5, next: { key: "voice", title: "Set up your voice agent" }, required_done: 0, required_total: 2, items: [
     { key: "voice", title: "Set up your voice agent", description: "Start the free trial.", done: false, required: true, minutes: 5 },
     { key: "strategy", title: "Build your sales strategy", done: false, required: true, minutes: 6 },
-    { key: "brain", title: "Train your Business Brain", done: true },
+    { key: "brain", title: "Train your Brain", done: true },
     { key: "lead_source", title: "Connect a lead source", done: false },
     { key: "sms", title: "Enable SMS", done: false, optional: true },
   ] };

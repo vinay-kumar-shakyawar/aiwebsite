@@ -67,11 +67,11 @@ export function catalogItems(modules) {
   ];
 }
 
-/** The main destinations of the SalesMars sidebar: the six of the design plus Business brain, with one catalogue item per module. */
+/** The main destinations of the SalesMars sidebar: the six of the design plus Brain, with one catalogue item per module. */
 export function mainNavigation(modules) {
   return [
     { key: "manager", label: "Home", to: "" },
-    { key: "brain", label: "Business Brain", to: "brain" },
+    { key: "brain", label: "Brain", to: "brain" },
     { key: "leads", label: "Leads", to: "leads" },
     { key: "followups", label: "Follow-Ups", to: "follow-ups" },
     { key: "crew", label: "AI Crew", to: "agents" },
@@ -253,7 +253,7 @@ export default function WorkspaceLayout() {
   useEffect(() => { loadBootstrap(); }, [loadBootstrap]);
   useEffect(() => { if (isOwner) { loadCounts(); loadPlan(); } }, [isOwner, loadCounts, loadPlan]);
   // Sidebar numbers: at once when a lead or follow-up changes in this tab, otherwise every 5 minutes at most (new leads
-  // from a sheet or form). The whole workspace (it carries the business brain) every 15 minutes: changes made in this
+  // from a sheet or form). The whole workspace (it carries the Brain) every 15 minutes: changes made in this
   // tab reload it straight away. Nothing is asked while the tab is hidden; coming back catches up if it is stale.
   useLiveRefresh(loadCounts, { enabled: isOwner, idleMs: 300000, events: ["arevei:follow-up-changed", "arevei:lead-metrics-changed"] });
   useLiveRefresh(refresh, { enabled: isOwner, idleMs: 900000, staleMs: 300000 });
@@ -266,7 +266,7 @@ export default function WorkspaceLayout() {
     const id = setTimeout(fetchPages, 2500);
     return () => clearTimeout(id);
   }, [isOwner]);
-  // While the business brain is being built: 3s, 5s, 10s, 30s, then each minute, until it is ready.
+  // While the Brain is being built: 3s, 5s, 10s, 30s, then each minute, until it is ready.
   useLiveRefresh(refresh, { busy: true, enabled: ws?.brain_status === "building" });
 
   const changeModel = async (modelId) => {

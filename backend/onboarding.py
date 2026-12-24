@@ -279,7 +279,7 @@ def prefill(ws, key):
 
 
 def brain_from_quick_start(ws, company=None, offer=None, ideal_customer=None):
-    """The Business brain with what the owner confirmed on quick start written into it (its one home), or None if unchanged.
+    """The Brain with what the owner confirmed on quick start written into it (its one home), or None if unchanged.
 
     The offer becomes the brain's offers list and the customer the first ICP's name, but only when the owner typed
     something other than what quick start showed them from the brain, so a richer brain is never flattened.
@@ -661,7 +661,7 @@ async def save_quick_start(ws_id: str, request: Request, body: QuickStartInput):
         if not body.company.strip():
             raise HTTPException(422, "Add your company name")
         updates.update({"name": body.company.strip(), "quick_start.confirmed_at": now_iso()})
-    # The Business brain is the one home every agent reads: what was confirmed here goes into it.
+    # The Brain is the one home every agent reads: what was confirmed here goes into it.
     brain = brain_from_quick_start(ws, body.company, body.offer, body.ideal_customer)
     if brain is not None and ws.get("brain_status") != "building":
         updates["brain"] = brain
@@ -694,7 +694,7 @@ def checklist_items(facts, ws_id):
          "done": bool(facts.get("voice_ready")), "href": f"{base}/agents/voice", "minutes": 5, "required": True},
         {"key": "strategy", "title": "Build your sales strategy", "description": "Tell the AI how you sell, so every call and follow-up follows your plan.",
          "done": bool(facts.get("strategy")), "href": f"{base}/brain/strategy", "minutes": 6, "required": True},
-        {"key": "brain", "title": "Train your Business Brain", "description": "So every AI answer sounds like your business.",
+        {"key": "brain", "title": "Train your Brain", "description": "So every AI answer sounds like your business.",
          "done": facts.get("brain_status") == "ready", "href": f"{base}/brain", "minutes": 2},
         {"key": "lead_source", "title": "Connect a lead source", "description": "A website form or a Google Sheet (Meta lead ads) straight into your leads.",
          "done": bool(facts.get("lead_source")), "href": f"{base}/settings", "minutes": 3},

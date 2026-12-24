@@ -2079,7 +2079,7 @@ def stage_change(doc, status, by="", source="manual"):
 
 
 def lost_reason_update(doc, body, status):
-    """Why a lead was lost, as the owner wrote it. Kept only while the lead is in Lost; the business brain reads it."""
+    """Why a lead was lost, as the owner wrote it. Kept only while the lead is in Lost; the Brain reads it."""
     if status != "lost":
         return {"lost_reason": ""} if doc.get("lost_reason") else {}
     if "lost_reason" not in body:

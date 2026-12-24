@@ -130,7 +130,7 @@ def is_first_call(call_brief):
 
 
 def business_text(profile, business=""):
-    """Business details for a call: the Business brain read live, plus the voice agent's own extra details if any."""
+    """Business details for a call: the Brain read live, plus the voice agent's own extra details if any."""
     extra = str((profile or {}).get("business_details") or "").strip()
     business = str(business or "").strip()
     if business and extra:
@@ -141,7 +141,7 @@ def business_text(profile, business=""):
 def agent_brief(profile, call_brief=None, questions=None, business="", meetings=True):
     """What the trial (master) agent is told for this call.
 
-    `business` is the Business brain summary (business_facts), read when the call starts, so brain edits reach the
+    `business` is the Brain summary (business_facts), read when the call starts, so brain edits reach the
     next call. A first call gets the business's own calling behaviour plus the owner's questions. Any later call gets
     its own purpose first, and the business's behaviour only as tone and rules, so the first-call script is not repeated.
     """

@@ -183,7 +183,7 @@ class ManagerTools(PageTools):
                 result["opportunity_kind"] = lead.get("opportunity_kind") or "initial"
             return result
         if name == "get_business_context":
-            # The same Business brain summary calls and plans read (offer, ideal customers with objections, rules, lessons,
+            # The same Brain summary calls and plans read (offer, ideal customers with objections, rules, lessons,
             # owner notes and uploaded context), plus the raw profile and the plan.
             from business_facts import business_facts, facts
             brain = self.workspace.get("brain") or {}

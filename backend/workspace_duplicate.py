@@ -1,6 +1,6 @@
 """Duplicate a workspace: a new campaign that starts with the setup of an existing one.
 
-Copied: workspace settings, the business brain, sales strategy, CRM setup (stages, fields, templates,
+Copied: workspace settings, the Brain, sales strategy, CRM setup (stages, fields, templates,
 organisation details, tags), qualification profiles, products and services, the AI crew's configuration and
 calling settings (including callback hours and the stage for unreached leads).
 Never copied: leads, calls, payments, team access, lead sources, voice agent or any credential.

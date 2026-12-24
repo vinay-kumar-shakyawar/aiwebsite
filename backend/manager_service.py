@@ -85,7 +85,7 @@ class ManagerService:
 
 
 def with_owner_context(ws):
-    """The brain plus the notes and documents the owner added (Business brain > Extra context)."""
+    """The brain plus the notes and documents the owner added (Brain > Extra context)."""
     from brain_context import owner_context
     extra = owner_context(ws)
     return {**(ws.get("brain") or {}), "owner_context": extra} if extra else ws.get("brain", {})

@@ -14,7 +14,7 @@ _context = ContextVar("ai_usage_context", default={})
 _db = None
 
 PROCESS_LABELS = {
-    "brain_training": "Business brain training",
+    "brain_training": "Brain training",
     "roadmap_strategy": "Roadmap strategy",
     "roadmap_tasks": "Roadmap task planning",
     "manager_chat": "AI Manager chat",

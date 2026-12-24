@@ -44,7 +44,7 @@ async def member_context(request, db, ws_id):
 
 async def accessible_workspaces(db, user):
     import asyncio
-    # The list needs four small fields; a full workspace document carries the whole business brain.
+    # The list needs four small fields; a full workspace document carries the whole Brain.
     owned, memberships = await asyncio.gather(
         db.workspaces.find({"user_id": str(user["_id"])}, WORKSPACE_LIST_FIELDS).sort("created_at", -1).to_list(100),
         db.workspace_memberships.find({"user_id": str(user["_id"]), "active": True}).to_list(100))

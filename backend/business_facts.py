@@ -1,6 +1,6 @@
 """One compact, ordered summary of what the business is, read live by every agent.
 
-The Business brain (`workspaces.brain`) is the single home for what the business sells, to whom and under which rules.
+The Brain (`workspaces.brain`) is the single home for what the business sells, to whom and under which rules.
 Calls, lead plans, the daily plan and the AI Manager all read it through this module, so an edit on the Brain page
 reaches the very next call or plan. Older copies (quick start answers, the sales-strategy answers) are used only when
 the brain has nothing for that line.

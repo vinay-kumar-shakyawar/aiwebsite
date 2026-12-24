@@ -68,7 +68,7 @@ export default function Dashboard() {
         {menu && <div className="wp-menu" role="dialog" aria-label="Account"><p><b>{user?.name || "Account"}</b><span>{user?.email}</span></p>
           <button type="button" data-testid="side-logout" onClick={() => { logout(); nav("/"); }}>Log out</button></div>}</div></header>
     <main className="wp-main">
-      <div><h1>{first ? "Create your first workspace" : "Choose a workspace"}</h1><p>1 workspace = 1 campaign. Each has its own leads, AI crew and business brain.</p></div>
+      <div><h1>{first ? "Create your first workspace" : "Choose a workspace"}</h1><p>1 workspace = 1 campaign. Each has its own leads, AI crew and Brain.</p></div>
       {own.length > 0 && <section aria-labelledby="wp-own" className="wp-group"><h2 id="wp-own">Your Workspaces</h2>{own.map(row)}</section>}
       {shared.length > 0 && <section aria-labelledby="wp-shared" className="wp-group"><h2 id="wp-shared">Shared with You</h2>{shared.map(row)}</section>}
       <form className="wp-card" onSubmit={create} data-testid="create-workspace-form">

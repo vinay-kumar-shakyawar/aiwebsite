@@ -603,7 +603,7 @@ def strategy_prompt(ws, settings, stats, candidates, now, agents=None, channels=
                     "taught_by_owner": clean("; ".join(memory_lines(agent, 8, 120)), 500)}.items() if value})
     profile = ws.get("sales_profile") or {}
     local = now.astimezone(zone_of(settings))
-    # What the business sells, to whom, its rules, lessons and the owner's notes: one summary from the Business brain.
+    # What the business sells, to whom, its rules, lessons and the owner's notes: one summary from the Brain.
     business = {"name": ws.get("name"), "about": business_facts(ws, limit=3500),
                 "team": clean(profile.get("team_capacity"), 300), "monthly_revenue_target": profile.get("monthly_revenue_target"),
                 "current_sales_strategy": clean(ws.get("strategy_summary"), 600)}

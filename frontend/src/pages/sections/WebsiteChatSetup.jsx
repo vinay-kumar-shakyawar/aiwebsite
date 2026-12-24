@@ -159,7 +159,7 @@ export default function WebsiteChatSetup() {
   if (!data) return <div className="sk-stack" role="status" aria-label="Loading"><Card height={120} lines={2} /><Card height={220} lines={4} /></div>;
   const pageName = (id) => data.booking_pages.find((page) => page.id === id)?.name;
   return <div>
-    <p className="ls-notice" data-tone="ok">Answered by the <Link to={`/app/w/${ws.id}/agents`}>Website chat agent</Link> of your AI crew, from your Business brain and what you teach it. AI replies count towards your AI credits.</p>
+    <p className="ls-notice" data-tone="ok">Answered by the <Link to={`/app/w/${ws.id}/agents`}>Website chat agent</Link> of your AI crew, from your Brain and what you teach it. AI replies count towards your AI credits.</p>
     <div className="st-head" style={{ marginTop: 12 }}><h2 style={{ fontSize: 16 }}>Chats</h2>
       <button type="button" className="st-btn" data-kind="primary" onClick={() => setEditing("new")}>New chat</button></div>
     {!data.items.length ? <div className="ls-empty" style={{ marginTop: 12 }}>No website chat yet. Create one, then paste its script on your website.</div>

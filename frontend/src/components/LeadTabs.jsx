@@ -167,7 +167,7 @@ function Fields({ base, lead, fields, disabled, onLead }) {
  * The lead's eight tabs, shared by the Leads side panel and the lead's full view.
  * `onLead` receives the changed lead (or the changed part of it); `onChanged` tells the page its lists are out of date.
  */
-/** Optional: why a Lost lead was lost. The business brain reads it when it learns from lost deals. */
+/** Optional: why a Lost lead was lost. The Brain reads it when it learns from lost deals. */
 function LostReason({ saved, disabled, onSave }) {
   const [text, setText] = useState(saved);
   return <form className="lt-lost" onSubmit={(event) => { event.preventDefault(); onSave(text.trim()); }}>

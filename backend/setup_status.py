@@ -69,9 +69,9 @@ def build_items(facts, ws_id):
     # ---- setup still open
     brain = facts.get("brain_status")
     if brain not in ("ready", "building"):
-        items.append(item("brain", "setup", "Your business brain is not trained, so the AI does not know your business yet." if brain != "error"
-                          else "Your AI Manager could not read your website, so the business brain is empty.",
-                          "Add your website or fill in the basics yourself.", "Open business brain", f"{base}/brain"))
+        items.append(item("brain", "setup", "Your Brain is not trained, so the AI does not know your business yet." if brain != "error"
+                          else "Your AI Manager could not read your website, so the Brain is empty.",
+                          "Add your website or fill in the basics yourself.", "Open Brain", f"{base}/brain"))
     if not facts.get("lead_source"):
         items.append(item("lead_source", "setup", "No lead source is connected, so leads have to be added by hand.",
                           "Connect a Google Sheet (Meta lead ads or any sheet) or a website form.", "Connect a source", f"{base}/settings"))

@@ -799,7 +799,7 @@ async def save_playbook(db, ws_id, ws, agent_id, body):
         change = {"$set": {f"playbook_edits.{body.section}": text, "updated_at": utcnow()}} if text else {"$unset": {f"playbook_edits.{body.section}": ""}, "$set": {"updated_at": utcnow()}}
         await db.ai_agents.update_one({"_id": agent["_id"], "workspace_id": ws_id}, change)
     else:
-        raise HTTPException(422, "This part of the playbook comes from the Business brain; change it there")
+        raise HTTPException(422, "This part of the playbook comes from the Brain; change it there")
     ws = await db.workspaces.find_one({"_id": ObjectId(ws_id)}) or ws
     return await agent_page(db, ws_id, ws, agent_id)
 

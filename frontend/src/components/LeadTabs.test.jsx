@@ -230,7 +230,7 @@ test("the owner tabs never call a team-member endpoint", async () => {
   expect(urls.every((url) => !url.includes("/sales-portal"))).toBe(true);
 });
 
-test("a Lost lead can be given an optional reason, saved on the lead for the business brain to read", async () => {
+test("a Lost lead can be given an optional reason, saved on the lead for the Brain to read", async () => {
   await render(LEAD);
   await openTab("Details");
   expect(container.querySelector(".lt-lost")).toBeNull();   // asked only for Lost leads

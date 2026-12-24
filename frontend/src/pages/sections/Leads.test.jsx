@@ -81,12 +81,13 @@ test("the pipeline shows a column per open stage with a few leads and a way to s
   mockParams = new URLSearchParams("view=pipeline");
   await render();
   const columns = [...container.querySelectorAll(".ld-col")];
-  expect(columns.map((column) => column.querySelector(".ld-col-head").textContent)).toEqual(["NEW14", "QUALIFIED1", "WON0"]);
-  expect(columns[0].textContent).toContain("Meera JoshiAtlas LearningAI call in progress");
+  expect(columns.map((column) => column.querySelector(".ld-col-top").textContent)).toEqual(["NEW14", "QUALIFIED1", "WON0"]);
+  expect(columns[0].textContent).toContain("Meera JoshiAtlas LearningLast response—Next actionAI call in progress");
   expect(columns[0].textContent).toContain("Show 13 more");
   expect(api.get).toHaveBeenCalledWith("/workspaces/w1/crm/leads", { params: { status: "new", page: 1, limit: 3 } });
   expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
-  expect(container.querySelector(".ld-hint").textContent).toBe("Drag a card to change its stage");
+  expect(container.querySelector(".ld-hint")).toBeNull();   // the drag hint shows when you hover a card
+  expect(columns[0].querySelector(".ld-card").getAttribute("title")).toBe("Drag this card to another stage to change its stage, or use Move to…");
   expect(container.querySelector(".ld-value").textContent).toMatch(/^Pipeline value .*12,500/);
   // The Calling button sits in the header row beside Add lead and opens Settings › CRM settings › Calling.
   const calling = container.querySelector(".ld-head-actions .ld-calling");
@@ -371,6 +372,32 @@ test("Add note on a row opens a note box and saves the note on that lead without
 test("in the pipeline a stage tab narrows the board to that stage", async () => {
   mockParams = new URLSearchParams("view=pipeline&stage=ai_qualified");
   await render();
-  expect([...container.querySelectorAll(".ld-col")].map((column) => column.querySelector(".ld-col-head").textContent)).toEqual(["QUALIFIED1"]);
+  expect([...container.querySelectorAll(".ld-col")].map((column) => column.querySelector(".ld-col-top").textContent)).toEqual(["QUALIFIED1"]);
   expect(container.querySelector('.ld-head [aria-selected="true"]').textContent).toMatch(/^Qualified /);
+});
+
+test("each pipeline card has last response, next action, Add note and Follow up; a column can tick all and act on them", async () => {
+  mockParams = new URLSearchParams("view=pipeline");
+  window.confirm = jest.fn(() => true);
+  await render();
+  let column = container.querySelectorAll(".ld-col")[0];
+  const card = column.querySelector(".ld-card");
+  expect([...card.querySelectorAll(".ld-card-label")].map((label) => label.textContent)).toEqual(["Last response", "Next action"]);
+  expect([...card.querySelectorAll(".ld-card-actions button")].map((node) => node.textContent)).toEqual(["Add note", "Follow up"]);
+  await act(async () => card.querySelector(".ld-card-actions button").click());
+  expect(document.querySelector('[role="dialog"]').textContent).toContain("Add a note for");
+  await act(async () => [...document.querySelectorAll('[role="dialog"] button')].find((node) => node.textContent === "Cancel").click());
+  // Select all in the column shows its actions.
+  await act(async () => column.querySelector('.ld-col-all input').click());
+  column = container.querySelectorAll(".ld-col")[0];
+  const bar = column.querySelector(".ld-col-bulk");
+  expect(bar.querySelector("b").textContent).toBe(`${column.querySelectorAll(".ld-card").length} selected`);
+  expect([...bar.querySelectorAll("button")].map((node) => node.textContent)).toEqual(["Follow up", "Add note", "Move to Trash", "Clear"]);
+  await act(async () => [...bar.querySelectorAll("button")].find((node) => node.textContent === "Add note").click());
+  expect(document.querySelector('[role="dialog"] h2').textContent).toMatch(/^Add a note to \d+ leads?$/);
+  await act(async () => [...document.querySelectorAll('[role="dialog"] button')].find((node) => node.textContent === "Cancel").click());
+  api.post.mockResolvedValue({ data: { updated: 3, failed: [] } });
+  await act(async () => [...container.querySelectorAll(".ld-col")[0].querySelectorAll(".ld-col-bulk button")].find((node) => node.textContent === "Move to Trash").click());
+  await flush();
+  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/crm/leads/bulk", expect.objectContaining({ action: "archive" }));
 });

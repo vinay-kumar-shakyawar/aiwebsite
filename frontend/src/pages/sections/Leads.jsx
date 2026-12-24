@@ -425,8 +425,58 @@ function LeadPanel({ base, wsId, leadId, settings, currency, revision, snapshot,
   </section>;
 }
 
-function Pipeline({ base, stages, counts, onOpen, onMoved, revision, search, filters }) {
+/** What the lead last said, the same on the list and on a pipeline card. */
+function LastResponse({ snapshot }) {
+  return snapshot?.last_response ? <><p>{snapshot.last_response}</p><p>{[snapshot.last_response_source, dayLabel(snapshot.last_response_at)].filter(Boolean).join(" · ")}</p></> : <p className="ld-muted">—</p>;
+}
+
+/** The next step for the lead and who takes it, the same on the list and on a pipeline card. */
+function NextAction({ lead, snapshot, action }) {
+  const next = snapshot?.next_action;
+  const [line, tone] = leadStatusLine(lead, snapshot);
+  const [owner, ownerTone] = nextOwner(lead, snapshot, action);
+  const ownerText = owner && <span className="ld-owner" data-owner={ownerTone}> · {owner}</span>;
+  if (next) return <><p><b>{next.title}</b></p><p><span data-tone={tone}>{dayLabel(next.due_at, true)}</span>{ownerText}</p></>;
+  if (snapshot?.meeting && action?.status !== "awaiting_approval") return <p><span data-tone={tone}>{line}</span></p>;
+  if (action) return <><p><b>{action.purpose_label || action.reason || `AI ${action.kind}`}</b></p><p><span data-tone={action.status === "awaiting_approval" ? "warn" : "amber"}>{action.status === "awaiting_approval" ? "Waiting for your yes" : action.scheduled_for ? dayLabel(action.scheduled_for, true) : "Today"}</span>{ownerText}</p></>;
+  return line ? <p><span data-tone={tone}>{line}</span>{ownerText}</p> : <p className="ld-muted">—</p>;
+}
+
+/** One note or one follow-up for several leads at once, saved lead by lead. */
+function BulkAdd({ base, kind, leads, onClose, onSaved }) {
+  const [text, setText] = useState("");
+  const [when, setWhen] = useState("");
+  const [busy, setBusy] = useState(false);
+  const note = kind === "note";
+  const count = `${leads.length} lead${leads.length === 1 ? "" : "s"}`;
+  const save = async () => {
+    setBusy(true);
+    const results = await Promise.allSettled(leads.map((lead) => (note ? api.post(`${base}/leads/${lead.id}/notes`, { body: text.trim() })
+      : api.post(`${base}/leads/${lead.id}/reminders`, { title: text.trim(), note: "", due_at: inputToUtc(when) }))));
+    const failed = results.filter((result) => result.status === "rejected");
+    const saved = leads.length - failed.length;
+    if (saved) toast.success(`${note ? "Note" : "Follow-up"} added to ${saved} lead${saved === 1 ? "" : "s"}`);
+    if (failed.length) toast.error(`${failed.length} could not be saved: ${formatError(failed[0].reason?.response?.data?.detail || failed[0].reason?.message)}`);
+    if (!note && saved) window.dispatchEvent(new Event("arevei:follow-up-changed"));
+    onSaved();
+  };
+  return <div className="sm ld-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="ld-dialog" role="dialog" aria-modal="true" aria-labelledby="ld-bulk-title">
+      <h2 id="ld-bulk-title">{note ? `Add a note to ${count}` : `Follow up with ${count}`}</h2>
+      {note ? <label className="sm-field">Note<textarea className="sm-input ld-note-input" autoFocus rows={5} value={text} maxLength={5000} onChange={(event) => setText(event.target.value)} placeholder="The same note is added to each lead" /></label>
+        : <><label className="sm-field">What to do<input className="sm-input" autoFocus value={text} maxLength={200} onChange={(event) => setText(event.target.value)} placeholder="Call to share the proposal" /></label>
+          <label className="sm-field">When<input className="sm-input" type="datetime-local" value={when} onChange={(event) => setWhen(event.target.value)} /></label></>}
+      <div className="ld-dialog-actions"><button type="button" className="ld-btn" onClick={onClose}>Cancel</button>
+        <button type="button" className="ld-btn" data-kind="primary" disabled={busy || !text.trim() || (!note && !when)} onClick={save}>{busy ? "Saving…" : note ? "Save note" : "Save follow-up"}</button></div>
+    </div></div>;
+}
+
+const CARD_TIP = "Drag this card to another stage to change its stage, or use Move to…";
+
+function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, revision, search, filters, aiActions = {}, onNote, onFollowUp, onBulk }) {
   const [columns, setColumns] = useState({}); // stage -> { items, limit }
+  const [picked, setPicked] = useState({}); // stage -> ticked lead ids
+  const [busy, setBusy] = useState("");
   const [drag, setDrag] = useState(null); // { id, from }
   const [over, setOver] = useState("");
   const load = useCallback((stage, limit) => cachedGet(`${base}/leads`, { params: { ...filters, status: stage, page: 1, limit, ...(search ? { search } : {}) } },
@@ -434,6 +484,21 @@ function Pipeline({ base, stages, counts, onOpen, onMoved, revision, search, fil
   const keys = stages.map((stage) => stage.key).join(",");
   useEffect(() => { keys.split(",").filter(Boolean).forEach((stage) => load(stage, 3)); }, [keys, load, revision]);
   const snapshots = useSnapshots(base, Object.values(columns).flatMap((column) => column.items), revision);
+  useEffect(() => { setPicked({}); }, [revision]);
+  const reloadAll = () => Object.entries(columns).forEach(([stage, column]) => load(stage, column.limit || 3));
+  const ticked = (stage) => (picked[stage] || []).filter((id) => (columns[stage]?.items || []).some((lead) => lead.id === id));
+  const tick = (stage, id) => setPicked((current) => { const now = current[stage] || []; return { ...current, [stage]: now.includes(id) ? now.filter((item) => item !== id) : [...now, id] }; });
+  const tickAll = (stage, on) => setPicked((current) => ({ ...current, [stage]: on ? (columns[stage]?.items || []).map((lead) => lead.id) : [] }));
+  const bulk = async (stage, body, done) => {
+    const ids = ticked(stage);
+    setBusy(stage);
+    try {
+      const { data } = await api.post(`${base}/leads/bulk`, { ...body, lead_ids: ids });
+      if (data.updated) toast.success(`${data.updated} lead${data.updated === 1 ? "" : "s"} ${done}`);
+      if (data.failed?.length) toast.error(`${data.failed.length} could not be changed: ${data.failed[0].detail}`);
+      setPicked((current) => ({ ...current, [stage]: [] })); reloadAll(); onMoved();
+    } catch (e) { fail(e); } finally { setBusy(""); }
+  };
   const move = async (id, from, to) => {
     if (!to || to === from) return;
     try {
@@ -442,18 +507,33 @@ function Pipeline({ base, stages, counts, onOpen, onMoved, revision, search, fil
       [from, to].forEach((stage) => load(stage, columns[stage]?.limit || 3)); onMoved();
     } catch (e) { fail(e); }
   };
+  const allStates = allStages;
   return <div className="ld-board">{stages.map((stage) => {
     const column = columns[stage.key];
     const total = column?.total ?? counts[stage.key] ?? 0;
+    const chosen = ticked(stage.key);
+    const chosenLeads = (column?.items || []).filter((lead) => chosen.includes(lead.id));
     return <section key={stage.key} aria-label={stage.label} className="ld-col" data-over={over === stage.key || undefined}
       onDragOver={(event) => { if (drag) { event.preventDefault(); if (over !== stage.key) setOver(stage.key); } }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(""); }}
       onDrop={(event) => { event.preventDefault(); const moved = drag; setDrag(null); setOver(""); if (moved) move(moved.id, moved.from, stage.key); }}>
-      <p className="ld-col-head" data-tone={stageTone(stage.key)}>{stage.label.toUpperCase()}<span>{total}</span></p>
-      {(column?.items || []).map((lead) => { const [line, tone] = leadStatusLine(lead, snapshots[lead.id]); return <div key={lead.id} className="ld-card" draggable data-dragging={drag?.id === lead.id || undefined}
+      <div className="ld-col-top"><label className="ld-col-all">{column?.items.length > 0 && <input type="checkbox" aria-label={`Select all leads in ${stage.label}`} checked={chosen.length > 0 && chosen.length === column.items.length} onChange={(event) => tickAll(stage.key, event.target.checked)} />}
+        <span className="ld-col-head" data-tone={stageTone(stage.key)}>{stage.label.toUpperCase()}</span></label><span className="ld-col-count">{total}</span></div>
+      {chosen.length > 0 && <div className="ld-col-bulk" role="group" aria-label={`Actions for the selected leads in ${stage.label}`}><b>{chosen.length} selected</b>
+        <select className="ld-card-move" aria-label={`Change stage of the selected leads in ${stage.label}`} disabled={busy === stage.key} value="" onChange={(event) => event.target.value && bulk(stage.key, { action: "stage", status: event.target.value }, "moved")}>
+          <option value="">Change stage…</option>{allStates.filter((item) => item.key !== stage.key).map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
+        <button type="button" className="ld-mini" onClick={() => onBulk?.("followUp", chosenLeads)}>Follow up</button>
+        <button type="button" className="ld-mini" onClick={() => onBulk?.("note", chosenLeads)}>Add note</button>
+        <button type="button" className="ld-mini" disabled={busy === stage.key} onClick={() => window.confirm(`Move ${chosen.length} lead${chosen.length === 1 ? "" : "s"} to Trash? You can restore them from the Trash filter.`) && bulk(stage.key, { action: "archive" }, "moved to Trash")}>Move to Trash</button>
+        <button type="button" className="sm-link" onClick={() => tickAll(stage.key, false)}>Clear</button></div>}
+      {(column?.items || []).map((lead) => { const snapshot = snapshots[lead.id]; const [line, tone] = leadStatusLine(lead, snapshot); return <div key={lead.id} className="ld-card" title={CARD_TIP} draggable data-dragging={drag?.id === lead.id || undefined} data-picked={chosen.includes(lead.id) || undefined}
         onClick={(event) => { if (!ownControl(event)) onOpen(lead.id); }}
         onDragStart={(event) => { event.dataTransfer?.setData("text/plain", lead.id); if (event.dataTransfer) event.dataTransfer.effectAllowed = "move"; setDrag({ id: lead.id, from: stage.key }); }} onDragEnd={() => { setDrag(null); setOver(""); }}>
-        <button type="button" className="ld-card-open" onClick={() => onOpen(lead.id)}><span>{leadName(lead)}</span><span>{company(lead) || source(lead)}</span>{line && <span data-tone={tone}>{line}</span>}</button>
-        <select className="ld-card-move" aria-label={`Move ${leadName(lead)} to another stage`} value="" onChange={(event) => move(lead.id, stage.key, event.target.value)}><option value="">Move to…</option>{stages.filter((item) => item.key !== stage.key).map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></div>; })}
+        <div className="ld-card-top"><input type="checkbox" className="ld-card-tick" aria-label={`Select ${leadName(lead)}`} checked={chosen.includes(lead.id)} onChange={() => tick(stage.key, lead.id)} />
+          <button type="button" className="ld-card-open" onClick={() => onOpen(lead.id)}><span>{leadName(lead)}</span><span>{company(lead) || source(lead)}</span>{line && !snapshot && <span data-tone={tone}>{line}</span>}</button></div>
+        {snapshot && <><div className="ld-card-info"><p className="ld-card-label">Last response</p><div className="ld-last"><LastResponse snapshot={snapshot} /></div></div>
+          <div className="ld-card-info"><p className="ld-card-label">Next action</p><NextAction lead={lead} snapshot={snapshot} action={aiActions[lead.id]} /></div></>}
+        <div className="ld-card-actions"><button type="button" className="ld-mini" onClick={() => onNote?.(lead)}>Add note</button><button type="button" className="ld-mini" onClick={() => onFollowUp?.(lead)}>Follow up</button>
+          <select className="ld-card-move" aria-label={`Move ${leadName(lead)} to another stage`} value="" onChange={(event) => move(lead.id, stage.key, event.target.value)}><option value="">Move to…</option>{allStates.filter((item) => item.key !== stage.key).map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></div></div>; })}
       {!column && Math.min(total, 3) > 0 && Array.from({ length: Math.min(total, 3) }, (_, i) => <div key={i} className="ld-card ld-card-wait" aria-hidden="true"><Bone w="65%" h={13} /><Bone w="45%" h={11} /></div>)}
       {column && column.items.length === 0 && <p className="ld-muted ld-empty">No leads here.</p>}
       {column && total > column.items.length && <button type="button" className="ld-show" onClick={() => load(stage.key, column.limit + 10)}>Show {total - column.items.length} more</button>}
@@ -624,8 +704,9 @@ export default function Leads() {
     </>
 
     {error && <p role="alert" className="sm-alert">{error}</p>}
-    {pipeline && <div className="ld-board-info">{pipelineValue && <p className="ld-value">Pipeline value <b>{formatMoneyMinor(pipelineValue.value_minor, pipelineValue.currency)}</b></p>}<p className="ld-hint">Drag a card to change its stage</p></div>}
-    {view === "pipeline" && !selected ? <Pipeline base={base} stages={stage === "all" ? open : open.filter((state) => state.key === stage)} counts={counts} revision={revision} search={search} filters={boardQuery} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => navigate(`/app/w/${ws.id}/leads/${id}`)} /> : selected ? (
+    {pipeline && <div className="ld-board-info">{pipelineValue && <p className="ld-value">Pipeline value <b>{formatMoneyMinor(pipelineValue.value_minor, pipelineValue.currency)}</b></p>}</div>}
+    {view === "pipeline" && !selected ? <Pipeline base={base} stages={stage === "all" ? open : open.filter((state) => state.key === stage)} allStages={open} counts={counts} revision={revision} search={search} filters={boardQuery} aiActions={aiActions}
+      onNote={(lead) => setDialog({ note: lead })} onFollowUp={(lead) => setDialog({ followUp: lead })} onBulk={(kind, list) => setDialog({ bulk: kind, leads: list })} onMoved={() => shell?.reloadCounts?.()} onOpen={(id) => navigate(`/app/w/${ws.id}/leads/${id}`)} /> : selected ? (
       <div className="ld-split">
         <section className="ld-side" aria-label="Leads">
           <ol>{leads.map((lead) => { const [line, tone] = leadStatusLine(lead, snapshots[lead.id]); return <li key={lead.id}><button type="button" aria-current={lead.id === selected || undefined} onClick={() => patch({ lead: lead.id })}>
@@ -644,18 +725,14 @@ export default function Leads() {
       <section aria-label="Leads" className="ld-list" ref={listRef} data-turning={turning || undefined} aria-busy={turning || undefined}><div className="ld-scroll"><table>
         <thead><tr>{ticks && <th scope="col" className="ld-tick"><input type="checkbox" aria-label="Select all leads on this page" checked={allPicked} onChange={() => setPicked(allPicked ? [] : leads.map((lead) => lead.id))} /></th>}<th scope="col">Lead</th><th scope="col">Stage</th><th scope="col">Last response</th><th scope="col">Next action</th><th scope="col"><span className="ld-hidden">Actions</span></th></tr></thead>
         <tbody>
-          {leads.map((lead) => { const snapshot = snapshots[lead.id]; const next = snapshot?.next_action; const action = aiActions[lead.id]; const [line, tone] = leadStatusLine(lead, snapshot); const [owner, ownerTone] = nextOwner(lead, snapshot, action);
-            const ownerText = owner && <span className="ld-owner" data-owner={ownerTone}> · {owner}</span>;
+          {leads.map((lead) => { const snapshot = snapshots[lead.id];
             return <tr key={lead.id} className="ld-row" tabIndex={0} aria-label={`Open ${leadName(lead)}`} data-picked={picked.includes(lead.id) || undefined}
               onClick={(event) => openRow(event, lead.id)} onKeyDown={(event) => rowKey(event, lead.id)}>
               {ticks && <td className="ld-tick"><input type="checkbox" aria-label={`Select ${leadName(lead)}`} checked={picked.includes(lead.id)} onChange={() => toggle(lead.id)} /></td>}
               <td><button type="button" className="ld-name" onClick={() => patch({ lead: lead.id })}>{leadName(lead)}</button><CallResult lead={lead} /><div>{[company(lead), source(lead)].filter(Boolean).join(" · ")}</div></td>
               <td>{filters.trashed ? <StagePill stage={lead.status} states={states} /> : <StageSelect lead={lead} states={states} onChange={changeStage} />}</td>
-              <td className="ld-last">{snapshot?.last_response ? <><p>{snapshot.last_response}</p><p>{[snapshot.last_response_source, dayLabel(snapshot.last_response_at)].filter(Boolean).join(" · ")}</p></> : <p className="ld-muted">—</p>}</td>
-              <td>{next ? <><p><b>{next.title}</b></p><p><span data-tone={tone}>{dayLabel(next.due_at, true)}</span>{ownerText}</p></>
-                : snapshot?.meeting && action?.status !== "awaiting_approval" ? <p><span data-tone={tone}>{line}</span></p>
-                : action ? <><p><b>{action.purpose_label || action.reason || `AI ${action.kind}`}</b></p><p><span data-tone={action.status === "awaiting_approval" ? "warn" : "amber"}>{action.status === "awaiting_approval" ? "Waiting for your yes" : action.scheduled_for ? dayLabel(action.scheduled_for, true) : "Today"}</span>{ownerText}</p></>
-                : line ? <p><span data-tone={tone}>{line}</span>{ownerText}</p> : <p className="ld-muted">—</p>}</td>
+              <td className="ld-last"><LastResponse snapshot={snapshot} /></td>
+              <td><NextAction lead={lead} snapshot={snapshot} action={aiActions[lead.id]} /></td>
               <td>{!filters.trashed && <div className="ld-row-actions"><button type="button" className="ld-mini" onClick={() => setDialog({ note: lead })}>Add note</button><button type="button" className="ld-mini" onClick={() => setDialog({ followUp: lead })}>Follow up</button></div>}</td>
             </tr>; })}
           {data && leads.length === 0 && <tr><td colSpan={columns} className="ld-none">{search || activeFilters || stage !== "all" ? "No leads match. Try another stage or clear the search." : "No leads yet. Add your first lead or connect a lead source in Settings."}</td></tr>}
@@ -680,6 +757,7 @@ export default function Leads() {
     {dialog === "add" && <AddLead base={base} fields={settings.fields || []} onClose={() => setDialog(null)} onSaved={(lead) => { setDialog(null); refresh(); toast.success(`${leadName(lead.lead || lead)} added`); }} />}
     {dialog === "import" && <ImportCsv base={base} fields={settings.fields || []} onClose={() => setDialog(null)} onDone={refresh} />}
     {dialog?.note && <AddNote base={base} lead={dialog.note} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
+    {dialog?.bulk && <BulkAdd base={base} kind={dialog.bulk} leads={dialog.leads} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
     {dialog?.followUp && <FollowUp base={base} lead={dialog.followUp} snapshot={snapshots[dialog.followUp.id]} autoSuggest={dialog.autoSuggest} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); refresh(); }} />}
   </div>;
 }

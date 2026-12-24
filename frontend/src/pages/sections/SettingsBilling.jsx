@@ -6,6 +6,7 @@ import api, { formatError } from "../../lib/api";
 import { money, moneyIn, openBillingPortal } from "../../lib/checkout";
 import { useAuth } from "../../context/AuthContext";
 import SettingsNav, { canManage } from "../../components/SettingsNav";
+import SettingsSections, { useSettingsSection } from "../../components/SettingsSections";
 import { SUPPORT_EMAIL, supportLink } from "../../components/SupportCard";
 import { cachedGet } from "../../lib/cache";
 import Modal from "../../components/Modal";
@@ -96,6 +97,9 @@ function Subscription({ billing, ws, busy, onCancel, onResume }) {
   </section>;
 }
 
+export const BILLING_SECTIONS = [["plan", "Plan"], ["history", "Payment History"], ["payment", "Payment Method"], ["addons", "More Leads or Team Members"]];
+const MEMBER_SECTIONS = BILLING_SECTIONS.filter(([key]) => ["plan", "addons"].includes(key));
+
 export default function SettingsBilling() {
   const { ws } = useOutletContext();
   const { user } = useAuth();
@@ -121,20 +125,22 @@ export default function SettingsBilling() {
     finally { setBusy(false); }
   };
 
-  const nav = <>
+  const sections = owner ? BILLING_SECTIONS : MEMBER_SECTIONS;
+  const section = useSettingsSection(sections);
+  const currentPlan = plan?.current && plan.region && <CurrentPlan plan={plan} ws={ws} />;
+  const addOns = plan?.current && Array.isArray(plan.addons) ? <AddOns plan={plan} /> : <div className="sk-stack" role="status" aria-label="Loading add-ons"><Card height={150} lines={3} /></div>;
+  const page = (content) => <div className="sm st sb">
     <SettingsNav ws={ws} current="billing" />
-    {plan?.current && plan.region && <CurrentPlan plan={plan} ws={ws} />}
-  </>;
-  if (!owner) return <div className="sm st">{nav}<section className="st-card"><h2>Billing</h2><p className="st-muted">Payments and invoices are managed by the workspace owner.</p></section></div>;
-  if (!billing) return <div className="sm st">{nav}{error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading billing"><Card height={150} lines={3} /><Card height={120} lines={2} /><Card height={260} lines={6} /></div>}</div>;
+    <SettingsSections ws={ws} path="settings/billing" sections={sections} current={section} label="Billing">{content}</SettingsSections>
+  </div>;
+  if (section === "addons") return page(addOns);
+  if (!owner) return page(<>{currentPlan}<section className="st-card"><h2>Payments and Invoices</h2><p className="st-muted">Payments and invoices are managed by the workspace owner.</p></section></>);
+  if (!billing) return page(<>{section === "plan" && currentPlan}{error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading billing"><Card height={150} lines={3} /><Card height={260} lines={6} /></div>}</>);
 
   const { payment_method: method, billing: details, payments, subscription } = billing;
-  return <div className="sm st sb">
-    {nav}
-    <div className="st-split">
-      <div className="st-col">
-        <Subscription billing={billing} ws={ws} busy={busy} onCancel={() => setConfirm(true)} onResume={() => change("resume")} />
-        <section className="st-card" aria-labelledby="sb-history">
+  return <>{page(<>
+    {section === "plan" && <>{currentPlan}<Subscription billing={billing} ws={ws} busy={busy} onCancel={() => setConfirm(true)} onResume={() => change("resume")} /></>}
+    {section === "history" && <section className="st-card" aria-labelledby="sb-history">
           <div className="st-head"><h2 id="sb-history">Payment History</h2>{payments.length > 0 && <span>{payments.length} payment{payments.length === 1 ? "" : "s"}</span>}</div>
           {payments.length === 0 ? <p className="st-muted">No payments yet. Each one appears here with its invoice.</p>
             : <div className="st-scroll"><table className="sb-table">
@@ -149,10 +155,10 @@ export default function SettingsBilling() {
               </tr>)}</tbody>
             </table></div>}
           <p className="st-muted sb-foot">Invoices are issued by Dodo Payments with your country’s tax{details?.country === "IN" ? " (GST)" : ""}.</p>
-        </section>
-      </div>
-      <div className="st-col">
+        </section>}
+    {section === "payment" && <>
         <section className="st-card" aria-labelledby="sb-method"><h2 id="sb-method">Payment Method</h2>
+          <p className="st-muted">The card or UPI your plan renews on.</p>
           {method ? <div className="sb-method"><span className="sb-card-mark" aria-hidden="true">{method.kind === "upi" ? "UPI" : (method.brand || "Card").slice(0, 4).toUpperCase()}</span><b>{method.label}</b></div>
             : <p className="st-muted">None yet. It is saved when you pay.</p>}
           {subscription?.can_manage && <button type="button" className="st-btn sb-gap" onClick={() => openBillingPortal().catch((e) => toast.error(e.message))}>Update payment method</button>}
@@ -165,10 +171,8 @@ export default function SettingsBilling() {
             {details?.zipcode && <div><dt>Postcode</dt><dd>{details.zipcode}</dd></div>}
           </dl>
           <p className="st-muted sb-gap">{subscription?.can_manage ? "Change them, or add a tax number, in Update payment method." : "Saved from your payment and used on every invoice."}</p>
-        </section>
-        {plan?.current && Array.isArray(plan.addons) && <AddOns plan={plan} />}
-      </div>
-    </div>
+        </section></>}
+  </>)}
     {confirm && subscription && <Modal title="Cancel Your Subscription?" onClose={() => setConfirm(false)} locked={busy}
       footer={<><button type="button" className="st-btn" onClick={() => setConfirm(false)} disabled={busy}>Keep subscription</button>
         <button type="button" className="st-btn" data-kind="primary" onClick={() => change("cancel")} disabled={busy}>{busy ? <><Loader2 size={14} className="sm-spin" />Cancelling…</> : "Cancel subscription"}</button></>}>
@@ -178,5 +182,5 @@ export default function SettingsBilling() {
         <p className="st-muted">You can resume the subscription any time before {longDay(subscription.period_end)}.</p>
       </div>
     </Modal>}
-  </div>;
+  </>;
 }

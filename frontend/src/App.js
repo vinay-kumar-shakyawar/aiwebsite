@@ -171,8 +171,11 @@ function App() {
                   <Route path="follow-ups" element={<FollowUps />} />
                   <Route path="reports" element={<Reports />} />
                   <Route path="settings/usage" element={<SettingsUsage />} />
+                  <Route path="settings/usage/:section" element={<SettingsUsage />} />
                   <Route path="settings/billing" element={<SettingsBilling />} />
+                  <Route path="settings/billing/:section" element={<SettingsBilling />} />
                   <Route path="settings/workspace" element={<Workspaces />} />
+                  <Route path="settings/workspace/:section" element={<Workspaces />} />
                   <Route path="sales-strategy" element={<Navigate to="../brain/strategy" replace />} />
                   <Route path="customers" element={<Customers />} />
                   <Route path="projects" element={<Projects />} />
@@ -199,11 +202,14 @@ function App() {
                   <Route path="workflows/landing-forms" element={<Navigate to="../settings?source=forms" replace />} />
                   <Route path="setup" element={<Navigate to=".." replace />} />
                   <Route path="settings" element={<SettingsSources />} />
-                  <Route path="settings/voice" element={<SettingsSources />} />
+                  <Route path="settings/integrations/:section" element={<SettingsSources />} />
+                  <Route path="settings/voice" element={<SettingsSources defaultSection="voice" />} />
                   <Route path="settings/support" element={<SettingsSupport />} />
+                  <Route path="settings/support/:section" element={<SettingsSupport />} />
                   <Route path="settings/crm" element={<SettingsCrm />} />
                   <Route path="settings/crm/:section" element={<SettingsCrm />} />
                   <Route path="settings/app" element={<SettingsApp />} />
+                  <Route path="settings/app/:section" element={<SettingsApp />} />
                   <Route path="settings/developer" element={<Navigate to="../settings/usage" replace />} />
                   <Route path="agents" element={<Crew />} />
                   <Route path="agents/team/:agentId" element={<AgentPage />} />

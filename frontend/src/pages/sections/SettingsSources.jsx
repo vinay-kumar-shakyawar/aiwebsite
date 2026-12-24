@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { CalendarCheck, FileSpreadsheet, FileUp, Globe, MessageSquare, UserPlus, Webhook } from "lucide-react";
 import api from "../../lib/api";
 import SettingsNav, { OLD_HASHES } from "../../components/SettingsNav";
+import SettingsSections, { useSettingsSection } from "../../components/SettingsSections";
 import VoiceChannels from "./SettingsVoice";
 import Modal from "../../components/Modal";
 import { apiBase } from "../../components/landingForms/InstallPanel";
@@ -20,6 +21,10 @@ const BookingSetup = lazy(() => import("./BookingPages"));
 const ChatSetup = lazy(() => import("./WebsiteChatSetup"));
 const AddLead = lazy(() => import("./Leads").then((module) => ({ default: module.AddLead })));
 const ImportCsv = lazy(() => import("./Leads").then((module) => ({ default: module.ImportCsv })));
+
+export const INTEGRATION_SECTIONS = [["capture", "Lead Capture"], ["custom", "Custom"], ["voice", "Voice & Channels"]];
+// Older links such as settings#voice or settings/voice#sms open a Voice & Channels panel.
+const VOICE_HASHES = ["voice", "connectors", "sms"];
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const loading = <div className="sk-stack" role="status" aria-label="Loading"><Tiles count={3} height={96} /><Card height={260} lines={6} /></div>;
@@ -59,8 +64,8 @@ function ApiAccess({ forms, onClose, onForms }) {
   </Modal>;
 }
 
-/** Settings › Integrations: lead capture, custom ways to add leads, and voice & channels. */
-export default function SettingsSources() {
+/** Settings › Integrations: lead capture, custom ways to add leads, and voice & channels, one section at a time. */
+export default function SettingsSources({ defaultSection }) {
   const { ws } = useOutletContext();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -73,6 +78,7 @@ export default function SettingsSources() {
   const [fields, setFields] = useState(null);
   const formsDirty = useRef(false);
   const open = params.get("source") || "";   // sheet | forms | booking | chat | api | csv | add
+  const section = useSettingsSection(INTEGRATION_SECTIONS, VOICE_HASHES.includes(window.location.hash.slice(1)) ? "voice" : defaultSection);
 
   useEffect(() => { const to = OLD_HASHES[window.location.hash.slice(1)]; if (to) navigate(`${base}/${to}${window.location.hash}`, { replace: true }); }, [base, navigate]);
   const loadSources = useCallback(() => {
@@ -119,9 +125,8 @@ export default function SettingsSources() {
 
   return <div className="sm st">
     <SettingsNav ws={ws} current="sources" />
-    <div className="ls-main">
-      <div className="st-col">
-        <section className="st-card"><div className="st-head"><h2>Lead Capture</h2></div>
+    <SettingsSections ws={ws} path="settings/integrations" sections={INTEGRATION_SECTIONS} current={section} label="Integrations">
+        {section === "capture" && <section className="st-card"><div className="st-head"><h2>Lead Capture</h2></div>
           <p className="st-muted ls-lead">Where new leads come in. Switching one off keeps its leads.</p>
           <ul className="ls-srcs" aria-label="Lead capture">
             <Source icon={Globe} name="Website Form" pill={formsPill[0]} tone={formsPill[1]}
@@ -137,8 +142,8 @@ export default function SettingsSources() {
               text="New rows in a Google Sheet, such as Meta ad leads, become leads."
               facts={sheetFacts} action={bound ? "Manage" : sheet?.connected ? "Choose Sheet" : "Connect"} primary={Boolean(sheet) && !bound} onAction={() => show("sheet")} />
           </ul>
-        </section>
-        <section className="st-card"><div className="st-head"><h2>Custom</h2></div>
+        </section>}
+        {section === "custom" && <section className="st-card"><div className="st-head"><h2>Custom</h2></div>
           <p className="st-muted ls-lead">Send or add leads your own way.</p>
           <ul className="ls-srcs" aria-label="Custom">
             <Source icon={Webhook} name="Your Own System (API / Webhook)" pill={forms === null ? "Checking…" : forms.length ? "Ready" : "Needs a form"} tone={forms?.length ? "ok" : undefined}
@@ -147,10 +152,9 @@ export default function SettingsSources() {
             <Source icon={FileUp} name="Import a CSV File" text="Upload a list of leads once." action="Import CSV" onAction={() => show("csv")} />
             <Source icon={UserPlus} name="Add One Lead" text="Type in a single lead." action="Add Lead" onAction={() => show("add")} />
           </ul>
-        </section>
-      </div>
-      <VoiceChannels />
-    </div>
+        </section>}
+        {section === "voice" && <VoiceChannels />}
+    </SettingsSections>
 
     {open === "sheet" && <Modal title="Google Sheet (Meta Lead Ads)" subtitle="Connect Google, pick a sheet, map its columns." size="full" data-wide="" onClose={close}>
       <Suspense fallback={loading}><SheetSetup /></Suspense></Modal>}

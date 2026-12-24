@@ -7,9 +7,10 @@ const mockNavigate = jest.fn();
 const WS = { id: "w1", name: "Website leads", website_url: "https://northlight.studio/" };
 const SHELL = { plan: { limits: { team: 3 }, usage: { team: 2 } } };
 let mockParams = new URLSearchParams();
+let mockSection;
 jest.mock("react-router-dom", () => {
   const React = require("react");
-  return { useNavigate: () => mockNavigate, useOutletContext: () => ({ ws: WS, shell: SHELL }),
+  return { useParams: () => ({ section: mockSection }), useNavigate: () => mockNavigate, useOutletContext: () => ({ ws: WS, shell: SHELL }),
     useSearchParams: () => { const [value, set] = React.useState(mockParams); return [value, (next) => set(new URLSearchParams(next))]; },
     Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a> };
 }, { virtual: true });
@@ -43,20 +44,27 @@ beforeEach(() => {
   DATA = fresh(); mockParams = new URLSearchParams();
   api.get.mockImplementation((url) => Promise.resolve({ data: DATA[url] }));
 });
-afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); window.location.hash = ""; });
+afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); window.location.hash = ""; mockSection = undefined; });
 
 test("Integrations lists lead capture, custom ways to add leads and voice & channels, with real state", async () => {
   await act(async () => root.render(<SettingsSources />));
   await flush();
   expect(container.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("Integrations");
-  expect([...container.querySelectorAll(".st-card h2")].map((head) => head.textContent)).toEqual(["Lead Capture", "Custom"]);
+  expect([...container.querySelectorAll('[aria-label="Integrations"] a')].map((link) => link.textContent)).toEqual(["Lead Capture", "Custom", "Voice & Channels"]);
+  expect([...container.querySelectorAll(".st-card h2")].map((head) => head.textContent)).toEqual(["Lead Capture"]);
   const rows = [...container.querySelectorAll(".ls-src")];
-  expect(rows.map((row) => row.querySelector(".ls-src-name").textContent)).toEqual(["Website Form1 form live", "Meeting Booking1 page live", "Website ChatOn", "Google Sheet (Meta Lead Ads)Connected", "Your Own System (API / Webhook)Ready", "Import a CSV File", "Add One Lead"]);
-  expect(rows.map((row) => row.querySelector("button").textContent)).toEqual(["Manage Forms", "Manage", "Manage", "Manage", "Get Address and Key", "Import CSV", "Add Lead"]);
+  expect(rows.map((row) => row.querySelector(".ls-src-name").textContent)).toEqual(["Website Form1 form live", "Meeting Booking1 page live", "Website ChatOn", "Google Sheet (Meta Lead Ads)Connected"]);
+  expect(rows.map((row) => row.querySelector("button").textContent)).toEqual(["Manage Forms", "Manage", "Manage", "Manage"]);
   expect(rows[0].querySelector(".ls-src-facts").textContent).toBe("2 forms · 4 leads received · no submission yet");
   expect(rows[1].querySelector(".ls-src-facts").textContent).toBe("1 booking page · 3 bookings");
   expect(rows[2].querySelector(".ls-src-facts").textContent).toBe("5 conversations · 2 leads");
   expect(rows[3].querySelector(".ls-src-facts").textContent).toBe("Spring campaign · 3 fields mapped · no lead yet");
+  expect(container.querySelector('[data-testid="voice-channels"]')).toBeNull();
+  mockSection = "custom"; await act(async () => root.render(<SettingsSources />));
+  const custom = [...container.querySelectorAll(".ls-src")];
+  expect(custom.map((row) => row.querySelector(".ls-src-name").textContent)).toEqual(["Your Own System (API / Webhook)Ready", "Import a CSV File", "Add One Lead"]);
+  expect(custom.map((row) => row.querySelector("button").textContent)).toEqual(["Get Address and Key", "Import CSV", "Add Lead"]);
+  mockSection = "voice"; await act(async () => root.render(<SettingsSources />));
   expect(container.querySelector('[data-testid="voice-channels"]')).not.toBeNull();
   expect(container.querySelector(".st-people")).toBeNull();    // Team & Access is on the Workspace tab now
   expect(container.querySelector(".sp-support")).toBeNull();   // Contact Us is on Support & Feedback now
@@ -76,11 +84,14 @@ test("a sheet that is chosen but switched off shows as paused; nothing connected
   await act(async () => root.render(<SettingsSources />));
   await flush();
   const rows = [...container.querySelectorAll(".ls-src")];
-  expect(rows.slice(0, 5).map((row) => row.querySelector(".st-pill").textContent)).toEqual(["Not set up", "Not set up", "Not set up", "Not connected", "Needs a form"]);
+  expect(rows.map((row) => row.querySelector(".st-pill").textContent)).toEqual(["Not set up", "Not set up", "Not set up", "Not connected"]);
   expect(rows.slice(0, 3).map((row) => row.querySelector("button").textContent)).toEqual(["Create Form", "Create Page", "Create Chat"]);
+  mockSection = "custom"; await act(async () => root.render(<SettingsSources />));
+  expect(container.querySelector(".ls-src .st-pill").textContent).toBe("Needs a form");
 });
 
 test("each action opens in a dialog on the same page", async () => {
+  mockSection = "custom";
   await act(async () => root.render(<SettingsSources />));
   await flush();
   await act(async () => button("Get Address and Key").click());
@@ -90,6 +101,7 @@ test("each action opens in a dialog on the same page", async () => {
   expect([...dialog.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Diwali page", "Old page"]);
   await act(async () => dialog.querySelector(".md-close").click());
   expect(document.querySelector('[role="dialog"]')).toBeNull();
+  mockSection = "capture"; await act(async () => root.render(<SettingsSources />));
   await act(async () => button("Manage").click());
   await flush();
   dialog = document.querySelector('[role="dialog"]');
@@ -122,6 +134,8 @@ test("an old settings#voice link stays on Integrations, where Voice & Channels o
   window.location.hash = "#voice";
   await act(async () => root.render(<SettingsSources />));
   expect(mockNavigate).not.toHaveBeenCalled();
+  expect(container.querySelector('[aria-label="Integrations"] [aria-current="page"]').textContent).toBe("Voice & Channels");
+  expect(container.querySelector('[data-testid="voice-channels"]')).not.toBeNull();
 });
 
 test("an old settings#billing link opens the Billing tab", async () => {

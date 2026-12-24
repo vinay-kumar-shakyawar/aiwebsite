@@ -4,6 +4,7 @@ import { Building2, Loader2, PackageOpen } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatError } from "../../lib/api";
 import SettingsNav from "../../components/SettingsNav";
+import SettingsSections, { useSettingsSection } from "../../components/SettingsSections";
 import Modal from "../../components/Modal";
 import TeamAccess from "../../components/TeamAccess";
 
@@ -38,6 +39,8 @@ export function BusinessType({ ws, busy, onSave }) {
 const CURRENCIES = ["INR", "USD", "GBP", "EUR", "AED", "AUD", "CAD", "SGD"];
 const host = (url) => String(url || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 
+export const WORKSPACE_SECTIONS = [["workspaces", "Your Workspaces"], ["team", "Team & Access"], ["modules", "Workspace Modules"], ["website", "Currency & Website"]];
+
 export default function Workspaces() {
   const { ws, setWs, refresh, shell } = useOutletContext();
   const navigate = useNavigate();
@@ -50,6 +53,7 @@ export default function Workspaces() {
   useEffect(() => { loadList(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The Business brain page links here with ?edit=website to open the Edit website window straight away.
   const [params, setParams] = useSearchParams();
+  const section = useSettingsSection(WORKSPACE_SECTIONS, params.get("edit") === "website" ? "website" : undefined);
   useEffect(() => { if (params.get("edit") === "website") { editSite(ws); setParams({}, { replace: true }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const editSite = (item) => setSite({ item, url: item.website_url || "", retrain: true });
   const saveSite = async (event) => {
@@ -99,7 +103,6 @@ export default function Workspaces() {
 
   return <div className="sm st">
     <SettingsNav ws={ws} current="workspace" title="Workspaces" subtitle="Each workspace is one campaign." actions={<button type="button" className="st-btn" data-kind="primary" onClick={() => setAdding(true)}>+ New workspace</button>} />
-    <div className="st-banner"><b>One workspace runs one campaign</b> with its own AI agent, questions and lead sources. To run a different campaign, add a workspace — or duplicate one to copy its setup.</div>
     {adding && <Modal as="form" bodyClassName="st" title="New Workspace" subtitle="One workspace runs one campaign." onClose={() => setAdding(false)} locked={busy === "new"} onSubmit={create}
       footer={<><button type="button" className="st-btn" onClick={() => setAdding(false)}>Cancel</button><button type="submit" className="st-btn" data-kind="primary" disabled={busy === "new" || !url.trim()}>{busy === "new" ? "Creating…" : "Create workspace"}</button></>}>
       <label className="sm-field">Website<input className="sm-input" required value={url} onChange={(event) => setUrl(event.target.value)} placeholder="yourcompany.com" /></label>
@@ -110,23 +113,27 @@ export default function Workspaces() {
       <p className="st-muted">We open the link once to check it works before saving.</p>
       <label className="st-check"><input type="checkbox" checked={site.retrain} onChange={(event) => setSite({ ...site, retrain: event.target.checked })} /> Re-train the business brain from this website now</label>
     </Modal>}
-    <TeamAccess ws={ws} plan={shell?.plan} />
-    <BusinessType ws={ws} busy={busy} onSave={save} />
-    <div className="st-two">
-      <section className="st-card st-form"><h2 style={{ margin: 0 }}>Workspace currency and brain</h2>
+    <SettingsSections ws={ws} path="settings/workspace" sections={WORKSPACE_SECTIONS} current={section} label="Workspace">
+    {section === "team" && <TeamAccess ws={ws} plan={shell?.plan} />}
+    {section === "modules" && <BusinessType ws={ws} busy={busy} onSave={save} />}
+    {section === "website" && <section className="st-card"><h2>Currency & Website</h2>
+        <p className="st-muted">The currency for amounts, and the website the business brain learns from.</p>
+        <div className="st-body">
         <label className="sm-field">Currency<select className="sm-input" value={ws.currency || "INR"} disabled={busy === "currency"} onChange={(event) => save("currency", { currency: event.target.value }, "Currency updated")}>
           {[...new Set([ws.currency || "INR", ...CURRENCIES])].map((code) => <option key={code} value={code}>{code}</option>)}</select></label>
         <p className="st-muted st-site">{ws.website_url ? <span>The business brain was trained from <b style={{ color: "var(--sm-warm-ivory)" }}>{host(ws.website_url)}</b>.</span> : "This workspace has no website yet."}{ws.brain_status === "building" ? " It is being rebuilt now." : ""}</p>
         <div className="st-actions"><button type="button" className="st-btn" onClick={() => editSite(ws)} disabled={Boolean(busy)}>{ws.website_url ? "Edit website" : "Add website"}</button>
-          <button type="button" className="st-btn" disabled={busy === "brain" || ws.brain_status === "building" || !ws.website_url} onClick={retrain}>Re-train from website</button></div></section>
-    </div>
-    <div className="st-grid">
+          <button type="button" className="st-btn" disabled={busy === "brain" || ws.brain_status === "building" || !ws.website_url} onClick={retrain}>Re-train from website</button></div></div></section>}
+    {section === "workspaces" && <section className="st-card"><h2>Your Workspaces</h2>
+    <p className="st-muted">One workspace runs one campaign. Duplicate one to copy its setup.</p>
+    <div className="st-grid st-ws-list">
       {(list || []).map((item) => <article key={item.id} className="st-card st-ws" data-current={item.id === ws.id || undefined}><div className="st-ws-head"><h2>{item.name}</h2>{item.id === ws.id ? <span className="st-tag">Current</span> : shared(item) ? <span className="st-tag" data-tone="shared">Shared</span> : null}</div>
         <p>{about(item)}</p>{leads(item) && <p className="st-ws-count">{leads(item)}</p>}
         <div className="st-actions"><button type="button" className="st-btn" disabled={item.id === ws.id} onClick={() => navigate(`/app/w/${item.id}`)}>Open</button>
           {!shared(item) && <button type="button" className="st-btn" disabled={Boolean(busy)} onClick={() => editSite(item)}>Edit website</button>}
           {!shared(item) && <button type="button" className="st-btn" disabled={Boolean(busy)} onClick={() => duplicate(item)}>{busy === `copy-${item.id}` ? "Copying…" : "Duplicate"}</button>}</div></article>)}
       <button type="button" className="st-new" onClick={() => setAdding(true)}>+ New workspace<span>Paste a website URL; we train its business brain</span></button>
-    </div>
+    </div></section>}
+    </SettingsSections>
   </div>;
 }

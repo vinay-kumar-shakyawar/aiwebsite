@@ -73,6 +73,13 @@
 .st-head > span { font-size: 13px; color: var(--sm-text-secondary); }
 .sm .st-head a, .sm .st-head .sm-link { font-size: 13px; }
 .st-card > .st-muted + .st-btn, .st-card > .st-muted + .st-actions { margin-top: 12px; }
+/* A card's controls under its one-line description, as on CRM Settings. */
+.st-body { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; max-width: 520px; }
+.st-body .sm-field { width: 100%; }
+/* Workspace cards listed inside the Your Workspaces card. */
+.st-ws-list { margin-top: 14px; }
+.st-ws-list > .st-card { background: var(--sm-bg-secondary); }
+.st-status { margin: 0; font-size: 14px; line-height: 21px; color: var(--sm-warm-ivory); }
 .st-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--sm-radius-pill); border: 1px solid var(--sm-text-secondary); color: var(--sm-text-secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .st-pill[data-tone="ok"] { border-color: var(--sm-success); color: var(--sm-success); }
 .st-pill[data-tone="warn"] { border-color: var(--sm-warning); color: var(--sm-warning); }

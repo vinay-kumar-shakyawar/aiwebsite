@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useOutletContext, useParams } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Navigate, useOutletContext, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import api, { formatError } from "../../lib/api";
 import SettingsNav from "../../components/SettingsNav";
+import SettingsSections from "../../components/SettingsSections";
 import { moveLeadStateToPosition } from "../../lib/leadStates";
 import Modal from "../../components/Modal";
 import CrmCalling from "./crm/CrmCalling";
@@ -135,9 +136,6 @@ export default function SettingsCrm() {
   const base = `/workspaces/${ws.id}/crm`;
   const [settings, setSettings] = useState(null);
   const [error, setError] = useState("");
-  const nav = useRef(null);
-  // On phone the sections are a scrolling chip row: keep the open one in view.
-  useEffect(() => { nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }, [section]);
   const apply = useCallback((data) => setSettings((current) => ({ templates: [], organization: {}, ...current, ...data })), []);
   const needsSettings = ["stages", "fields", "organisation", "templates"].includes(section);
   useEffect(() => { if (needsSettings && !settings) api.get(`${base}/settings`).then(({ data }) => apply(data)).catch((e) => setError(formatError(e.response?.data?.detail || e.message))); }, [base, apply, needsSettings, settings]);
@@ -157,10 +155,6 @@ export default function SettingsCrm() {
 
   return <div className="sm st">
     <SettingsNav ws={ws} current="crm" />
-    <div className="cs-layout">
-      <nav ref={nav} className="cs-nav" aria-label="CRM settings">{CRM_SECTIONS.map(([key, label]) =>
-        <Link key={key} to={`/app/w/${ws.id}/settings/crm/${key}`} aria-current={key === section ? "page" : undefined}>{label}</Link>)}</nav>
-      <div className="cs-main">{content}</div>
-    </div>
+    <SettingsSections ws={ws} path="settings/crm" sections={CRM_SECTIONS} current={section} label="CRM settings">{content}</SettingsSections>
   </div>;
 }

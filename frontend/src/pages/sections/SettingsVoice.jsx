@@ -74,9 +74,8 @@ export default function VoiceChannels() {
     ["WhatsApp", "Opens WhatsApp with the message ready: you send it", ["No setup needed", "ok"]],
   ];
 
-  return <div className="st-col" aria-label="Voice & Channels">
-    <h2 className="ls-group-head">Voice & Channels</h2>
-    <div className="st-col">
+  return <div className="cs-stack" aria-label="Voice & Channels">
+    <div className="cs-stack">
         <section className="st-card st-active"><p className="st-label">Active Voice Agent</p>
           {agent.loading ? <div className="sk-stack" role="status" aria-label="Loading your voice agent"><Lines count={4} /></div> : agent.error ? <p role="alert" className="sm-alert">Could not load your voice agent. Reload the page to try again.</p> : <>
             <div className="st-active-row"><div><p>{card.title}</p><p>{card.text}</p></div><span className="st-pill" data-tone={card.tone}>{card.pill}</span></div>

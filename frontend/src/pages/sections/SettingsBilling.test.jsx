@@ -6,7 +6,8 @@ import { openBillingPortal } from "../../lib/checkout";
 
 let mockWs = { id: "w1", name: "Website leads" };
 let mockUser = { name: "Sarah" };
-jest.mock("react-router-dom", () => ({ useOutletContext: () => ({ ws: mockWs }), Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
+let mockSection;
+jest.mock("react-router-dom", () => ({ useParams: () => ({ section: mockSection }), useOutletContext: () => ({ ws: mockWs }), Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
 jest.mock("../../lib/api", () => ({ __esModule: true, formatError: (value) => value, default: { get: jest.fn(), post: jest.fn() } }));
 jest.mock("../../lib/checkout", () => ({ ...jest.requireActual("../../lib/checkout"), openBillingPortal: jest.fn(() => Promise.resolve()) }));
 jest.mock("sonner", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
@@ -31,7 +32,7 @@ beforeEach(() => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div"); document.body.appendChild(container); root = createRoot(container);
 });
-afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); mockWs = { id: "w1", name: "Website leads" }; mockUser = { name: "Sarah" }; });
+afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); mockWs = { id: "w1", name: "Website leads" }; mockUser = { name: "Sarah" }; mockSection = undefined; });
 
 test("billing shows the subscription, payment method, details and every payment with its status", async () => {
   api.get.mockResolvedValue({ data: BILLING });
@@ -44,11 +45,14 @@ test("billing shows the subscription, payment method, details and every payment 
   expect(sub.querySelector(".st-pill").textContent).toBe("Active");
   expect(sub.textContent).toContain("₹17,700 / month, incl. ₹2,700 tax");
   expect(sub.textContent).toContain("Next charge12 January 2027");
-  expect(container.textContent).toContain("Visa •••• 1450");
-  expect(container.textContent).toContain("CountryIndia");
+  expect([...document.querySelectorAll('[aria-label="Billing"] a')].map((link) => link.textContent)).toEqual(["Plan", "Payment History", "Payment Method", "More Leads or Team Members"]);
+  mockSection = "history"; await act(async () => root.render(<SettingsBilling />));
   const rows = [...container.querySelectorAll(".sb-table tbody tr")].map((row) => row.textContent);
   expect(rows).toEqual(["12 Dec 2026Growth Pro · 12 Dec – 12 JanVisa •••• 1450₹17,700incl. ₹2,700 taxPaidInvoice",
     "11 Dec 2026Growth ProPayment declined by the bankUPI₹17,700incl. ₹2,700 taxFailed—"]);
+  mockSection = "payment"; await act(async () => root.render(<SettingsBilling />));
+  expect(container.textContent).toContain("Visa •••• 1450");
+  expect(container.textContent).toContain("CountryIndia");
   openBillingPortal.mockResolvedValue();
   await act(async () => button("Update payment method").click());
   expect(openBillingPortal).toHaveBeenCalled();
@@ -83,8 +87,11 @@ test("free accounts see an empty state and no payments; members are told the own
   await flush();
   expect(container.textContent).toContain("You’re on the Free Plan");
   expect([...container.querySelectorAll("a")].find((node) => node.textContent === "Choose a plan").getAttribute("href")).toBe("/app/plans?ws=w1");
+  mockSection = "history"; await act(async () => root.render(<SettingsBilling />));
   expect(container.textContent).toContain("No payments yet.");
+  mockSection = "payment"; await act(async () => root.render(<SettingsBilling />));
   expect(container.textContent).toContain("None yet. It is saved when you pay.");
+  mockSection = undefined;
   act(() => root.unmount());
   jest.clearAllMocks();
   mockWs = { id: "w1", name: "Website leads", access_role: "sales_agent" };
@@ -93,6 +100,7 @@ test("free accounts see an empty state and no payments; members are told the own
   await flush();
   expect(api.get).not.toHaveBeenCalledWith("/plans/billing");
   expect(container.textContent).toContain("managed by the workspace owner");
+  expect([...document.querySelectorAll('[aria-label="Billing"] a')].map((link) => link.textContent)).toEqual(["Plan", "More Leads or Team Members"]);
 });
 
 test("the plan and extra leads or seats live on Billing", async () => {
@@ -104,9 +112,10 @@ test("the plan and extra leads or seats live on Billing", async () => {
   api.get.mockImplementation((url) => Promise.resolve({ data: url === "/plans" ? PLAN : BILLING }));
   await act(async () => root.render(<SettingsBilling />));
   await flush(); await flush();
-  const text = container.textContent;
   expect(document.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("Billing");
   expect(container.querySelector('[aria-label="Current Plan"]').textContent).toContain("Current PlanGrowth · ₹5,000/month + GSTRenews 1 January 2027 · India pricing");
+  mockSection = "addons"; await act(async () => root.render(<SettingsBilling />));
+  const text = container.textContent;
   expect(text).toContain("More Leads or Team Members");
   expect(text).toContain("+100 leads₹300/month + GST");
   expect(text).not.toContain("+5 team members");

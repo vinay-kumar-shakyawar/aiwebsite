@@ -93,7 +93,7 @@ const PARENTS = { crm: ["leads", "Leads"], ai: ["agents", "AI Crew"] };
 // Screens that bring their own page header in the new design: the top bar shows where they sit, not a second title.
 const SUB_PAGES = { "daily-plan": "Today’s Plan", customers: "Customers", "agents/autonomy": "Autonomy and Daily Run", "agents/voice": "Voice Agent", "agents/automations": "Automations", "agents/team": "Agent",
   "brain/history": "Version History", "brain/strategy": "Sales Strategy", "settings/usage": "Usage", "settings/billing": "Billing", "settings/workspace": "Workspace",
-  "settings/voice": "Integrations", "settings/crm": "CRM Settings", "settings/app": "App & Alerts", "settings/support": "Support & Feedback",
+  "settings/voice": "Integrations", "settings/integrations": "Integrations", "settings/crm": "CRM Settings", "settings/app": "App & Alerts", "settings/support": "Support & Feedback",
   "settings/sources/add": "Add Source", "settings/sources/meta-sheet": "Meta Ads and Google Sheet", "settings/sources/forms": "Landing Page Forms" };
 const OWN_HEADER = ["daily-plan", "leads", "follow-ups", "customers", "reports", "settings", "agents", "brain", "properties", "products-services"];
 

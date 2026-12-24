@@ -96,7 +96,7 @@ export default function ProductsServices() {
   if (!enabled) return <div className="sm ct"><header className="ct-head"><div><p>What you sell, linked to the leads who want it.</p></div></header>
     <div className="ct-empty"><h2>This Workspace Lists Properties</h2><p>Real estate workspaces keep their listings under Properties. Turn on Agency under Settings › Workspace › Business type if you also sell services.</p>
       <Link className="ct-btn" data-kind="primary" data-size="lg" to={`/app/w/${ws.id}/properties`}>Open Properties</Link>
-      <Link className="ct-btn" to={`/app/w/${ws.id}/settings/workspace`}>Workspace settings</Link></div></div>;
+      <Link className="ct-btn" to={`/app/w/${ws.id}/settings/workspace/modules`}>Workspace settings</Link></div></div>;
 
   return <div className="sm ct">
     <header className="ct-head"><div><p>Add the products and services you sell, and link them to your leads.</p></div>

@@ -37,7 +37,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 test("shows the trial agent, the channels and opens the existing voice setup", async () => {
   await act(async () => root.render(<SettingsVoice />));
   await flush();
-  expect(container.querySelector(".ls-group-head").textContent).toBe("Voice & Channels");
+  expect(container.querySelector('[aria-label="Voice & Channels"]')).not.toBeNull();
   expect(container.querySelector(".st-active").textContent).toContain("SalesMars trial agentSarvam · calls as Northlight Studio · nothing to set up3 of 5 free calls left");
   expect(container.querySelectorAll(".st-pips span[data-used]").length).toBe(2);
   expect([...container.querySelectorAll(".st-rows li")].map((row) => row.textContent)).toEqual(["EmailGoogle · sarah@northlight.studioConnected", "CalendarGoogle Calendar · sarah@northlight.studioConnected",

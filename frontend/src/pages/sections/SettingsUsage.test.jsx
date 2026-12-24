@@ -7,7 +7,8 @@ import api from "../../lib/api";
 const mockNavigate = jest.fn();
 const mockSetWs = jest.fn();
 const WS = { id: "w1", name: "Website leads", currency: "INR", website_url: "https://northlight.studio/", model_id: "m", modules: { agency: true, real_estate: false } };
-jest.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate, useSearchParams: () => [new URLSearchParams(), jest.fn()], useOutletContext: () => ({ ws: WS, setWs: mockSetWs, refresh: jest.fn() }),
+let mockSection;
+jest.mock("react-router-dom", () => ({ useParams: () => ({ section: mockSection }), useNavigate: () => mockNavigate, useSearchParams: () => [new URLSearchParams(), jest.fn()], useOutletContext: () => ({ ws: WS, setWs: mockSetWs, refresh: jest.fn() }),
   Link: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a> }), { virtual: true });
 jest.mock("../../lib/api", () => ({ __esModule: true, formatError: (value) => value, default: { get: jest.fn(), post: jest.fn(), patch: jest.fn() } }));
 jest.mock("../../lib/checkout", () => ({ startCheckout: jest.fn(), openBillingPortal: jest.fn(), money: (region, value) => `${region?.symbol || ""}${Number(value).toLocaleString("en-IN")}`, moneyIn: (currency, value) => `₹${Number(value).toLocaleString("en-IN")}` }));
@@ -33,14 +34,13 @@ beforeEach(() => {
     : { monthly_credit_usd: "100", estimated_usage_usd: "61", estimate_complete: true } }));
   api.patch.mockResolvedValue({ data: { ...WS, modules: { agency: true, real_estate: true } } });
 });
-afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); });
+afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); mockSection = undefined; });
 
 test("usage shows this month's meters and the AI usage, and nothing about plans or payments", async () => {
   await act(async () => root.render(<SettingsUsage />));
   await flush();
   expect(document.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("Usage");
-  expect(document.querySelector('[data-testid="ai-usage"]')).not.toBeNull();
-  expect(document.querySelector('[data-testid="credit"]')).not.toBeNull();
+  expect([...document.querySelectorAll('[aria-label="Usage"] a')].map((link) => link.textContent)).toEqual(["This Month", "AI Usage"]);
   const text = container.textContent;
   expect(text).toContain("Leads412 of 500");
   expect(text).toContain("82% used. Over the limit you get a 15-day grace period.");
@@ -51,18 +51,24 @@ test("usage shows this month's meters and the AI usage, and nothing about plans 
   expect(text).not.toContain("Current Plan");
   expect(text).not.toContain("Recent payments");
   expect(text).not.toContain("+100 leads");
+  mockSection = "ai"; await act(async () => root.render(<SettingsUsage />)); await flush();
+  expect(document.querySelector('[data-testid="ai-usage"]')).not.toBeNull();
+  expect(document.querySelector('[data-testid="credit"]')).not.toBeNull();
 });
 
 test("workspaces lists campaigns, switches a module on and opens another workspace", async () => {
   await act(async () => root.render(<Workspaces />));
   await flush();
   expect(document.querySelector("h1")).toBeNull(); // the page name is in the top bar
-  expect(container.textContent).toContain("trained from northlight.studio");
   expect([...document.querySelectorAll(".st-ws")].map((card) => card.querySelector(".st-ws-head").textContent)).toEqual(["Website leadsCurrent", "Partner referralsShared"]);
+  mockSection = "website"; await act(async () => root.render(<Workspaces />));
+  expect(container.textContent).toContain("trained from northlight.studio");
+  mockSection = "modules"; await act(async () => root.render(<Workspaces />));
   await act(async () => button("Install & activate").click());
   await flush();
   expect(api.patch).toHaveBeenCalledWith("/workspaces/w1", { modules: { agency: true, real_estate: true } });
   expect(mockSetWs).toHaveBeenCalled();
+  mockSection = "workspaces"; await act(async () => root.render(<Workspaces />));
   await act(async () => [...document.querySelectorAll(".st-ws button")].filter((node) => node.textContent === "Open")[1].click());
   expect(mockNavigate).toHaveBeenCalledWith("/app/w/w2");
 });

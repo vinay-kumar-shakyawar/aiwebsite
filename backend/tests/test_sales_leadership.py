@@ -260,3 +260,26 @@ def test_endpoints_reject_non_owner_before_reading_sales_data(monkeypatch):
     request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(db=database())))
     with pytest.raises(HTTPException) as exc: asyncio.run(sales.briefing(str(WS), request))
     assert exc.value.status_code == 403
+
+
+def test_scheduled_plan_lists_the_current_plans_tasks_month_by_month():
+    from tests.fake_mongo import FakeDb
+    db = FakeDb()
+    strategy = {"generated_at": "2026-10-01T00:00:00+00:00", "months": [
+        {"month_number": 1, "name": "Lead hygiene", "initiatives": ["Assign owners", "Clear overdue tasks"]},
+        {"month_number": 2, "name": "Offer validation", "goal": "Validate pricing"}]}
+    ws = {"_id": WS, "sales_strategy": strategy}
+
+    async def run():
+        made = await sales.schedule_plan(db, ws, now=NOW)
+        assert made["created"] == 5   # two steps + review, one goal + review
+        ws["sales_strategy"]["scheduled_at"] = made["scheduled_at"]
+        # A task from an older plan is not part of this one.
+        await db.tasks.insert_one({"_id": ObjectId(), "workspace_id": str(WS), "source": "sales_manager", "risk_code": "plan_month_1", "plan_key": "old", "title": "Old step"})
+        plan = await sales.plan_tasks(db, ws)
+        assert plan["total"] == 5 and plan["done"] == 0
+        assert [(row["month"], row["month_name"], row["title"], row["review"]) for row in plan["tasks"]] == [
+            (1, "Lead hygiene", "Assign owners", False), (1, "Lead hygiene", "Clear overdue tasks", False), (1, "Lead hygiene", "Review Lead hygiene results against the plan", True),
+            (2, "Offer validation", "Validate pricing", False), (2, "Offer validation", "Review Offer validation results against the plan", True)]
+        assert all(row["status"] == "pending" for row in plan["tasks"])
+    asyncio.run(run())

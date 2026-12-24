@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import Strategy from "./Strategy";
+import Strategy, { ScheduledPlan } from "./Strategy";
 import api from "../../lib/api";
 
 const profile = { organisation: "Studio", offerings: "Consulting", ideal_customer: "Agencies", team_capacity: "Two salespeople", monthly_revenue_target: 200000, business_stage: "existing" };
@@ -105,7 +105,7 @@ test("a plan with targets shows the three tiles and named months, and scheduling
   expect(plan.textContent).toContain("draft from this month");
   expect([...plan.querySelectorAll(".bn-tile")].map((node) => node.textContent)).toEqual(["Revenue₹7L → ₹12L/month", "Pipeline needed~20 qualified leads/month", "Conversion targetProposal → won: 35%"]);
   expect(plan.querySelector(".bn-months li").textContent).toBe("DECEMBERTarget ₹8.5LFill the pipeline20 qualified leads");
-  expect(plan.textContent).toContain("“Schedule the plan” turns each month into tasks and follow-ups in Today’s plan. Nothing reaches leads until you approve it.");
+  expect(plan.textContent).toContain("“Schedule the plan” turns each month into tasks you track in the Scheduled Plan below. Nothing reaches leads from these tasks.");
   await act(async () => button("Schedule the plan").click());
   expect(api.post).toHaveBeenCalledWith("/workspaces/workspace/sales/strategy/schedule");
   expect(mockRefresh).toHaveBeenCalled();
@@ -127,4 +127,26 @@ test("the owner can write their own strategy with any sections, and a target sai
   await type(details, "Never discount more than 10%");
   await act(async () => dialog.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   expect(api.put).toHaveBeenCalledWith("/workspaces/workspace/sales/strategy", { strategy_summary: "Grow through referrals", sections: [{ title: "Pricing rules", body: "Never discount more than 10%" }] });
+});
+
+test("the Scheduled Plan lists the scheduled steps month by month and marks one done with its result", async () => {
+  const tasks = [
+    { id: "t1", month: 1, month_name: "Lead hygiene", title: "Assign owners", status: "done", outcome: "All 14 leads assigned", scheduled_time: "2026-10-01T00:00:00Z", review: false },
+    { id: "t2", month: 1, month_name: "Lead hygiene", title: "Clear overdue tasks", status: "pending", scheduled_time: "2026-10-01T00:00:00Z", review: false },
+    { id: "t3", month: 2, month_name: "Offer validation", title: "Validate pricing", status: "pending", scheduled_time: "2026-11-01T00:00:00Z", review: false }];
+  api.get.mockResolvedValue({ data: { scheduled_at: "2026-10-01T00:00:00Z", total: 3, done: 1, tasks } });
+  await act(async () => root.render(<ScheduledPlan base="/workspaces/w/sales" revision={0} now={new Date("2026-10-15T00:00:00Z")} />));
+  await act(async () => {});
+  expect(api.get).toHaveBeenCalledWith("/workspaces/w/sales/strategy/tasks");
+  expect(container.querySelector(".bn-card-head").textContent).toBe("Scheduled Plan1 of 3 done");
+  const months = [...container.querySelectorAll(".bn-sched-month")];
+  expect(months.map((month) => month.querySelector("summary").textContent)).toEqual(["Month 1 · Lead hygiene1 of 2", "Month 2 · Offer validation0 of 1"]);
+  expect(months[0].open).toBe(true);   // the month still in progress opens
+  expect([...months[0].querySelectorAll(".bn-sched-pill")].map((pill) => pill.textContent)).toEqual(["Done", "Due now"]);
+  expect(months[1].querySelector(".bn-sched-pill").textContent).toBe("Upcoming");
+  await act(async () => [...months[0].querySelectorAll("button")].find((node) => node.textContent === "Mark done").click());
+  const field = document.querySelector('[role="dialog"] textarea');
+  await type(field, "Cleared all 20 overdue tasks");
+  await act(async () => field.form.requestSubmit ? field.form.requestSubmit() : field.form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  expect(api.post).toHaveBeenCalledWith("/workspaces/w/sales/tasks/t2/complete", { outcome: "Cleared all 20 overdue tasks" });
 });

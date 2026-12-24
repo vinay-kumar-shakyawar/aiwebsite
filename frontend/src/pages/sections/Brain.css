@@ -221,3 +221,19 @@
 .bc-card-bar .bc-bar { padding: 0; border: 0; }
 
 .bn-wait { display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+
+/* Sales Strategy › Scheduled Plan */
+.bn-sched { display: flex; flex-direction: column; gap: 12px; }
+.bn-sched-bar { height: 6px; border-radius: 999px; background: var(--sm-surface-hover); overflow: hidden; }
+.bn-sched-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--sm-mars-orange); }
+.bn-sched-month { border: 1px solid var(--sm-border); border-radius: 12px; background: var(--sm-bg-secondary); }
+.bn-sched-month > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.bn-sched-month ul { list-style: none; margin: 0; padding: 0 14px 6px; }
+.bn-sched-month li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--sm-surface-hover); }
+.bn-sched-month li > div { flex: 1; min-width: 0; }
+.bn-sched-month li p { margin: 0; font-size: 13px; line-height: 19px; }
+.bn-sched-month li[data-done] > div > p:first-child { color: var(--sm-text-secondary); text-decoration: line-through; }
+.bn-sched-pill { flex: none; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--sm-border); font-size: 12px; font-weight: 600; color: var(--sm-text-secondary); }
+.bn-sched-pill[data-tone="ok"] { color: var(--sm-success); border-color: var(--sm-success); }
+.bn-sched-pill[data-tone="warn"] { color: var(--sm-solar-amber); border-color: var(--sm-solar-amber); }
+@media (max-width: 640px) { .bn-sched-month li { flex-wrap: wrap; } }

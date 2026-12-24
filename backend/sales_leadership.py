@@ -416,6 +416,7 @@ async def schedule_plan(db, ws, now=None):
             follow_up = index == len(steps) - 1
             result = await db.tasks.update_one({"_id": stable_id(ws_id, "plan", plan_key, number, step)}, {"$setOnInsert": {
                 "workspace_id": ws_id, "source": "sales_manager", "risk_code": f"plan_month_{number}", "agent": "sales",
+                "plan_key": plan_key, "month_number": number, "month_name": name,
                 "title": step[:200], "objective": str(month.get("goal") or step)[:2000],
                 "reason": f"{name} of your sales strategy: {month.get('theme') or 'Sales priorities'}", "owner": "Sales lead",
                 "success_criteria": "Compare the month's results with its target and record what to change next month." if follow_up
@@ -425,6 +426,27 @@ async def schedule_plan(db, ws, now=None):
             created += not result.matched_count
     await db.workspaces.update_one({"_id": ws["_id"]}, {"$set": {"sales_strategy.scheduled_at": now.isoformat()}})
     return {"ok": True, "created": created, "months": len(months), "scheduled_at": now.isoformat()}
+
+
+async def plan_tasks(db, ws):
+    """The tasks "Schedule the plan" made from the current strategy, month by month, for the Scheduled Plan view."""
+    strategy = ws.get("sales_strategy") or {}
+    plan_key = strategy.get("generated_at") or ""
+    names = {int(month.get("month_number") or index + 1): month.get("name") or f"Month {int(month.get('month_number') or index + 1)}"
+             for index, month in enumerate(strategy.get("months") or [])}
+    docs = await db.tasks.find({"workspace_id": str(ws["_id"]), "source": "sales_manager"}).to_list(1000)
+    rows = []
+    for doc in docs:
+        code = str(doc.get("risk_code") or "")
+        if not code.startswith("plan_month_") or doc.get("plan_key", plan_key) != plan_key: continue
+        number = int(doc.get("month_number") or code.removeprefix("plan_month_") or 1)
+        rows.append({"id": str(doc["_id"]), "month": number, "month_name": doc.get("month_name") or names.get(number) or f"Month {number}",
+                     "title": doc.get("title") or "", "objective": doc.get("objective") or "", "status": doc.get("status") or "pending",
+                     "scheduled_time": doc.get("scheduled_time") or "", "outcome": doc.get("outcome") or "",
+                     "review": doc.get("deliverable_type") == "follow_up"})
+    rows.sort(key=lambda row: (row["month"], row["review"], row["scheduled_time"]))
+    done = sum(row["status"] == "done" for row in rows)
+    return {"scheduled_at": strategy.get("scheduled_at"), "total": len(rows), "done": done, "tasks": rows}
 
 
 async def access(request, ws_id):
@@ -674,6 +696,12 @@ async def edit_strategy(ws_id: str, request: Request, body: StrategyEdit):
 async def schedule_strategy(ws_id: str, request: Request):
     db, ws = await access(request, ws_id)
     return await schedule_plan(db, ws)
+
+
+@router.get("/strategy/tasks")
+async def strategy_tasks(ws_id: str, request: Request):
+    db, ws = await access(request, ws_id)
+    return await plan_tasks(db, ws)
 
 
 @router.get("/leads/{lead_id}/insights")

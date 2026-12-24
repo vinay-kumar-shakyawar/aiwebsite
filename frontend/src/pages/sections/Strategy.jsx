@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import api, { formatError } from "../../lib/api";
@@ -42,6 +42,48 @@ export function compact(value, currency = "INR") {
 const spark = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>;
 const amount = (value, currency) => { try { return new Intl.NumberFormat("en-IN", { style: "currency", currency: currency || "INR", maximumFractionDigits: 0 }).format(Number(value)); } catch { return `${currency} ${value}`; } };
 
+const shortDay = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
+
+/** Scheduled Plan: the tasks "Schedule the plan" made, month by month, with what is done, due now and coming up. */
+export function ScheduledPlan({ base, revision, now = new Date() }) {
+  const [plan, setPlan] = useState(null);
+  const [error, setError] = useState("");
+  const [closing, setClosing] = useState(null); // { id, outcome } while a task is being marked done
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => api.get(`${base}/strategy/tasks`).then(({ data }) => { setPlan(data); setError(""); })
+    .catch((err) => setError(formatError(err.response?.data?.detail || "Could not load the scheduled plan."))), [base]);
+  useEffect(() => { load(); }, [load, revision]);
+  const finish = async (event) => {
+    event.preventDefault(); setBusy(true);
+    try { await api.post(`${base}/tasks/${closing.id}/complete`, { outcome: closing.outcome.trim() }); toast.success("Marked done"); setClosing(null); await load(); }
+    catch (err) { toast.error(formatError(err.response?.data?.detail || "Could not save. Try again.")); }
+    finally { setBusy(false); }
+  };
+  if (error) return <section className="bn-card"><p role="alert" className="bn-muted">{error}</p></section>;
+  if (!plan) return <section className="bn-card" role="status" aria-label="Loading the scheduled plan"><Bone w="30%" h={18} /><Bone w="70%" h={12} style={{ marginTop: 10 }} /></section>;
+  if (!plan.total) return null;
+  const months = [];
+  plan.tasks.forEach((task) => { const last = months[months.length - 1]; if (last?.number === task.month) last.tasks.push(task); else months.push({ number: task.month, name: task.month_name, tasks: [task] }); });
+  const stateOf = (task) => (task.status === "done" ? ["Done", "ok"] : new Date(task.scheduled_time) <= now ? ["Due now", "warn"] : ["Upcoming", ""]);
+  const current = months.find((month) => month.tasks.some((task) => task.status !== "done"))?.number;
+  return <section className="bn-card bn-sched" aria-labelledby="bn-sched-title">
+    <div className="bn-card-head"><h2 id="bn-sched-title">Scheduled Plan</h2><span className="bn-muted">{plan.done} of {plan.total} done</span></div>
+    <p className="bn-muted">The steps of your strategy, month by month. Mark each one done with what happened.{plan.scheduled_at ? ` Scheduled on ${shortDay(plan.scheduled_at)}.` : ""}</p>
+    <div className="bn-sched-bar" role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.done}><span style={{ width: `${Math.round((plan.done / plan.total) * 100)}%` }} /></div>
+    {months.map((month) => <details key={month.number} className="bn-sched-month" open={month.number === current}>
+      <summary><span>{`Month ${month.number} · ${month.name}`}</span><span className="bn-muted">{month.tasks.filter((task) => task.status === "done").length} of {month.tasks.length}</span></summary>
+      <ul>{month.tasks.map((task) => { const [state, tone] = stateOf(task); return <li key={task.id} data-done={task.status === "done" || undefined}>
+        <div><p>{task.review ? <b>{task.title}</b> : task.title}</p>
+          <p className="bn-muted">{task.status === "done" ? task.outcome : `${task.review ? "Review on" : "From"} ${shortDay(task.scheduled_time)}`}</p></div>
+        <span className="bn-sched-pill" data-tone={tone || undefined}>{state}</span>
+        {task.status !== "done" && <button type="button" className="bn-btn" onClick={() => setClosing({ id: task.id, title: task.title, outcome: "" })}>Mark done</button>}
+      </li>; })}</ul></details>)}
+    {closing && <Modal as="form" title="Mark Done" subtitle={closing.title} onClose={() => setClosing(null)} locked={busy} onSubmit={finish}
+      footer={<><button type="button" className="bn-btn" onClick={() => setClosing(null)} disabled={busy}>Cancel</button><button type="submit" className="bn-btn" data-kind="primary" disabled={busy || closing.outcome.trim().length < 3}>{busy ? "Saving…" : "Save"}</button></>}>
+      <label className="bn-field">What was done, and the result<textarea rows={4} maxLength={2000} autoFocus value={closing.outcome} onChange={(event) => setClosing({ ...closing, outcome: event.target.value })} placeholder="For example: assigned owners to all 14 leads; 3 replied" /></label></Modal>}
+  </section>;
+}
+
 export default function Strategy() {
   const { ws, refresh } = useOutletContext();
   const [conversation, setConversation] = useState(null), [answer, setAnswer] = useState("");
@@ -51,6 +93,7 @@ export default function Strategy() {
   const generation = useRef(0);
   const [docs, setDocs] = useState([]);       // what the AI said about documents uploaded in this visit
   const [edit, setEdit] = useState(null);     // { summary, sections } while "Edit strategy" is open
+  const [scheduled, setScheduled] = useState(0); // bumps after "Schedule the plan", so the Scheduled Plan reloads
   const tools = useBrainContext(ws.id, refresh);
   const base = `/workspaces/${ws.id}/sales`;
   useEffect(() => {
@@ -89,7 +132,8 @@ export default function Strategy() {
     try {
       const { data } = await api.post(`${base}/strategy/schedule`);
       await refresh();
-      toast.success(data.created ? `${data.created} task${data.created === 1 ? "" : "s"} added to Today’s plan. Each one waits for your approval.` : "This plan is already scheduled. Nothing was added twice.");
+      setScheduled((value) => value + 1);
+      toast.success(data.created ? `${data.created} task${data.created === 1 ? "" : "s"} added to your Scheduled Plan below.` : "This plan is already scheduled. Nothing was added twice.");
     } catch (err) { setError(formatError(err.response?.data?.detail || "The plan could not be scheduled. Try again.")); }
     finally { setBusy(""); }
   };
@@ -184,11 +228,13 @@ export default function Strategy() {
           <ol className="bn-months bn-g3">{months.map((month, index) => <li key={index}><p className="bn-month-top"><span>{month.name ? month.name.toUpperCase() : `MONTH ${month.month_number || index + 1}`}</span>{month.target_revenue != null && <span>Target {compact(month.target_revenue, currency)}</span>}</p><h3>{month.theme}</h3><p>{month.goal}</p>
             {(month.initiatives || []).length > 0 && <p>{month.initiatives.join("; ")}</p>}{(month.kpis || []).length > 0 && <p>{month.kpis.join(" · ")}</p>}</li>)}</ol></div>}
         {(strategy.sections || []).length > 0 && <div className="bc-sections">{strategy.sections.map((item, index) => <article key={index}>{item.title && <h3>{item.title}</h3>}<p>{item.body}</p></article>)}</div>}
-        <p className="bn-muted">“Schedule the plan” turns each month into tasks and follow-ups in Today’s plan. Nothing reaches leads until you approve it.{strategy.scheduled_at ? ` Scheduled on ${new Date(strategy.scheduled_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.` : ""}</p>
+        <p className="bn-muted">“Schedule the plan” turns each month into tasks you track in the Scheduled Plan below. Nothing reaches leads from these tasks.{strategy.scheduled_at ? ` Scheduled on ${new Date(strategy.scheduled_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.` : ""}</p>
       </> : <><div className="bn-plan-head"><div><p>Your sales strategy</p><h2 id="bn-strat">No Strategy Yet</h2></div></div>
         <p className="bn-muted">Answer the strategist’s questions to build your first sales plan, or write your own.</p>
         <div className="bn-actions"><button type="button" className="bn-btn" onClick={openEdit}>Write my own strategy</button></div></>}
     </section>
+
+    {strategy?.scheduled_at && <ScheduledPlan base={base} revision={scheduled} />}
 
     {edit && <Modal as="form" size="lg" title="Edit Your Sales Strategy" subtitle="Change the summary and add any sections you want: offers, pricing rules, scripts, territories, anything. The AI follows them." locked={busy === "edit"}
       onClose={() => setEdit(null)} onSubmit={saveEdit}

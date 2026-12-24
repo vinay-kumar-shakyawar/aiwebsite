@@ -591,12 +591,17 @@ function Pipeline({ base, stages, allStages = stages, counts, onOpen, onMoved, r
       {(column?.items || []).map((lead) => { const snapshot = snapshots[lead.id]; const [line, tone] = leadStatusLine(lead, snapshot); return <div key={lead.id} className="ld-card" onMouseEnter={showTip} onMouseLeave={hideTip} draggable data-dragging={drag?.id === lead.id || undefined} data-picked={chosen.includes(lead.id) || undefined}
         onClick={(event) => { if (!ownControl(event)) onOpen(lead.id); }}
         onDragStart={(event) => { hideTip(); event.dataTransfer?.setData("text/plain", lead.id); if (event.dataTransfer) event.dataTransfer.effectAllowed = "move"; setDrag({ id: lead.id, from: stage.key }); }} onDragEnd={() => { setDrag(null); setOver(""); }}>
+        {/* 1. Who: name, then phone and source, then the stage switch under them. */}
         <div className="ld-card-top"><input type="checkbox" className="ld-card-tick" aria-label={`Select ${leadName(lead)}`} checked={chosen.includes(lead.id)} onChange={() => tick(stage.key, lead.id)} />
-          <button type="button" className="ld-card-open" onClick={() => onOpen(lead.id)}><span>{leadName(lead)}</span><span>{company(lead) || source(lead)}</span>{line && !snapshot && <span data-tone={tone}>{line}</span>}</button></div>
-        {snapshot && <><div className="ld-card-info"><p className="ld-card-label">Last response</p><div className="ld-last"><LastResponse snapshot={snapshot} /></div></div>
-          <div className="ld-card-info"><p className="ld-card-label">Next action</p><NextAction lead={lead} snapshot={snapshot} action={aiActions[lead.id]} /></div></>}
-        <div className="ld-card-actions"><button type="button" className="ld-mini" onClick={() => onNote?.(lead)}>Add note</button><button type="button" className="ld-mini" onClick={() => onFollowUp?.(lead)}>Follow up</button>
-          <select className="ld-card-move" aria-label={`Move ${leadName(lead)} to another stage`} value="" onChange={(event) => move(lead.id, stage.key, event.target.value)}><option value="">Move to…</option>{allStates.filter((item) => item.key !== stage.key).map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></div></div>; })}
+          <div className="ld-card-who"><button type="button" className="ld-card-open" onClick={() => onOpen(lead.id)}><span>{leadName(lead)}</span><span>{[lead.field_values?.phone, company(lead) || source(lead)].filter(Boolean).join(" · ")}</span></button>
+            <select className="ld-card-move" aria-label={`Move ${leadName(lead)} to another stage`} value={stage.key} onChange={(event) => move(lead.id, stage.key, event.target.value)}>{allStates.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}</select></div></div>
+        {/* 2. What next: the planned step, or a way to plan one. */}
+        <div className="ld-card-next">{snapshot ? <NextAction lead={lead} snapshot={snapshot} action={aiActions[lead.id]} /> : line ? <p><span data-tone={tone}>{line}</span></p> : null}
+          {!snapshot?.next_action && <button type="button" className="ld-card-cta" onClick={() => onFollowUp?.(lead)}>+ Add follow-up</button>}</div>
+        {/* 3. Background, quiet: what they last said. */}
+        {snapshot?.last_response && <p className="ld-card-last" title={snapshot.last_response}>“{snapshot.last_response}”<span>{[snapshot.last_response_source, dayLabel(snapshot.last_response_at)].filter(Boolean).join(" · ")}</span></p>}
+        <div className="ld-card-actions"><button type="button" className="ld-card-link" onClick={() => onNote?.(lead)}>Add note</button>
+          {snapshot?.next_action && <button type="button" className="ld-card-link" onClick={() => onFollowUp?.(lead)}>Follow up</button>}</div></div>; })}
       {!column && Math.min(total, 3) > 0 && Array.from({ length: Math.min(total, 3) }, (_, i) => <div key={i} className="ld-card ld-card-wait" aria-hidden="true"><Bone w="65%" h={13} /><Bone w="45%" h={11} /></div>)}
       {column && column.items.length === 0 && <p className="ld-muted ld-empty">No leads here.</p>}
       {column && total > column.items.length && <button type="button" className="ld-show" onClick={() => load(stage.key, column.limit + 10)}>Show {total - column.items.length} more</button>}

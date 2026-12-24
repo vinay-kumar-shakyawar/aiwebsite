@@ -82,7 +82,11 @@ test("the pipeline shows a column per open stage with a few leads and a way to s
   await render();
   const columns = [...container.querySelectorAll(".ld-col")];
   expect(columns.map((column) => column.querySelector(".ld-col-top").textContent)).toEqual(["NEW14", "QUALIFIED1", "WON0"]);
-  expect(columns[0].textContent).toContain("Meera JoshiAtlas LearningLast response—Next actionAI call in progress");
+  expect(columns[0].textContent).toContain("Meera JoshiAtlas Learning");
+  // Weight order on a card: who (name, phone, source, stage), then the next step, then quiet background.
+  const first = columns[0].querySelector(".ld-card");
+  expect(first.querySelector(".ld-card-who .ld-card-move").value).toBe("new");
+  expect(first.querySelector(".ld-card-next").textContent).toContain("AI call in progress");
   expect(columns[0].textContent).toContain("Show 13 more");
   expect(api.get).toHaveBeenCalledWith("/workspaces/w1/crm/leads", { params: { status: "new", page: 1, limit: 3 } });
   expect(container.querySelector("h1")).toBeNull(); // the section name is in the top bar
@@ -390,8 +394,14 @@ test("each pipeline card has last response, next action, Add note and Follow up;
   await render();
   let column = container.querySelectorAll(".ld-col")[0];
   const card = column.querySelector(".ld-card");
-  expect([...card.querySelectorAll(".ld-card-label")].map((label) => label.textContent)).toEqual(["Last response", "Next action"]);
-  expect([...card.querySelectorAll(".ld-card-actions button")].map((node) => node.textContent)).toEqual(["Add note", "Follow up"]);
+  const parts = [...card.children].map((node) => node.className);
+  expect(parts.indexOf("ld-card-top")).toBeLessThan(parts.indexOf("ld-card-next"));
+  // No follow-up planned yet: the next-action box offers one; Add note is a quiet link at the bottom.
+  expect(card.querySelector(".ld-card-next .ld-card-cta").textContent).toBe("+ Add follow-up");
+  expect([...card.querySelectorAll(".ld-card-actions button")].map((node) => node.textContent)).toEqual(["Add note"]);
+  await act(async () => card.querySelector(".ld-card-cta").click());
+  expect(document.querySelector('[role="dialog"]').textContent).toContain("Follow up with");
+  await act(async () => [...document.querySelectorAll('[role="dialog"] button')].find((node) => node.textContent === "Cancel").click());
   await act(async () => card.querySelector(".ld-card-actions button").click());
   expect(document.querySelector('[role="dialog"]').textContent).toContain("Add a note for");
   await act(async () => [...document.querySelectorAll('[role="dialog"] button')].find((node) => node.textContent === "Cancel").click());

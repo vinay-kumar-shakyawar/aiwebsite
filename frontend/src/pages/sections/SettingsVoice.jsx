@@ -3,7 +3,7 @@ import { Link, useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
 import api, { formatError } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
-import SettingsNav, { canManage } from "../../components/SettingsNav";
+import { canManage } from "../../components/SettingsNav";
 import VoiceAgentSetup, { useVoiceAgent } from "../../components/VoiceAgentSetup";
 import ConnectorsSettings from "../../components/ConnectorsSettings";
 import TwilioSmsSettings from "../../components/TwilioSmsSettings";
@@ -30,7 +30,8 @@ function activeAgent(state, ws) {
   return { title: "No voice agent yet", text: trial?.status === "available" ? `Start with ${trial.calls_total || 5} free AI calls on the SalesMars agent, or connect your own.` : "Connect your own voice agent to call leads.", pill: "Not set up" };
 }
 
-export default function SettingsVoice() {
+/** Settings › Integrations › Voice & Channels: the voice agent, messaging and meetings, and the AI model. */
+export default function VoiceChannels() {
   const { ws, setWs } = useOutletContext();
   const { user } = useAuth();
   const owner = canManage(ws, user);
@@ -46,7 +47,7 @@ export default function SettingsVoice() {
   useEffect(() => {
     cachedGet(`/workspaces/${ws.id}/connectors`, undefined, setChannels).catch(() => setChannels({}));
     cachedGet(`/workspaces/${ws.id}/crm/sms/config`, undefined, setSms).catch(() => setSms({}));
-    api.get(`/ai-manager/voice/workspaces/${ws.id}/connection`).then(({ data }) => { setLine(data); setPhone(data.caller_phone || ""); }).catch(() => {});
+    api.get(`/ai-manager/voice/workspaces/${ws.id}/connection`).then(({ data }) => { if (data) { setLine((now) => ({ ...now, ...data })); setPhone(data.caller_phone || ""); } }).catch(() => {});
   }, [ws.id]);
 
   const open = (name) => { setPreset(""); setPanel(name); };
@@ -73,51 +74,47 @@ export default function SettingsVoice() {
     ["WhatsApp", "Opens WhatsApp with the message ready: you send it", ["No setup needed", "ok"]],
   ];
 
-  return <div className="sm st">
-    <SettingsNav ws={ws} current="voice" />
-    <div className="st-split">
-      <div className="st-col">
-        <section className="st-card st-active"><p className="st-label">ACTIVE VOICE AGENT</p>
+  return <div className="st-col" aria-label="Voice & Channels">
+    <h2 className="ls-group-head">Voice & Channels</h2>
+    <div className="st-col">
+        <section className="st-card st-active"><p className="st-label">Active Voice Agent</p>
           {agent.loading ? <div className="sk-stack" role="status" aria-label="Loading your voice agent"><Lines count={4} /></div> : agent.error ? <p role="alert" className="sm-alert">Could not load your voice agent. Reload the page to try again.</p> : <>
             <div className="st-active-row"><div><p>{card.title}</p><p>{card.text}</p></div><span className="st-pill" data-tone={card.tone}>{card.pill}</span></div>
             {card.pips && <div className="st-pips" role="img" aria-label={`${card.pips.calls_used} of ${card.pips.calls_total} calls used`}>{Array.from({ length: card.pips.calls_total }, (_, i) => <span key={i} data-used={i >= card.pips.calls_left || undefined} />)}</div>}
-            <div className="st-actions" style={{ marginTop: 14 }}><button type="button" className="st-btn" aria-haspopup="dialog" onClick={() => open("voice")}>{agent.active_type ? "Manage voice agent" : "Set up voice agent"}</button></div></>}
+            <div className="st-actions" style={{ marginTop: 14 }}><button type="button" className="st-btn" aria-haspopup="dialog" onClick={() => open("voice")}>{agent.active_type ? "Manage Voice Agent" : "Set Up Voice Agent"}</button></div></>}
         </section>
-        <section className="st-card"><h2>Connect your own voice agent</h2>
-          <p className="st-muted">Needed on Growth and Growth Pro. Calls then run on your own account and are billed by your provider.</p>
+        <section className="st-card"><h2>Connect Your Own Voice Agent</h2>
+          <p className="st-muted">Needed on paid plans; calls are billed by your provider.</p>
           <div className="st-choice">
-            <div><p>Sarvam <span className="st-pill" data-tone="amber">Recommended</span></p><p>We build your agent in your Sarvam account for you. Letting leads call the agent back is a step inside this set-up.</p><button type="button" className="st-btn" data-kind="primary" onClick={() => openVoice("dedicated")}>Connect Sarvam</button></div>
-            <div><p>Plivo</p><p>Use your Plivo AI Studio agent flow: credentials, agents and variable mappings. For advanced setups.</p><button type="button" className="st-btn" aria-haspopup="dialog" onClick={() => open("plivo")}>Connect Plivo</button></div>
+            <div><p>Sarvam <span className="st-pill" data-tone="amber">Recommended</span></p><p>We build the agent in your Sarvam account for you.</p><button type="button" className="st-btn" data-kind="primary" onClick={() => openVoice("dedicated")}>Connect Sarvam</button></div>
+            <div><p>Plivo</p><p>Use your own Plivo AI Studio flow. For advanced setups.</p><button type="button" className="st-btn" aria-haspopup="dialog" onClick={() => open("plivo")}>Connect Plivo</button></div>
           </div></section>
-        {owner && <p className="st-muted">The daily AI run, approvals and limits are under <Link to={`/app/w/${ws.id}/agents/autonomy`}>AI crew › Autonomy</Link>.</p>}
-      </div>
-      <div className="st-col">
-        <section className="st-card"><div className="st-head"><h2>Messaging and meetings</h2>{owner && <button type="button" className="sm-link" aria-haspopup="dialog" onClick={() => open("channels")}>Manage</button>}</div>
+        {owner && <p className="st-muted">Daily AI run and approvals: <Link to={`/app/w/${ws.id}/agents/autonomy`}>AI crew › Autonomy</Link>.</p>}
+        <section className="st-card"><div className="st-head"><h2>Messaging & Meetings</h2>{owner && <button type="button" className="sm-link" aria-haspopup="dialog" onClick={() => open("channels")}>Manage</button>}</div>
           {!rows ? <p className="st-muted">Checking your connections…</p> : <ul className="st-rows">{rows.map(([name, text, [pill, tone]]) => <li key={name}><span><b>{name}</b><span>{text}</span></span><span className="st-pill" data-tone={tone || undefined}>{pill}</span></li>)}</ul>}
-          {!owner && <p className="st-muted" style={{ marginTop: 12 }}>Only the workspace owner can change email, calendar and SMS connections.</p>}</section>
+          {!owner && <p className="st-muted" style={{ marginTop: 12 }}>Only the workspace owner can change these.</p>}</section>
         {/* The AI Manager phone line is a private test: the card exists only where Arevei has switched the line on. */}
-        {line.service_enabled && <section className="st-card"><h2>Call your AI Manager</h2>
-          <p className="st-muted">Add your phone number to call the AI Manager for a report. {line.connected ? `Connected to ${ws.name}.` : "Not connected yet."}</p>
+        {line.service_enabled && <section className="st-card"><h2>Call Your AI Manager</h2>
+          <p className="st-muted">Call the AI Manager for a report. {line.connected ? `Connected to ${ws.name}.` : "Not connected yet."}</p>
           <button type="button" className="st-btn" aria-haspopup="dialog" onClick={() => setPanel("line")}>{line.connected ? "Change number" : "Set up"}</button></section>}
-        <section className="st-card"><h2>AI model</h2><p className="st-muted" style={{ marginBottom: 12 }}>Used by the AI Manager and qualification. Most people never need to change this.</p>
+        <section className="st-card"><h2>AI Model</h2><p className="st-muted" style={{ marginBottom: 12 }}>The model behind the AI Manager and qualification.</p>
           <ModelPicker value={ws.model_id} onChange={changeModel} /></section>
-      </div>
     </div>
-    {panel === "voice" && <Modal size="full" title={agent.active_type ? "Manage voice agent" : "Set up voice agent"} subtitle="The agent that calls your leads." onClose={close}>
+    {panel === "voice" && <Modal size="full" title={agent.active_type ? "Manage Voice Agent" : "Set Up Voice Agent"} subtitle="The agent that calls your leads." onClose={close}>
       <div id="voice" className="st"><VoiceAgentSetup key={preset} workspaceId={ws.id} onSaved={reloadAgent} initialChoice={preset} /></div></Modal>}
-    {panel === "plivo" && owner && <Modal size="full" title="Connect Plivo" subtitle="Your Plivo AI Studio credentials, agents and variable mappings." onClose={close}>
+    {panel === "plivo" && owner && <Modal size="full" title="Connect Plivo" subtitle="Credentials, agents and variable mappings." onClose={close}>
       <div id="plivo" className="st st-col"><VoiceProviders workspaceId={ws.id} initialProvider="plivo" />
-        <section className="st-card"><h2>Plivo agents</h2><p className="st-muted">Each agent is one Plivo AI Studio flow: its trigger URL, calling number and variable mappings.</p><PlivoAgents base={`/workspaces/${ws.id}/crm`} /></section></div></Modal>}
-    {panel === "channels" && owner && <Modal size="full" title="Messaging and meetings" subtitle="Email already works. Connect your own email, a calendar, Calendly or SMS if you want to use your accounts." onClose={close}>
+        <section className="st-card"><h2>Plivo Agents</h2><p className="st-muted">One Plivo AI Studio flow per agent.</p><PlivoAgents base={`/workspaces/${ws.id}/crm`} /></section></div></Modal>}
+    {panel === "channels" && owner && <Modal size="full" title="Messaging & Meetings" subtitle="Email, calendar, Calendly and SMS." onClose={close}>
       <div className="st st-col"><section id="connectors" className="st-card"><div className="st-head"><h2>Connectors</h2></div>
         <ConnectorsSettings wsId={ws.id} onOpenVoice={() => openVoice("")} /></section>
         <div id="sms"><TwilioSmsSettings wsId={ws.id} /></div></div></Modal>}
-    {panel === "line" && line.service_enabled && <Modal as="form" title="Call your AI Manager" subtitle="The phone you will call the AI Manager from." onClose={close} locked={busy}
+    {panel === "line" && line.service_enabled && <Modal as="form" title="Call Your AI Manager" subtitle="The phone you call from." onClose={close} locked={busy}
       onSubmit={(event) => { event.preventDefault(); saveLine(() => api.put(`/ai-manager/voice/workspaces/${ws.id}/connection`, { caller_phone: phone.trim() }), "Phone connected to this workspace"); }}
       footer={<><button type="button" className="st-btn" onClick={close}>Close</button>
         {line.connected && <button type="button" className="st-btn" disabled={busy} onClick={() => saveLine(() => api.delete(`/ai-manager/voice/workspaces/${ws.id}/connection`), "Phone disconnected from this workspace")}>Disconnect</button>}
         <button type="submit" className="st-btn" data-kind="primary" disabled={busy || !phone.trim()}>{line.connected ? "Update number" : "Connect phone"}</button></>}>
       <label className="sm-field">Your calling phone number<input className="sm-input" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+919876543210" /></label>
-      <p className="st-muted">Use the international format with country code. Connecting the same phone from another workspace moves your calls to that workspace.</p></Modal>}
+      <p className="st-muted">International format, with country code.</p></Modal>}
   </div>;
 }

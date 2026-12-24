@@ -180,3 +180,5 @@
   .ls-first form { padding: 14px; }
 }
 @media (max-width: 640px) { .sm .ls-src > .st-btn { margin-left: 54px; max-width: calc(100% - 54px); } }
+/* Settings › Integrations: the Voice & Channels column heading. */
+.sm .ls-group-head { margin: 4px 0 0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sm-text-secondary); }

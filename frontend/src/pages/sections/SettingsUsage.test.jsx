@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import SettingsUsage from "./SettingsUsage";
 import Workspaces from "./Workspaces";
 import api from "../../lib/api";
-import { startCheckout } from "../../lib/checkout";
 
 const mockNavigate = jest.fn();
 const mockSetWs = jest.fn();
@@ -36,32 +35,22 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); });
 
-test("plan and usage shows the plan, this month's meters, add-ons for the plan and invoices", async () => {
-  startCheckout.mockResolvedValue({ status: "active", plan: { ...PLAN, limits: { ...PLAN.limits, leads: 600 } } });
+test("usage shows this month's meters and the AI usage, and nothing about plans or payments", async () => {
   await act(async () => root.render(<SettingsUsage />));
   await flush();
-  expect(document.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("Plan & usage");
+  expect(document.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("Usage");
   expect(document.querySelector('[data-testid="ai-usage"]')).not.toBeNull();
   expect(document.querySelector('[data-testid="credit"]')).not.toBeNull();
   const text = container.textContent;
-  expect(text).toContain("CURRENT PLANGrowth · ₹5,000/month + GSTRenews 1 January · India pricing");
   expect(text).toContain("Leads412 of 500");
-  expect(text).toContain("82% used. Over 500, you get a 15-day grace period");
+  expect(text).toContain("82% used. Over the limit you get a 15-day grace period.");
   expect(document.querySelector('[aria-label="Leads"]').getAttribute("aria-valuenow")).toBe("82");
-  // Both bars are past 80%, so both are amber; the credit note says plainly that nothing is charged.
   expect(document.querySelector('[aria-label="Leads"]').hasAttribute("data-over")).toBe(true);
-  expect(text).toContain("AI credits8,200 of 10,00082% used. Nothing stops when they run out: extra use is not charged yet.");
-  expect(text).toContain("reset on 1 January");
-  expect(document.querySelector('[aria-label="AI credits"]').getAttribute("aria-valuenow")).toBe("82");
-  expect(text).toContain("+100 leads₹300/month + GST");
-  expect(text).not.toContain("+5 team members");
-  expect(text).toContain("Recent paymentsAll payments and invoices1 Dec 2026Growth · December₹5,000GST invoice");
-  expect([...document.querySelectorAll("a")].find((link) => link.textContent === "Manage billing").getAttribute("href")).toBe("/app/w/w1/settings/billing");
-  const contact = [...document.querySelectorAll("a")].find((link) => link.textContent === "Contact us");
-  expect(contact.getAttribute("href")).toBe("https://mail.google.com/mail/?view=cm&fs=1&to=support%40arevei.com&su=More%20leads%20or%20team%20members");
-  expect(text).toContain("support@arevei.com");
-  expect(text).not.toContain("vinay@");
-  expect(startCheckout).not.toHaveBeenCalled();
+  expect(text).toContain("AI Credits8,200 of 10,00082% used. Nothing stops when they run out: extra use is not charged yet. Resets on 1 January.");
+  expect(document.querySelector('[aria-label="AI Credits"]').getAttribute("aria-valuenow")).toBe("82");
+  expect(text).not.toContain("Current Plan");
+  expect(text).not.toContain("Recent payments");
+  expect(text).not.toContain("+100 leads");
 });
 
 test("workspaces lists campaigns, switches a module on and opens another workspace", async () => {

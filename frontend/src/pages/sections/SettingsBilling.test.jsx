@@ -81,16 +81,35 @@ test("free accounts see an empty state and no payments; members are told the own
   api.get.mockResolvedValue({ data: { ...BILLING, plan: { id: "free", name: "Free" }, subscription: null, payment_method: null, payments: [], billing: { name: "Sarah", email: "s@example.com", country: "IN", zipcode: "" } } });
   await act(async () => root.render(<SettingsBilling />));
   await flush();
-  expect(container.textContent).toContain("You’re on the Free plan");
+  expect(container.textContent).toContain("You’re on the Free Plan");
   expect([...container.querySelectorAll("a")].find((node) => node.textContent === "Choose a plan").getAttribute("href")).toBe("/app/plans?ws=w1");
   expect(container.textContent).toContain("No payments yet.");
-  expect(container.textContent).toContain("No payment method on file yet.");
+  expect(container.textContent).toContain("None yet. It is saved when you pay.");
   act(() => root.unmount());
   jest.clearAllMocks();
   mockWs = { id: "w1", name: "Website leads", access_role: "sales_agent" };
   root = createRoot(container);
   await act(async () => root.render(<SettingsBilling />));
   await flush();
-  expect(api.get).not.toHaveBeenCalled();
-  expect(container.textContent).toContain("managed by the owner of this workspace");
+  expect(api.get).not.toHaveBeenCalledWith("/plans/billing");
+  expect(container.textContent).toContain("managed by the workspace owner");
+});
+
+test("the plan and extra leads or seats live on Billing", async () => {
+  const PLAN = { region: { code: "IN", name: "India", symbol: "₹", tax_rate: 18, tax_name: "GST" }, grace_days: 15,
+    current: { plan: "growth", name: "Growth", price: 5000, period_end: "2027-01-01T00:00:00+00:00" }, subscription: { status: "active", auto_renew: true, can_manage: true },
+    limits: { leads: 500, team: 3, workspaces: 1 }, usage: { leads: 412, team: 2, workspaces: 1 }, trial: null,
+    addons: [{ id: "leads_100", plan: "growth", label: "+100 leads", price: 300 }, { id: "member_5", plan: "growth_pro", label: "+5 team members", price: 1700 }] };
+  mockWs = { id: "w9", name: "Plan workspace" };
+  api.get.mockImplementation((url) => Promise.resolve({ data: url === "/plans" ? PLAN : BILLING }));
+  await act(async () => root.render(<SettingsBilling />));
+  await flush(); await flush();
+  const text = container.textContent;
+  expect(document.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("Billing");
+  expect(container.querySelector('[aria-label="Current Plan"]').textContent).toContain("Current PlanGrowth · ₹5,000/month + GSTRenews 1 January 2027 · India pricing");
+  expect(text).toContain("More Leads or Team Members");
+  expect(text).toContain("+100 leads₹300/month + GST");
+  expect(text).not.toContain("+5 team members");
+  const contact = [...document.querySelectorAll("a")].find((link) => link.textContent === "Contact Us");
+  expect(contact.getAttribute("href")).toBe("https://mail.google.com/mail/?view=cm&fs=1&to=support%40arevei.com&su=More%20leads%20or%20team%20members");
 });

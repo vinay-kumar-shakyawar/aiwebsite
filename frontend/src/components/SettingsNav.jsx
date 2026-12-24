@@ -3,13 +3,13 @@ import "../styles/salesmars.css";
 import "./SettingsNav.css";
 import { SUPPORT_EMAIL } from "./SupportCard";
 
-// The six settings sections of the design, each on its own route under /settings.
+// The settings sections, each on its own route under /settings. Voice & Channels lives inside Integrations.
 export const SETTINGS_SECTIONS = [
-  ["sources", "Lead sources & team", "settings"], ["voice", "Voice & channels", "settings/voice"], ["crm", "CRM settings", "settings/crm"],
-  ["usage", "Plan & usage", "settings/usage"], ["billing", "Billing", "settings/billing"], ["workspace", "Workspace", "settings/workspace"], ["app", "App & alerts", "settings/app"],
+  ["sources", "Integrations", "settings"], ["crm", "CRM Settings", "settings/crm"], ["billing", "Billing", "settings/billing"],
+  ["usage", "Usage", "settings/usage"], ["workspace", "Workspace", "settings/workspace"], ["app", "App & Alerts", "settings/app"], ["support", "Support & Feedback", "settings/support"],
 ];
 // Older links such as settings#voice or settings#sms open the tab that now holds that section.
-export const OLD_HASHES = { voice: "settings/voice", "daily-ai": "settings/voice", connectors: "settings/voice", sms: "settings/voice", app: "settings/app", developer: "settings/usage", billing: "settings/billing" };
+export const OLD_HASHES = { app: "settings/app", developer: "settings/usage", billing: "settings/billing" };
 
 // Help on every Settings tab writes to the same support address as the Contact us cards.
 export { SUPPORT_EMAIL };

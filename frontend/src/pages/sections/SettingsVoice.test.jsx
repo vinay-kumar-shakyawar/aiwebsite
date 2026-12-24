@@ -37,7 +37,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 test("shows the trial agent, the channels and opens the existing voice setup", async () => {
   await act(async () => root.render(<SettingsVoice />));
   await flush();
-  expect(container.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("Voice & channels");
+  expect(container.querySelector(".ls-group-head").textContent).toBe("Voice & Channels");
   expect(container.querySelector(".st-active").textContent).toContain("SalesMars trial agentSarvam · calls as Northlight Studio · nothing to set up3 of 5 free calls left");
   expect(container.querySelectorAll(".st-pips span[data-used]").length).toBe(2);
   expect([...container.querySelectorAll(".st-rows li")].map((row) => row.textContent)).toEqual(["EmailGoogle · sarah@northlight.studioConnected", "CalendarGoogle Calendar · sarah@northlight.studioConnected",
@@ -56,8 +56,7 @@ test("shows the trial agent, the channels and opens the existing voice setup", a
   expect(document.querySelector('[data-testid="plivo-agents"]').getAttribute("data-base")).toBe("/workspaces/w1/crm");   // Plivo agents live here, not in CRM setup
   // Inbound calls are a step inside the Sarvam set-up, not a second button to the same panel.
   expect(button("Set up inbound calls")).toBeUndefined();
-  expect(container.textContent).toContain("Letting leads call the agent back is a step inside this set-up.");
-  await act(async () => button("Manage voice agent").click());
+  await act(async () => button("Manage Voice Agent").click());
   expect(document.querySelector('[data-testid="voice-setup"]').getAttribute("data-choice")).toBe("");
   await act(async () => button("Manage").click());
   expect(document.querySelector('[data-testid="connectors"]')).not.toBeNull();
@@ -87,6 +86,6 @@ test("the AI Manager phone line is not shown where Arevei has not switched it on
   api.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/connection") ? { connected: false, caller_phone: "", service_enabled: false } : DATA[url] }));
   await act(async () => root.render(<SettingsVoice />));
   await flush();
-  expect(container.textContent).not.toContain("Call your AI Manager");
+  expect(container.textContent).not.toContain("Call Your AI Manager");
   expect(button("Set up")).toBeUndefined();
 });

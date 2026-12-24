@@ -39,7 +39,7 @@ const AdminCoupons = lazy(() => import("./pages/AdminCoupons"));
 const CodeProjects = lazy(() => import("./pages/CodeProjects"));
 const CodeWorkspace = lazy(() => import("./pages/CodeWorkspace"));
 const SettingsSources = lazy(() => import("./pages/sections/SettingsSources"));
-const SettingsVoice = lazy(() => import("./pages/sections/SettingsVoice"));
+const SettingsSupport = lazy(() => import("./pages/sections/SettingsSupport"));
 const SettingsCrm = lazy(() => import("./pages/sections/SettingsCrm"));
 const SettingsApp = lazy(() => import("./pages/sections/SettingsApp"));
 const Crew = lazy(() => import("./pages/sections/Crew"));
@@ -199,7 +199,8 @@ function App() {
                   <Route path="workflows/landing-forms" element={<Navigate to="../settings?source=forms" replace />} />
                   <Route path="setup" element={<Navigate to=".." replace />} />
                   <Route path="settings" element={<SettingsSources />} />
-                  <Route path="settings/voice" element={<SettingsVoice />} />
+                  <Route path="settings/voice" element={<SettingsSources />} />
+                  <Route path="settings/support" element={<SettingsSupport />} />
                   <Route path="settings/crm" element={<SettingsCrm />} />
                   <Route path="settings/crm/:section" element={<SettingsCrm />} />
                   <Route path="settings/app" element={<SettingsApp />} />

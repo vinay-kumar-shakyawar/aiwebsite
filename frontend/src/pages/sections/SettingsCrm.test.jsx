@@ -37,7 +37,7 @@ test("shows the lead fields section", async () => {
 test("shows stages, renames a stage and reorders it", async () => {
   await act(async () => root.render(<SettingsCrm />));
   await flush();
-  expect(document.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("CRM settings");
+  expect(document.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("CRM Settings");
   expect([...document.querySelectorAll(".st-stages li > span:nth-child(3)")].map((node) => node.textContent)).toEqual(["New", "Qualified", "Won"]);
   await act(async () => document.querySelector('[aria-label="Edit Qualified"]').click());
   await type(document.querySelector('[aria-label="Stage name"]'), "Hot lead");

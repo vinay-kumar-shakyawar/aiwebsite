@@ -106,7 +106,7 @@ test("other pages keep the floating chat and team members get their own portal",
 
 test("every page keeps the top bar: trail on the left, AI model, activity and account on the right", async () => {
   serve();
-  for (const [pathname, trail, heading] of [["/app/w/w1/leads", null, "Leads"], ["/app/w/w1/agents/automations/a1", "AI crew›Automations", "Automations"], ["/app/w/w1/settings/usage", "Settings›Plan and usage", "Plan and usage"], ["/app/w/w1/leads/l1", "Leads›Lead", "Lead"]]) {
+  for (const [pathname, trail, heading] of [["/app/w/w1/leads", null, "Leads"], ["/app/w/w1/agents/automations/a1", "AI crew›Automations", "Automations"], ["/app/w/w1/settings/usage", "Settings›Usage", "Usage"], ["/app/w/w1/leads/l1", "Leads›Lead", "Lead"]]) {
     mockLocation = { pathname, search: "" };
     await act(async () => root.render(<WorkspaceLayout />));
     await flush();
@@ -121,7 +121,7 @@ test("every page keeps the top bar: trail on the left, AI model, activity and ac
   await act(async () => container.querySelector('[data-testid="account-menu-btn"]').click());
   const menu = container.querySelector('[aria-label="Account"]');
   expect(menu.querySelector('[data-testid="model-picker"]')).toBeNull();
-  expect([...menu.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Plan and usage", "Billing and invoices", "Plans", "Workspaces", "Settings", "Help and support"]);
+  expect([...menu.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Usage", "Billing", "Plans", "Workspaces", "Settings", "Help and support"]);
 });
 
 test("on a phone the menu button opens the sidebar as a drawer holding the mode, AI model, workspace and account", async () => {

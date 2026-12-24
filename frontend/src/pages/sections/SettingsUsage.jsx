@@ -1,21 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useOutletContext } from "react-router-dom";
-import api, { formatError } from "../../lib/api";
-import { money, moneyIn } from "../../lib/checkout";
-import { downloadInvoice } from "./SettingsBilling";
+import { useOutletContext } from "react-router-dom";
+import { formatError } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 import SettingsNav, { canManage } from "../../components/SettingsNav";
 import AIUsageDashboard from "../../components/AIUsageDashboard";
 import BillingDashboard from "../../components/BillingDashboard";
 
-import SupportCard, { SUPPORT_EMAIL, supportLink } from "../../components/SupportCard";
 import { Tiles, Card } from "../../components/Skeleton";
 import { cachedGet } from "../../lib/cache";
 
-// Add-ons are arranged by the team for now: desktop opens Gmail compose, phones open the mail app.
-const onPhone = () => typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
-const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const longDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
 // The bar turns amber from 80%, as in the design, so the owner sees a limit coming.
@@ -34,51 +27,25 @@ export default function SettingsUsage() {
   const load = useCallback(() => cachedGet("/plans", { params: { workspace_id: ws.id } }, setPlan).catch((e) => setError(formatError(e.response?.data?.detail || e.message))), [ws.id]);
   useEffect(() => { load(); }, [load]);
 
-  const plansLink = `/app/plans?ws=${ws.id}`;
-
-  if (!plan) return <div className="sm st"><SettingsNav ws={ws} current="usage" />{error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading your plan"><Tiles count={3} /><Card height={220} lines={5} /></div>}</div>;
-  const { region, current, limits, usage, trial, subscription } = plan;
+  if (!plan) return <div className="sm st"><SettingsNav ws={ws} current="usage" />{error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading your usage"><Tiles count={3} /><Card height={220} lines={5} /></div>}</div>;
+  const { current, limits, usage } = plan;
   const paid = current.plan !== "free";
-  const tax = region.tax_rate ? ` + ${region.tax_name}` : "";
-  const addons = plan.addons.filter((addon) => addon.plan === current.plan);
   const credits = plan.ai_credits;
   const creditNote = credits && `${credits.state === "out" ? "All of this month’s credits are used. Your AI keeps working: extra use is not charged yet."
     : credits.state === "low" ? `${credits.percent}% used. Nothing stops when they run out: extra use is not charged yet.`
-      : `${credits.left.toLocaleString()} left.`} Credits cover the AI Manager, business brain, daily plan and qualification across your workspaces (1 credit = ${credits.tokens_per_credit.toLocaleString()} tokens of AI work) and reset on ${longDay(credits.resets_on)}.`;
+      : `${credits.left.toLocaleString()} left.`} Resets on ${longDay(credits.resets_on)}.`;
   const leadShare = limits.leads ? Math.round((usage.leads / limits.leads) * 100) : null;
 
   return <div className="sm st">
     <SettingsNav ws={ws} current="usage" />
-    <div className="st-split">
-      <div className="st-col">
-        <section className="st-card st-plan"><div><p>CURRENT PLAN</p>
-          <p>{paid ? `${current.name} · ${money(region, current.price)}/month${tax}` : trial && trial.status === "active" ? `Free trial · ${trial.calls_left} of ${trial.calls_total} AI calls left` : "Free"}</p>
-          <p>{paid ? `${subscription?.auto_renew ? "Renews" : "Paid until"} ${longDay(current.period_end)} · ${region.name} pricing` : trial && trial.status === "active" ? `${trial.days_left} day${trial.days_left === 1 ? "" : "s"} left · then the Free plan, without AI calls` : "CRM and AI Manager, without AI calls"}</p></div>
-          <div className="st-actions"><Link className="st-btn" to={plansLink}>{paid ? "Change plan" : "See plans"}</Link>
-            {current.plan !== "growth_pro" && <Link className="st-btn" data-kind="primary" to={plansLink}>{paid ? "Upgrade to Growth Pro" : "Choose a plan"}</Link>}
-            {subscription && <Link className="st-btn" to={`/app/w/${ws.id}/settings/billing`}>Manage billing</Link>}</div></section>
-        <section className="st-card"><h2>This month</h2><div className="st-meters">
-          <Meter label="Leads" used={usage.leads} limit={limits.leads} note={limits.leads ? `${leadShare}% used. Over ${limits.leads.toLocaleString()}, you get a ${plan.grace_days}-day grace period to add leads or upgrade.` : "No monthly lead limit on this plan."} />
-          <Meter label="Team members" used={usage.team} limit={limits.team} />
-          <Meter label="Workspaces" used={usage.workspaces} limit={limits.workspaces} note={limits.workspaces ? null : "Several workspaces are included in this plan."} />
-          {credits && <Meter label="AI credits" used={credits.used} limit={credits.limit} note={creditNote} />}
-        </div><p className="st-muted" style={{ marginTop: 16 }}>{paid ? "AI calls run on your own connected voice agent and are billed by that provider." : "AI calls during the trial run on the SalesMars voice agent."}</p></section>
-      </div>
-      <div className="st-col">
-        <section className="st-card" aria-label="More leads or team members"><h2>More leads or team members</h2>
-          <p className="st-muted">Need extra leads or seats on your plan? Write to us and we will add them for you.</p>
-          {addons.length > 0 && <ul className="st-rows st-addons">{addons.map((addon) => <li key={addon.id}><span>{addon.label}</span><span className="st-price">{money(region, addon.price)}<small>/month{tax}</small></span></li>)}</ul>}
-          <div className="st-contact"><a className="st-btn" data-kind="primary" href={supportLink("More leads or team members")} target={onPhone() ? undefined : "_blank"} rel="noreferrer">Contact us</a>
-            <span className="st-muted">or email <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a></span></div></section>
-        <section className="st-card" aria-labelledby="su-pay"><div className="st-head"><h2 id="su-pay">Recent payments</h2><Link to={`/app/w/${ws.id}/settings/billing`}>All payments and invoices</Link></div>
-          {plan.invoices.length === 0 ? <p className="st-muted">Payments and invoices appear here after your first payment.</p> : <table className="st-table"><tbody>{plan.invoices.slice(0, 3).map((invoice) => <tr key={invoice.number}>
-            <td>{day(invoice.date)}</td><td>{invoice.description}</td><td>{moneyIn(invoice.currency, invoice.amount)}</td>
-            <td>{invoice.payment_id ? <button type="button" className="sm-link" onClick={() => downloadInvoice(invoice.payment_id)}>{invoice.currency === "INR" ? "GST invoice" : "Invoice"}</button> : "—"}</td></tr>)}</tbody></table>}</section>
-      </div>
-    </div>
-    <section className="st-card" id="ai-usage"><div className="st-head"><h2>AI usage detail</h2></div>
-      <p className="st-muted">Tokens, calls and cost by AI process and model{canManage(ws, user) ? ", and this workspace’s AI billing" : ""}.</p>
+    <section className="st-card"><h2>This Month</h2><div className="st-meters">
+      <Meter label="Leads" used={usage.leads} limit={limits.leads} note={limits.leads ? `${leadShare}% used. Over the limit you get a ${plan.grace_days}-day grace period.` : "No monthly lead limit."} />
+      <Meter label="Team Members" used={usage.team} limit={limits.team} />
+      <Meter label="Workspaces" used={usage.workspaces} limit={limits.workspaces} note={limits.workspaces ? null : "Several workspaces are included."} />
+      {credits && <Meter label="AI Credits" used={credits.used} limit={credits.limit} note={creditNote} />}
+    </div><p className="st-muted" style={{ marginTop: 16 }}>{paid ? "AI calls run on your own voice agent and are billed by your provider." : "Trial AI calls run on the SalesMars voice agent."}</p></section>
+    <section className="st-card" id="ai-usage"><div className="st-head"><h2>AI Usage</h2></div>
+      <p className="st-muted">Tokens, calls and cost of every AI process and model.</p>
       <div className="st-usage-detail">{canManage(ws, user) && <BillingDashboard wsId={ws.id} />}<AIUsageDashboard wsId={ws.id} /></div></section>
-    <SupportCard subject="SalesMars plan and billing" text="Questions about your plan, a payment or an invoice? Write to the SalesMars team and we reply within one working day." />
   </div>;
 }

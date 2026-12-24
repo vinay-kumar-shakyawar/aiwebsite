@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import api, { formatError } from "../../lib/api";
 import SettingsNav from "../../components/SettingsNav";
 import Modal from "../../components/Modal";
+import TeamAccess from "../../components/TeamAccess";
 
 // The two modules, as on the earlier Settings page: install one, or both; deactivating hides it and keeps its data.
 export const BUSINESS_TYPES = [
@@ -38,7 +39,7 @@ const CURRENCIES = ["INR", "USD", "GBP", "EUR", "AED", "AUD", "CAD", "SGD"];
 const host = (url) => String(url || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 
 export default function Workspaces() {
-  const { ws, setWs, refresh } = useOutletContext();
+  const { ws, setWs, refresh, shell } = useOutletContext();
   const navigate = useNavigate();
   const [list, setList] = useState(null);
   const [busy, setBusy] = useState("");
@@ -109,6 +110,7 @@ export default function Workspaces() {
       <p className="st-muted">We open the link once to check it works before saving.</p>
       <label className="st-check"><input type="checkbox" checked={site.retrain} onChange={(event) => setSite({ ...site, retrain: event.target.checked })} /> Re-train the business brain from this website now</label>
     </Modal>}
+    <TeamAccess ws={ws} plan={shell?.plan} />
     <BusinessType ws={ws} busy={busy} onSave={save} />
     <div className="st-two">
       <section className="st-card st-form"><h2 style={{ margin: 0 }}>Workspace currency and brain</h2>

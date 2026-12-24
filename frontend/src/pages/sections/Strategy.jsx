@@ -6,6 +6,7 @@ import Modal from "../../components/Modal";
 import { ContextBar, documentMessage, useBrainContext } from "../../components/BrainContextTools";
 import "../../styles/salesmars.css";
 import "./Brain.css";
+import "./crm/CrmSettings.css";
 import { Bone } from "../../components/Skeleton";
 
 const topics = {
@@ -44,44 +45,75 @@ const amount = (value, currency) => { try { return new Intl.NumberFormat("en-IN"
 
 const shortDay = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
 
-/** Scheduled Plan: the tasks "Schedule the plan" made, month by month, with what is done, due now and coming up. */
-export function ScheduledPlan({ base, revision, now = new Date() }) {
-  const [plan, setPlan] = useState(null);
+export const PLAN_LENGTHS = [1, 3, 6, 12];
+const months_ = (count) => `${count} month${count === 1 ? "" : "s"}`;
+
+/** Plan length: 1, 3, 6 or 12 months, the owner's choice. */
+export function LengthPicker({ value, onPick, disabled }) {
+  return <div className="bn-len" role="radiogroup" aria-label="Plan length">{PLAN_LENGTHS.map((count) =>
+    <button key={count} type="button" role="radio" aria-checked={value === count} disabled={disabled} onClick={() => value !== count && onPick(count)}>{months_(count)}</button>)}</div>;
+}
+
+/** The plan, laid out like Settings: Overview and each month down the left, the open one on the right with its scheduled steps. */
+export function PlanBoard({ strategy, months, base, revision, currency, overview, now = new Date() }) {
+  const [tasks, setTasks] = useState(null);
   const [error, setError] = useState("");
-  const [closing, setClosing] = useState(null); // { id, outcome } while a task is being marked done
+  const [open, setOpen] = useState(null);
+  const [closing, setClosing] = useState(null); // { id, title, outcome } while a step is being marked done
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => api.get(`${base}/strategy/tasks`).then(({ data }) => { setPlan(data); setError(""); })
-    .catch((err) => setError(formatError(err.response?.data?.detail || "Could not load the scheduled plan."))), [base]);
-  useEffect(() => { load(); }, [load, revision]);
+  const scheduled = Boolean(strategy?.scheduled_at);
+  const load = useCallback(() => (scheduled ? api.get(`${base}/strategy/tasks`).then(({ data }) => { setTasks(data); setError(""); })
+    .catch((err) => setError(formatError(err.response?.data?.detail || "Could not load the scheduled steps."))) : Promise.resolve(setTasks(null))), [base, scheduled]);
+  useEffect(() => { load(); }, [load, revision, strategy?.generated_at]);
   const finish = async (event) => {
     event.preventDefault(); setBusy(true);
     try { await api.post(`${base}/tasks/${closing.id}/complete`, { outcome: closing.outcome.trim() }); toast.success("Marked done"); setClosing(null); await load(); }
-    catch (err) { toast.error(formatError(err.response?.data?.detail || "Could not save. Try again.")); }
+    catch (err) { toast.error?.(formatError(err.response?.data?.detail || "Could not save. Try again.")); }
     finally { setBusy(false); }
   };
-  if (error) return <section className="bn-card"><p role="alert" className="bn-muted">{error}</p></section>;
-  if (!plan) return <section className="bn-card" role="status" aria-label="Loading the scheduled plan"><Bone w="30%" h={18} /><Bone w="70%" h={12} style={{ marginTop: 10 }} /></section>;
-  if (!plan.total) return null;
-  const months = [];
-  plan.tasks.forEach((task) => { const last = months[months.length - 1]; if (last?.number === task.month) last.tasks.push(task); else months.push({ number: task.month, name: task.month_name, tasks: [task] }); });
+  const numberOf = (month, index) => Number(month.month_number) || index + 1;
+  const stepsOf = (number) => (tasks?.tasks || []).filter((task) => task.month === number);
+  const current = months.map(numberOf).find((number) => stepsOf(number).some((task) => task.status !== "done"));
+  const shown = open ?? (current ? `m${current}` : "overview");
   const stateOf = (task) => (task.status === "done" ? ["Done", "ok"] : new Date(task.scheduled_time) <= now ? ["Due now", "warn"] : ["Upcoming", ""]);
-  const current = months.find((month) => month.tasks.some((task) => task.status !== "done"))?.number;
-  return <section className="bn-card bn-sched" aria-labelledby="bn-sched-title">
-    <div className="bn-card-head"><h2 id="bn-sched-title">Scheduled Plan</h2><span className="bn-muted">{plan.done} of {plan.total} done</span></div>
-    <p className="bn-muted">The steps of your strategy, month by month. Mark each one done with what happened.{plan.scheduled_at ? ` Scheduled on ${shortDay(plan.scheduled_at)}.` : ""}</p>
-    <div className="bn-sched-bar" role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={plan.total} aria-valuenow={plan.done}><span style={{ width: `${Math.round((plan.done / plan.total) * 100)}%` }} /></div>
-    {months.map((month) => <details key={month.number} className="bn-sched-month" open={month.number === current}>
-      <summary><span>{`Month ${month.number} · ${month.name}`}</span><span className="bn-muted">{month.tasks.filter((task) => task.status === "done").length} of {month.tasks.length}</span></summary>
-      <ul>{month.tasks.map((task) => { const [state, tone] = stateOf(task); return <li key={task.id} data-done={task.status === "done" || undefined}>
-        <div><p>{task.review ? <b>{task.title}</b> : task.title}</p>
-          <p className="bn-muted">{task.status === "done" ? task.outcome : `${task.review ? "Review on" : "From"} ${shortDay(task.scheduled_time)}`}</p></div>
-        <span className="bn-sched-pill" data-tone={tone || undefined}>{state}</span>
-        {task.status !== "done" && <button type="button" className="bn-btn" onClick={() => setClosing({ id: task.id, title: task.title, outcome: "" })}>Mark done</button>}
-      </li>; })}</ul></details>)}
+  const index = months.findIndex((month, i) => `m${numberOf(month, i)}` === shown);
+  const month = index >= 0 ? months[index] : null;
+  const number = month ? numberOf(month, index) : 0;
+  const steps = month ? stepsOf(number) : [];
+  const progress = tasks?.total ? <div className="bn-sched-bar" role="progressbar" aria-label="Plan progress" aria-valuemin={0} aria-valuemax={tasks.total} aria-valuenow={tasks.done}><span style={{ width: `${Math.round((tasks.done / tasks.total) * 100)}%` }} /></div> : null;
+
+  return <div className="cs-layout bn-board">
+    <nav className="cs-nav" aria-label="Plan sections">
+      <button type="button" aria-current={shown === "overview" ? "page" : undefined} onClick={() => setOpen("overview")}><span>Overview</span>{tasks?.total ? <small>{tasks.done}/{tasks.total}</small> : null}</button>
+      {months.map((item, i) => { const n = numberOf(item, i), list = stepsOf(n); return <button key={n} type="button" aria-current={shown === `m${n}` ? "page" : undefined} onClick={() => setOpen(`m${n}`)}>
+        <span>{`Month ${n}`}{item.name ? ` · ${item.name}` : ""}</span>{list.length > 0 && <small>{list.filter((task) => task.status === "done").length}/{list.length}</small>}</button>; })}
+    </nav>
+    <div className="cs-main bn-board-main">
+      {!month ? <>
+        {overview}
+        {tasks?.total ? <div className="bn-board-progress"><p><b>Scheduled steps</b><span className="bn-muted">{tasks.done} of {tasks.total} done</span></p>{progress}</div> : null}
+        {error && <p role="alert" className="bn-muted">{error}</p>}
+      </> : <article className="bn-month" aria-labelledby="bn-month-title">
+        <p className="bn-month-top"><span>{`Month ${number}`}{month.name ? ` · ${month.name}` : ""}</span>{month.target_revenue != null && <span>Target {compact(month.target_revenue, currency)}</span>}</p>
+        <h3 id="bn-month-title">{month.theme}</h3>
+        {month.goal && <p>{month.goal}</p>}
+        {(month.kpis || []).length > 0 && <><h4>Measures</h4><ul className="bn-month-list">{month.kpis.map((kpi, i) => <li key={i}>{kpi}</li>)}</ul></>}
+        <h4>Steps{steps.length > 0 ? <span className="bn-muted">{steps.filter((task) => task.status === "done").length} of {steps.length} done</span> : null}</h4>
+        {steps.length > 0 ? <ul className="bn-steps">{steps.map((task) => { const [state, tone] = stateOf(task); return <li key={task.id} data-done={task.status === "done" || undefined}>
+          <div><p>{task.review ? <b>{task.title}</b> : task.title}</p>
+            <p className="bn-muted">{task.status === "done" ? task.outcome : `${task.review ? "Review on" : "From"} ${shortDay(task.scheduled_time)}`}</p></div>
+          <span className="bn-sched-pill" data-tone={tone || undefined}>{state}</span>
+          {task.status !== "done" && <button type="button" className="bn-btn" onClick={() => setClosing({ id: task.id, title: task.title, outcome: "" })}>Mark done</button>}
+        </li>; })}</ul>
+          : <>{(month.initiatives || []).length > 0 && <ul className="bn-month-list">{month.initiatives.map((step, i) => <li key={i}>{step}</li>)}</ul>}
+            <p className="bn-muted">{scheduled ? "No scheduled steps for this month." : "“Schedule the plan” turns these into steps you can mark done here."}</p></>}
+        {error && <p role="alert" className="bn-muted">{error}</p>}
+      </article>}
+    </div>
     {closing && <Modal as="form" title="Mark Done" subtitle={closing.title} onClose={() => setClosing(null)} locked={busy} onSubmit={finish}
       footer={<><button type="button" className="bn-btn" onClick={() => setClosing(null)} disabled={busy}>Cancel</button><button type="submit" className="bn-btn" data-kind="primary" disabled={busy || closing.outcome.trim().length < 3}>{busy ? "Saving…" : "Save"}</button></>}>
       <label className="bn-field">What was done, and the result<textarea rows={4} maxLength={2000} autoFocus value={closing.outcome} onChange={(event) => setClosing({ ...closing, outcome: event.target.value })} placeholder="For example: assigned owners to all 14 leads; 3 replied" /></label></Modal>}
-  </section>;
+  </div>;
 }
 
 export default function Strategy() {
@@ -93,7 +125,9 @@ export default function Strategy() {
   const generation = useRef(0);
   const [docs, setDocs] = useState([]);       // what the AI said about documents uploaded in this visit
   const [edit, setEdit] = useState(null);     // { summary, sections } while "Edit strategy" is open
-  const [scheduled, setScheduled] = useState(0); // bumps after "Schedule the plan", so the Scheduled Plan reloads
+  const [scheduled, setScheduled] = useState(0); // bumps after "Schedule the plan", so the plan's steps reload
+  const [length, setLength] = useState(null);    // plan length picked before the first strategy
+  const [relength, setRelength] = useState(null); // a new length waiting for "Rebuild"
   const tools = useBrainContext(ws.id, refresh);
   const base = `/workspaces/${ws.id}/sales`;
   useEffect(() => {
@@ -122,9 +156,15 @@ export default function Strategy() {
     try {
       await api.put(`${base}/profile`, { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", ...conversation.draft });
       await refresh();
-      if (ws.brain_status === "ready") { await api.post(`${base}/strategy`); await refresh(); toast.success("Your sales strategy is ready"); }
+      if (ws.brain_status === "ready") { await api.post(`${base}/strategy`, { months: planLength }); await refresh(); toast.success(`Your ${months_(planLength)} sales plan is ready`); }
       else toast.success("Sales context saved. Finish Brain training to prepare your strategy.");
     } catch (err) { setError(formatError(err.response?.data?.detail || "Strategy generation failed. Your conversation is saved.")); }
+    finally { setBusy(""); }
+  };
+  const rebuild = async () => {
+    const count = relength; setRelength(null); setBusy("rebuild"); setError("");
+    try { await api.post(`${base}/strategy`, { months: count }); await refresh(); toast.success(`Your ${months_(count)} plan is ready`); }
+    catch (err) { setError(formatError(err.response?.data?.detail || "The plan could not be rebuilt. Your current plan is unchanged.")); }
     finally { setBusy(""); }
   };
   const schedule = async () => {
@@ -133,7 +173,7 @@ export default function Strategy() {
       const { data } = await api.post(`${base}/strategy/schedule`);
       await refresh();
       setScheduled((value) => value + 1);
-      toast.success(data.created ? `${data.created} task${data.created === 1 ? "" : "s"} added to your Scheduled Plan below.` : "This plan is already scheduled. Nothing was added twice.");
+      toast.success(data.created ? `${data.created} step${data.created === 1 ? "" : "s"} scheduled. Open a month to track them.` : "This plan is already scheduled. Nothing was added twice.");
     } catch (err) { setError(formatError(err.response?.data?.detail || "The plan could not be scheduled. Try again.")); }
     finally { setBusy(""); }
   };
@@ -158,12 +198,13 @@ export default function Strategy() {
   const profile = strategy?.basis?.organisation || ws.sales_profile || {};
   const months = strategy?.months?.length ? strategy.months : ws.roadmap || [];
   const currency = ws.currency || "INR";
+  const savedLength = PLAN_LENGTHS.includes(strategy?.plan_months) ? strategy.plan_months : PLAN_LENGTHS.includes(months.length) ? months.length : null;
+  const planLength = length ?? savedLength ?? 3;
   const target = strategy?.target_monthly_revenue ?? profile.monthly_revenue_target;
   const has = (value) => value != null && value !== "";
   const tiles = [["Revenue", has(target) ? `${has(strategy?.current_monthly_revenue) ? `${compact(strategy.current_monthly_revenue, currency)} → ` : ""}${compact(target, currency)}/month` : ""],
     ["Pipeline needed", strategy?.pipeline_needed || ""], ["Conversion target", strategy?.conversion_target || ""],
-    ...(strategy?.pipeline_needed || strategy?.conversion_target ? [] : [["Sales budget", has(profile.monthly_sales_budget) ? `${amount(profile.monthly_sales_budget, currency)}/month` : ""],
-      ["Plan length", months.length ? `${months.length} month${months.length === 1 ? "" : "s"}` : ""]])].filter(([, value]) => value);
+    ...(strategy?.pipeline_needed || strategy?.conversion_target ? [] : [["Sales budget", has(profile.monthly_sales_budget) ? `${amount(profile.monthly_sales_budget, currency)}/month` : ""]])].filter(([, value]) => value);
   const facts = conversation?.facts || {};
   const shown = (key) => (key === "average_deal" ? (facts.average_deal ? `${compact(facts.average_deal, currency)} (from your won deals)` : "")
     : NOTE_OF[key] && !has(draft[key]) && draft[NOTE_OF[key]] ? clip(String(draft[NOTE_OF[key]]))
@@ -210,6 +251,7 @@ export default function Strategy() {
         <ul className="bn-list bn-brief">{BRIEF.map(([key, name]) => row(key, name))}</ul>
         <details className="bn-details" style={{ marginTop: 12 }}><summary>More details ({MORE.filter((key) => has(draft[key])).length} of {MORE.length})</summary>
           <ul className="bn-list bn-brief">{MORE.map((key) => row(key, label(key)))}</ul></details>
+        {conversation?.ready && ws.brain_status === "ready" && <div className="bn-len-row"><span>Plan length</span><LengthPicker value={planLength} onPick={setLength} disabled={Boolean(busy) || Boolean(editing)} /></div>}
         {conversation?.ready && <div style={{ marginTop: 14 }}><button type="button" className="bn-btn" data-kind="primary" style={{ width: "100%" }} disabled={Boolean(busy) || Boolean(editing)} onClick={finish}>
           {busy === "strategy" ? "Completing your strategy…" : ws.brain_status === "ready" ? "Complete sales strategy" : "Save sales context"}</button>
           {ws.brain_status !== "ready" && <p className="bn-muted" style={{ marginTop: 8 }}>Finish Brain training to generate the strategy. You can save your answers now.</p>}</div>}
@@ -222,19 +264,25 @@ export default function Strategy() {
           <div className="bn-actions"><button type="button" className="bn-btn" onClick={() => revise(conversation?.question?.field || "monthly_revenue_target")} disabled={!conversation}>Revise with strategist</button>
             <button type="button" className="bn-btn" onClick={openEdit} disabled={Boolean(busy)}>Edit strategy</button>
             {months.length > 0 && <button type="button" className="bn-btn" data-kind="primary" disabled={Boolean(busy)} onClick={schedule}>{busy === "schedule" ? "Scheduling…" : "Schedule the plan"}</button>}</div></div>
-        {rest && <p className="bn-muted" style={{ fontSize: 14, lineHeight: "22px", color: "var(--sm-warm-ivory)" }}>{rest}</p>}
-        {tiles.length > 0 && <div className="bn-g3">{tiles.map(([name, value]) => <div key={name} className="bn-tile"><p>{name}</p><p>{value}</p></div>)}</div>}
-        {months.length > 0 && <div><p className="bn-muted" style={{ marginBottom: 10, fontWeight: 600 }}>MONTH-BY-MONTH PLAN</p>
-          <ol className="bn-months bn-g3">{months.map((month, index) => <li key={index}><p className="bn-month-top"><span>{month.name ? month.name.toUpperCase() : `MONTH ${month.month_number || index + 1}`}</span>{month.target_revenue != null && <span>Target {compact(month.target_revenue, currency)}</span>}</p><h3>{month.theme}</h3><p>{month.goal}</p>
-            {(month.initiatives || []).length > 0 && <p>{month.initiatives.join("; ")}</p>}{(month.kpis || []).length > 0 && <p>{month.kpis.join(" · ")}</p>}</li>)}</ol></div>}
-        {(strategy.sections || []).length > 0 && <div className="bc-sections">{strategy.sections.map((item, index) => <article key={index}>{item.title && <h3>{item.title}</h3>}<p>{item.body}</p></article>)}</div>}
-        <p className="bn-muted">“Schedule the plan” turns each month into tasks you track in the Scheduled Plan below. Nothing reaches leads from these tasks.{strategy.scheduled_at ? ` Scheduled on ${new Date(strategy.scheduled_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.` : ""}</p>
+        {ws.brain_status === "ready" && <div className="bn-len-row"><span>Plan length</span><LengthPicker value={savedLength} onPick={setRelength} disabled={Boolean(busy)} />{busy === "rebuild" && <span className="bn-muted" role="status">Rebuilding your plan…</span>}</div>}
+        {months.length > 0 ? <PlanBoard strategy={strategy} months={months} base={base} revision={scheduled} currency={currency} overview={<>
+          {rest && <p className="bn-muted" style={{ fontSize: 14, lineHeight: "22px", color: "var(--sm-warm-ivory)" }}>{rest}</p>}
+          {tiles.length > 0 && <div className="bn-g3">{tiles.map(([name, value]) => <div key={name} className="bn-tile"><p>{name}</p><p>{value}</p></div>)}</div>}
+          {(strategy.sections || []).length > 0 && <div className="bc-sections">{strategy.sections.map((item, index) => <article key={index}>{item.title && <h3>{item.title}</h3>}<p>{item.body}</p></article>)}</div>}
+          <p className="bn-muted">“Schedule the plan” turns each month into steps you track under that month. Nothing reaches leads from these steps.{strategy.scheduled_at ? ` Scheduled on ${new Date(strategy.scheduled_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.` : ""}</p>
+        </>} /> : <>
+          {rest && <p className="bn-muted" style={{ fontSize: 14, lineHeight: "22px", color: "var(--sm-warm-ivory)" }}>{rest}</p>}
+          {tiles.length > 0 && <div className="bn-g3">{tiles.map(([name, value]) => <div key={name} className="bn-tile"><p>{name}</p><p>{value}</p></div>)}</div>}
+          {(strategy.sections || []).length > 0 && <div className="bc-sections">{strategy.sections.map((item, index) => <article key={index}>{item.title && <h3>{item.title}</h3>}<p>{item.body}</p></article>)}</div>}
+        </>}
       </> : <><div className="bn-plan-head"><div><p>Your sales strategy</p><h2 id="bn-strat">No Strategy Yet</h2></div></div>
         <p className="bn-muted">Answer the strategist’s questions to build your first sales plan, or write your own.</p>
         <div className="bn-actions"><button type="button" className="bn-btn" onClick={openEdit}>Write my own strategy</button></div></>}
     </section>
 
-    {strategy?.scheduled_at && <ScheduledPlan base={base} revision={scheduled} />}
+    {relength && <Modal title={`Rebuild as a ${months_(relength)} plan?`} subtitle="The strategist writes a new month-by-month plan. Your own sections stay." onClose={() => setRelength(null)}
+      footer={<><button type="button" className="bn-btn" onClick={() => setRelength(null)}>Cancel</button><button type="button" className="bn-btn" data-kind="primary" onClick={rebuild}>Rebuild plan</button></>}>
+      <p className="bn-muted">{strategy?.scheduled_at ? "Steps already scheduled from the current plan stay in your tasks, but this page will show the new plan’s months. Schedule the new plan to track it here." : "You can schedule the new plan once it is ready."}</p></Modal>}
 
     {edit && <Modal as="form" size="lg" title="Edit Your Sales Strategy" subtitle="Change the summary and add any sections you want: offers, pricing rules, scripts, territories, anything. The AI follows them." locked={busy === "edit"}
       onClose={() => setEdit(null)} onSubmit={saveEdit}

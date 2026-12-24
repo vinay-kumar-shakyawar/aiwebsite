@@ -98,20 +98,20 @@ MANAGER_CHAT_STYLE = (
 )
 
 
-async def build_roadmap(model_id, brain):
+async def build_roadmap(model_id, brain, months=3):
     brain_str = json.dumps({"sales_context": brain.get("sales_context", {}), "business_profile": brain.get("business_profile", {}), "goals_constraints": brain.get("goals_constraints", {})}, ensure_ascii=False, default=str)[:22000]
     prompt = f"""Business and current sales evidence:
 {brain_str}
 
-Create a 12-month SALES operating plan. Prioritise the next 30 days. Diagnose the actual bottleneck, use the supplied revenue target, team and budget, and specify measurable pipeline/conversion/revenue KPIs. If offer fit is uncertain include customer feedback experiments instead of assuming more volume solves it. State missing inputs and questions in the summary. Do not schedule calls, messages or automatic publishing. Return JSON:
+Create a {months}-month SALES operating plan{' for the next 30 days' if months == 1 else ''}. Prioritise the next 30 days. Diagnose the actual bottleneck, use the supplied revenue target, team and budget, and specify measurable pipeline/conversion/revenue KPIs. If offer fit is uncertain include customer feedback experiments instead of assuming more volume solves it. State missing inputs and questions in the summary. Do not schedule calls, messages or automatic publishing. Return JSON:
 {{
   "strategy_summary": "Sales diagnosis, revenue direction, evidence limitations and next priorities in 2-4 sentences.",
   "months": [
     {{"month_number": 1, "theme": "", "goal": "", "kpis": ["..."], "initiatives": ["..."]}}
-    // exactly 12 months
+    // exactly {months} month{'' if months == 1 else 's'}
   ]
 }}"""
-    data = await generate_json(model_id, MANAGER_SYSTEM, prompt, temperature=0.6, max_tokens=4000)
+    data = await generate_json(model_id, MANAGER_SYSTEM, prompt, temperature=0.6, max_tokens=1200 + 300 * months)
     return data
 
 

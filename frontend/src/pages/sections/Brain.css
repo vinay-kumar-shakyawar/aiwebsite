@@ -223,17 +223,35 @@
 .bn-wait { display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
 
 /* Sales Strategy › Scheduled Plan */
-.bn-sched { display: flex; flex-direction: column; gap: 12px; }
 .bn-sched-bar { height: 6px; border-radius: 999px; background: var(--sm-surface-hover); overflow: hidden; }
 .bn-sched-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--sm-mars-orange); }
-.bn-sched-month { border: 1px solid var(--sm-border); border-radius: 12px; background: var(--sm-bg-secondary); }
-.bn-sched-month > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; font-weight: 600; font-size: 14px; }
-.bn-sched-month ul { list-style: none; margin: 0; padding: 0 14px 6px; }
-.bn-sched-month li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--sm-surface-hover); }
-.bn-sched-month li > div { flex: 1; min-width: 0; }
-.bn-sched-month li p { margin: 0; font-size: 13px; line-height: 19px; }
-.bn-sched-month li[data-done] > div > p:first-child { color: var(--sm-text-secondary); text-decoration: line-through; }
 .bn-sched-pill { flex: none; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--sm-border); font-size: 12px; font-weight: 600; color: var(--sm-text-secondary); }
 .bn-sched-pill[data-tone="ok"] { color: var(--sm-success); border-color: var(--sm-success); }
 .bn-sched-pill[data-tone="warn"] { color: var(--sm-solar-amber); border-color: var(--sm-solar-amber); }
-@media (max-width: 640px) { .bn-sched-month li { flex-wrap: wrap; } }
+
+/* The plan, laid out like Settings: months down the left, the open month on the right. */
+.sm .cs-nav button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 6px 12px; border: 0; border-radius: var(--sm-radius-button); background: none; color: var(--sm-text-secondary); font: 500 13px/18px var(--sm-font); text-align: left; cursor: pointer; }
+.sm .cs-nav button:hover { color: var(--sm-warm-ivory); background: var(--sm-surface); }
+.sm .cs-nav button[aria-current="page"] { background: var(--sm-surface-hover); color: var(--sm-warm-ivory); font-weight: 600; }
+.sm .cs-nav button small { flex: none; font-size: 11px; font-weight: 500; color: var(--sm-text-secondary); }
+.bn-board-main { gap: 14px; }
+.bn-board-progress { display: flex; flex-direction: column; gap: 8px; }
+.bn-board-progress p { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; }
+.bn-month { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: var(--sm-radius-card); background: var(--sm-bg-secondary); border: 1px solid var(--sm-surface-hover); min-width: 0; }
+.bn-month > p { margin: 0; font-size: 14px; line-height: 21px; color: var(--sm-text-secondary); }
+.bn-month > p.bn-month-top { font-size: 12px; font-weight: 600; color: var(--sm-solar-amber); text-transform: uppercase; letter-spacing: 0.06em; }
+.bn-month h3 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; }
+.bn-month h4 { display: flex; justify-content: space-between; gap: 8px; margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--sm-warm-ivory); }
+.bn-month h4 .bn-muted { font-weight: 500; }
+.bn-month-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 20px; color: var(--sm-text-secondary); }
+.bn-steps { list-style: none; margin: 0; padding: 0; }
+.bn-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--sm-surface-hover); }
+.bn-steps li > div { flex: 1; min-width: 0; }
+.bn-steps li p { margin: 0; font-size: 13px; line-height: 19px; }
+.bn-steps li[data-done] > div > p:first-child { color: var(--sm-text-secondary); text-decoration: line-through; }
+.bn-len-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; color: var(--sm-text-secondary); }
+.bn-len { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--sm-radius-pill); border: 1px solid var(--sm-border); background: var(--sm-bg-secondary); }
+.bn-len button { padding: 4px 12px; border: 0; border-radius: var(--sm-radius-pill); background: none; color: var(--sm-text-secondary); font: 500 13px/18px var(--sm-font); cursor: pointer; white-space: nowrap; }
+.bn-len button[aria-checked="true"] { background: var(--sm-surface-hover); color: var(--sm-warm-ivory); font-weight: 600; }
+.bn-len button:disabled { cursor: default; opacity: 0.6; }
+@media (max-width: 640px) { .bn-steps li { flex-wrap: wrap; } .sm .cs-nav button { width: auto; flex: none; min-height: 34px; padding: 0 14px; border-radius: var(--sm-radius-pill); border: 1px solid var(--sm-border); background: var(--sm-surface); white-space: nowrap; } .sm .cs-nav button[aria-current="page"] { border-color: var(--sm-mars-orange); } }

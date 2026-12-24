@@ -32,7 +32,7 @@ ROLES = {
 # Specialists that think and act through tools but are never handed a lead by the daily plan (no actions).
 SPECIALISTS = {
     "strategist": {"name": "Sales Strategist", "categories": [], "actions": [], "order": -1,
-                   "description": "Plans the selling: the morning plan, a plan for each lead after its call and the 12-month sales strategy."},
+                   "description": "Plans the selling: the morning plan, a plan for each lead after its call and the sales strategy for 1, 3, 6 or 12 months."},
     "automation": {"name": "Automation builder", "categories": [], "actions": [], "order": 4,
                    "description": "Builds and switches automations: which leads they follow, the steps, their timing and when they stop."},
     "website_chat": {"name": "Website chat", "categories": [], "actions": [], "order": 5,

@@ -261,7 +261,17 @@ async def leadership_loop(db):
         await asyncio.sleep(300)
 
 
-async def sales_strategy(db, ws):
+PLAN_LENGTHS = (1, 3, 6, 12)
+
+
+def plan_length(ws, months=None):
+    """The plan length the owner chose: 1, 3, 6 or 12 months. Three when nothing was chosen yet."""
+    if months in PLAN_LENGTHS: return months
+    saved = (ws.get("sales_strategy") or {}).get("plan_months")
+    return saved if saved in PLAN_LENGTHS else 3
+
+
+async def sales_strategy(db, ws, months=None):
     import agents
     if not ws.get("sales_profile"): raise HTTPException(409, "Complete sales setup before preparing strategy")
     if ws.get("brain_status") != "ready": raise HTTPException(409, "Finish business Brain training before preparing strategy")
@@ -270,18 +280,21 @@ async def sales_strategy(db, ws):
     context = {"organisation": ws["sales_profile"], "live_sales": report}
     if owner_context(ws): context["owner_context"] = owner_context(ws)
     brain = {**ws.get("brain", {}), "sales_context": context}
+    length = plan_length(ws, months)
     with usage_scope(str(ws["_id"]), "sales_strategy"):
-        plan = await agents.build_roadmap(ws.get("model_id"), brain)
+        plan = await agents.build_roadmap(ws.get("model_id"), brain, months=length)
     try:
         plan = SalesPlan.model_validate(plan).model_dump()
     except ValidationError:
         raise HTTPException(502, "Strategy generation did not return a usable plan. Try again.")
+    # Only the months the owner asked for, numbered 1..n.
+    plan["months"] = [{**month, "month_number": index + 1} for index, month in enumerate(plan["months"][:length])]
     facts = await deal_facts(db, ws)
     plan = dress_plan(plan, ws["sales_profile"], facts, await plan_numbers(ws, plan, facts), utc(report["generated_at"]))
     # The owner's own sections stay when the plan is rebuilt.
     sections = (ws.get("sales_strategy") or {}).get("sections") or []
     await db.workspaces.update_one({"_id": ws["_id"]}, {"$set": {"roadmap": plan["months"], "strategy_summary": plan["strategy_summary"],
-        "sales_strategy": {**plan, "sections": sections, "generated_at": report["generated_at"], "basis": context}}})
+        "sales_strategy": {**plan, "plan_months": length, "sections": sections, "generated_at": report["generated_at"], "basis": context}}})
     await synchronise_tasks(db, ws, report)
     return plan
 
@@ -657,10 +670,20 @@ async def review(ws_id: str, request: Request):
     return report
 
 
+class StrategyRequest(BaseModel):
+    months: int | None = None     # plan length: 1, 3, 6 or 12
+
+    @field_validator("months")
+    @classmethod
+    def known_length(cls, value):
+        if value is not None and value not in PLAN_LENGTHS: raise ValueError("Choose a 1, 3, 6 or 12 month plan")
+        return value
+
+
 @router.post("/strategy")
-async def generate_strategy(ws_id: str, request: Request):
+async def generate_strategy(ws_id: str, request: Request, body: StrategyRequest | None = None):
     db, ws = await access(request, ws_id)
-    return await sales_strategy(db, ws)
+    return await sales_strategy(db, ws, (body or StrategyRequest()).months)
 
 
 class StrategySection(BaseModel):

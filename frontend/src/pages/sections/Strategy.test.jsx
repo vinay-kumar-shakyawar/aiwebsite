@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import Strategy, { ScheduledPlan } from "./Strategy";
+import Strategy, { PlanBoard } from "./Strategy";
 import api from "../../lib/api";
 
 const profile = { organisation: "Studio", offerings: "Consulting", ideal_customer: "Agencies", team_capacity: "Two salespeople", monthly_revenue_target: 200000, business_stage: "existing" };
@@ -56,9 +56,12 @@ test("quick replies answer in one click, and skipping a question sends no invent
 
 test("completes the reviewed context before preparing strategy", async () => {
   await act(async () => root.render(<Strategy />));
+  const lengths = container.querySelector('[role="radiogroup"][aria-label="Plan length"]');
+  expect([...lengths.querySelectorAll("button")].map((node) => [node.textContent, node.getAttribute("aria-checked")])).toEqual([["1 month", "false"], ["3 months", "true"], ["6 months", "false"], ["12 months", "false"]]);
+  await act(async () => [...lengths.querySelectorAll("button")].find((node) => node.textContent === "6 months").click());
   await act(async () => button("Complete sales strategy").click());
   expect(api.put).toHaveBeenCalledWith("/workspaces/workspace/sales/profile", expect.objectContaining(profile));
-  expect(api.post).toHaveBeenCalledWith("/workspaces/workspace/sales/strategy");
+  expect(api.post).toHaveBeenCalledWith("/workspaces/workspace/sales/strategy", { months: 6 });
   expect(mockRefresh).toHaveBeenCalledTimes(2);
 });
 
@@ -89,7 +92,12 @@ test("shows the saved strategy with its headline, targets and month plan, and re
   expect(plan).toContain("Follow up every proposal within a day.");
   expect(plan).toContain("Revenue₹2L/month");
   expect(plan).toContain("Sales budget₹50,000/month");
-  expect(plan).toContain("MONTH 1Fill the pipeline20 qualified leadsAnswer in 5 minutesLeads · Win rate");
+  expect(plan).not.toContain("Answer in 5 minutes");   // months open from the list on the left
+  await act(async () => button("Month 1").click());
+  const month = container.querySelector(".bn-month").textContent;
+  expect(month).toContain("Month 1Fill the pipeline20 qualified leads");
+  expect(month).toContain("MeasuresLeadsWin rate");
+  expect(month).toContain("Answer in 5 minutes");
   await act(async () => container.querySelector('[aria-label="Revise team capacity"]').click());
   expect(container.textContent).toContain("Who handles sales, and how many conversations can they manage daily?");
   expect(button("Cancel revision")).toBeTruthy();
@@ -104,8 +112,10 @@ test("a plan with targets shows the three tiles and named months, and scheduling
   const plan = container.querySelector(".bn-plan");
   expect(plan.textContent).toContain("draft from this month");
   expect([...plan.querySelectorAll(".bn-tile")].map((node) => node.textContent)).toEqual(["Revenue₹7L → ₹12L/month", "Pipeline needed~20 qualified leads/month", "Conversion targetProposal → won: 35%"]);
-  expect(plan.querySelector(".bn-months li").textContent).toBe("DECEMBERTarget ₹8.5LFill the pipeline20 qualified leads");
-  expect(plan.textContent).toContain("“Schedule the plan” turns each month into tasks you track in the Scheduled Plan below. Nothing reaches leads from these tasks.");
+  expect(plan.textContent).toContain("“Schedule the plan” turns each month into steps you track under that month. Nothing reaches leads from these steps.");
+  expect([...plan.querySelectorAll('nav[aria-label="Plan sections"] button')].map((node) => node.textContent)).toEqual(["Overview", "Month 1 · December"]);
+  await act(async () => button("Month 1 · December").click());
+  expect(plan.querySelector(".bn-month-top").textContent).toBe("Month 1 · DecemberTarget ₹8.5L");
   await act(async () => button("Schedule the plan").click());
   expect(api.post).toHaveBeenCalledWith("/workspaces/workspace/sales/strategy/schedule");
   expect(mockRefresh).toHaveBeenCalled();
@@ -129,24 +139,47 @@ test("the owner can write their own strategy with any sections, and a target sai
   expect(api.put).toHaveBeenCalledWith("/workspaces/workspace/sales/strategy", { strategy_summary: "Grow through referrals", sections: [{ title: "Pricing rules", body: "Never discount more than 10%" }] });
 });
 
-test("the Scheduled Plan lists the scheduled steps month by month and marks one done with its result", async () => {
+test("changing the plan length asks first, then rebuilds the plan with the new length", async () => {
+  mockWorkspace = { ...mockWorkspace, strategy_summary: "Grow. Keep going.", sales_strategy: { generated_at: new Date().toISOString(), plan_months: 3,
+    months: [1, 2, 3].map((n) => ({ month_number: n, theme: `Theme ${n}`, goal: "Goal", kpis: [], initiatives: [] })) } };
+  api.post.mockResolvedValue({ data: {} });
+  await act(async () => root.render(<Strategy />));
+  const lengths = container.querySelector('.bn-plan [role="radiogroup"]');
+  expect(lengths.querySelector('[aria-checked="true"]').textContent).toBe("3 months");
+  await act(async () => [...lengths.querySelectorAll("button")].find((node) => node.textContent === "12 months").click());
+  expect(api.post).not.toHaveBeenCalled();
+  const dialog = document.querySelector('[role="dialog"]');
+  expect(dialog.textContent).toContain("Rebuild as a 12 months plan?");
+  await act(async () => [...dialog.querySelectorAll("button")].find((node) => node.textContent === "Rebuild plan").click());
+  expect(api.post).toHaveBeenCalledWith("/workspaces/workspace/sales/strategy", { months: 12 });
+  expect(mockRefresh).toHaveBeenCalled();
+});
+
+test("each month lists its scheduled steps on the right, and a step is marked done with its result", async () => {
   const tasks = [
-    { id: "t1", month: 1, month_name: "Lead hygiene", title: "Assign owners", status: "done", outcome: "All 14 leads assigned", scheduled_time: "2026-10-01T00:00:00Z", review: false },
-    { id: "t2", month: 1, month_name: "Lead hygiene", title: "Clear overdue tasks", status: "pending", scheduled_time: "2026-10-01T00:00:00Z", review: false },
-    { id: "t3", month: 2, month_name: "Offer validation", title: "Validate pricing", status: "pending", scheduled_time: "2026-11-01T00:00:00Z", review: false }];
+    { id: "t1", month: 1, month_name: "October", title: "Assign owners", status: "done", outcome: "All 14 leads assigned", scheduled_time: "2026-10-01T00:00:00Z", review: false },
+    { id: "t2", month: 1, month_name: "October", title: "Clear overdue tasks", status: "pending", scheduled_time: "2026-10-01T00:00:00Z", review: false },
+    { id: "t3", month: 2, month_name: "November", title: "Validate pricing", status: "pending", scheduled_time: "2026-11-01T00:00:00Z", review: false }];
+  const months = [{ month_number: 1, name: "October", theme: "Lead hygiene", goal: "Clean pipeline", kpis: [], initiatives: [] },
+    { month_number: 2, name: "November", theme: "Offer validation", goal: "Price test", kpis: [], initiatives: [] }];
   api.get.mockResolvedValue({ data: { scheduled_at: "2026-10-01T00:00:00Z", total: 3, done: 1, tasks } });
-  await act(async () => root.render(<ScheduledPlan base="/workspaces/w/sales" revision={0} now={new Date("2026-10-15T00:00:00Z")} />));
+  await act(async () => root.render(<PlanBoard strategy={{ scheduled_at: "2026-10-01T00:00:00Z" }} months={months} base="/workspaces/w/sales" revision={0} currency="INR" overview={<p>Overview text</p>} now={new Date("2026-10-15T00:00:00Z")} />));
   await act(async () => {});
   expect(api.get).toHaveBeenCalledWith("/workspaces/w/sales/strategy/tasks");
-  expect(container.querySelector(".bn-card-head").textContent).toBe("Scheduled Plan1 of 3 done");
-  const months = [...container.querySelectorAll(".bn-sched-month")];
-  expect(months.map((month) => month.querySelector("summary").textContent)).toEqual(["Month 1 · Lead hygiene1 of 2", "Month 2 · Offer validation0 of 1"]);
-  expect(months[0].open).toBe(true);   // the month still in progress opens
-  expect([...months[0].querySelectorAll(".bn-sched-pill")].map((pill) => pill.textContent)).toEqual(["Done", "Due now"]);
-  expect(months[1].querySelector(".bn-sched-pill").textContent).toBe("Upcoming");
-  await act(async () => [...months[0].querySelectorAll("button")].find((node) => node.textContent === "Mark done").click());
+  const nav = [...container.querySelectorAll('nav[aria-label="Plan sections"] button')];
+  expect(nav.map((node) => node.textContent)).toEqual(["Overview1/3", "Month 1 · October1/2", "Month 2 · November0/1"]);
+  expect(nav[1].getAttribute("aria-current")).toBe("page");   // the month still in progress opens
+  expect([...container.querySelectorAll(".bn-steps .bn-sched-pill")].map((pill) => pill.textContent)).toEqual(["Done", "Due now"]);
+  await act(async () => nav[2].click());
+  expect(container.querySelector(".bn-month h3").textContent).toBe("Offer validation");
+  expect(container.querySelector(".bn-sched-pill").textContent).toBe("Upcoming");
+  await act(async () => nav[0].click());
+  expect(container.textContent).toContain("Overview text");
+  expect(container.textContent).toContain("Scheduled steps1 of 3 done");
+  await act(async () => nav[1].click());
+  await act(async () => [...container.querySelectorAll(".bn-steps button")].find((node) => node.textContent === "Mark done").click());
   const field = document.querySelector('[role="dialog"] textarea');
   await type(field, "Cleared all 20 overdue tasks");
-  await act(async () => field.form.requestSubmit ? field.form.requestSubmit() : field.form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  await act(async () => field.form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   expect(api.post).toHaveBeenCalledWith("/workspaces/w/sales/tasks/t2/complete", { outcome: "Cleared all 20 overdue tasks" });
 });

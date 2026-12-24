@@ -251,7 +251,27 @@ def test_strategy_requires_setup_and_never_deletes_tasks(monkeypatch):
         assert context["organisation"]["monthly_revenue_target"] == 200000
         assert context["live_sales"]["total_leads"] == 1
         assert not hasattr(db.tasks, "delete_many")
+        assert model.call_args.kwargs["months"] == 3            # three months unless the owner chose
     asyncio.run(run())
+
+
+def test_strategy_follows_the_chosen_plan_length(monkeypatch):
+    import agents
+    twelve = [{"month_number": n, "goal": f"Goal {n}"} for n in range(1, 13)]
+    model = AsyncMock(return_value={"strategy_summary": "Improve proposal conversion", "months": twelve})
+    monkeypatch.setattr(agents, "build_roadmap", model)
+    monkeypatch.setattr(sales, "plan_numbers", AsyncMock(return_value={}))
+    async def run():
+        db = database([lead()]); ws = {"_id": WS, "brain_status": "ready", "model_id": "test", "sales_profile": PROFILE}
+        plan = await sales.sales_strategy(db, ws, months=6)
+        assert model.call_args.kwargs["months"] == 6
+        assert [month["month_number"] for month in plan["months"]] == [1, 2, 3, 4, 5, 6]   # extra months the model wrote are dropped
+        ws["sales_strategy"] = {"plan_months": 6}
+        await sales.sales_strategy(db, ws)
+        assert model.call_args.kwargs["months"] == 6            # a rebuild keeps the chosen length
+    asyncio.run(run())
+    assert sales.StrategyRequest(months=1).months == 1
+    with pytest.raises(ValidationError): sales.StrategyRequest(months=2)
 
 
 def test_endpoints_reject_non_owner_before_reading_sales_data(monkeypatch):

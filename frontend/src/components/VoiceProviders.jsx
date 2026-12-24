@@ -245,7 +245,7 @@ export default function VoiceProviders({ workspaceId, initialProvider }) {
   const sarvamMode = draft.config.payload_mode || "legacy";
   return <section className="sm va" data-card aria-label="Voice providers">
     <h2 className="va-title">Voice Providers</h2>
-    <p className="va-muted">Configure automated lead qualification calls for this workspace.</p>
+    <p className="va-muted">Set up automated lead qualification calls.</p>
     <fieldset disabled={busy} className="va-set">
       <label className="va-label">Provider<select className={input} value={provider} onChange={(e) => { setProvider(e.target.value); setMessage(""); }}><option value="plivo">Plivo</option><option value="sarvam">Sarvam</option></select></label>
       <label className="va-check"><input type="checkbox" checked={draft.enabled} onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })} />Enabled</label>
@@ -257,10 +257,10 @@ export default function VoiceProviders({ workspaceId, initialProvider }) {
             <option value="legacy">Existing agent (legacy variables)</option>
           </select>
         </label>
-        <p className="va-small">{sarvamMode === "lead_context_v1" ? "SalesMars sends lead_name, lead_phone, and a dynamic lead_context to every call." : "Keeps the original variables expected by your current working agent."}</p>
+        <p className="va-small">{sarvamMode === "lead_context_v1" ? "SalesMars sends lead_name, lead_phone and lead_context on every call." : "Keeps the variables your current agent expects."}</p>
         <details className="va-details">
           <summary className="va-sum">Set up a new Sarvam agent</summary>
-          <p className="va-small">Add the business details once. SalesMars will create the prompt and exact variable checklist.</p>
+          <p className="va-small">Add your business details once; SalesMars builds the prompt and variable checklist.</p>
           <div className="va-g2">
             <label className="va-label">Business name<input className={input} value={guideForm.business_name} onChange={(e) => setGuideForm({ ...guideForm, business_name: e.target.value })} placeholder="Uses workspace name if blank" /></label>
             <label className="va-label">Product or service<input className={input} value={guideForm.offer} onChange={(e) => setGuideForm({ ...guideForm, offer: e.target.value })} placeholder="Uses qualification profile if blank" /></label>
@@ -277,7 +277,7 @@ export default function VoiceProviders({ workspaceId, initialProvider }) {
             {pasting && !sarvamAccountConnected && <SarvamPasteSignIn workspaceId={workspaceId} onCancel={() => setPasting(false)}
               onConnected={async () => { setPasting(false); setCreateMessage("Sarvam account connected."); await loadAccount(); }} />}
             {sarvamAccountConnected ? <>
-              <p className="va-small">SalesMars creates the agent with your business details above, configures the lead-context inputs and qualification outputs, commits a version and connects it here.</p>
+              <p className="va-small">SalesMars creates, configures and connects the agent from the details above.</p>
               <div className="va-g2">
                 <label className="va-label">Agent name<input className={input} maxLength="50" value={createForm.agent_name} placeholder={agentNameFor(guideForm.business_name)} onChange={(e) => setCreateForm({ ...createForm, agent_name: e.target.value })} /></label>
                 <label className="va-label">Language<select aria-label="Agent language" className={input} value={createForm.initial_language} onChange={(e) => setCreateForm({ ...createForm, initial_language: e.target.value, voice_id: "" })}>{LANGUAGES.map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
@@ -296,7 +296,7 @@ export default function VoiceProviders({ workspaceId, initialProvider }) {
                 {!selected?.configured_secrets?.includes("api_key") && <label className="va-label">Voice Agents API key<input type="password" autoComplete="new-password" className={input} value={createForm.api_key} placeholder="Required for placing calls" onChange={(e) => setCreateForm({ ...createForm, api_key: e.target.value })} /></label>}
               </div>
               <button type="button" className="va-btn va-primary" disabled={busy || !createForm.connection_id || !createForm.agent_phone_number} onClick={createAgent}>Create agent in Sarvam</button>
-            </> : <p className="va-small">{account.error || "Connect the Sarvam account that owns your voice agents. SalesMars then creates and connects the agent for you; the manual guide below remains available."}</p>}
+            </> : <p className="va-small">{account.error || "Connect the Sarvam account that owns your voice agents; the manual guide below stays available."}</p>}
             {createMessage && <p role="status" className="va-status">{createMessage}</p>}
             {creation?.status === "created_unsaved" && <button type="button" className="va-btn" onClick={finishConnecting}>Finish connecting</button>}
           </div>
@@ -309,7 +309,7 @@ export default function VoiceProviders({ workspaceId, initialProvider }) {
             <ol className="va-steps-list">{guide.steps.map((step) => <li key={step}>{step}</li>)}</ol>
             {guide.output_prompt && <details className="va-details">
               <summary className="va-sum">Creating a fresh agent? Add qualification outputs</summary>
-              <p className="va-small">Paste this separately into Sarvam's AI builder after the main setup prompt. Existing working agents do not need it.</p>
+              <p className="va-small">Paste after the main setup prompt; existing working agents do not need it.</p>
               <div className="va-head"><p className="va-status">Output-variable setup prompt</p><button type="button" className="va-text" onClick={() => copy(guide.output_prompt, "Output-variable setup prompt copied")}>Copy output prompt</button></div>
               <textarea readOnly aria-label="Generated Sarvam output variable prompt" className="va-input va-mono" rows="12" value={guide.output_prompt} />
               <p className="va-status">Outputs Sarvam AI will configure</p>
@@ -336,7 +336,7 @@ export default function VoiceProviders({ workspaceId, initialProvider }) {
     <div className="va-stack"><h3 className="va-title">Webhooks</h3><p className="va-small">{selected?.last_callback_at ? `Last verified callback: ${formatDateTime(selected.last_callback_at)}` : "No verified callback received yet"}</p>
       {selected?.webhooks?.message && <p className="va-status">{selected.webhooks.message}</p>}
       {selected?.webhooks?.endpoints?.map((endpoint) => <div key={endpoint.event} className="va-box"><p>{endpoint.method} · {endpoint.event}</p><code className="va-code">{endpoint.url}</code><button type="button" className="va-text" onClick={() => copy(endpoint.url, "Webhook URL copied")}>Copy</button></div>)}
-      <p className="va-small">{provider === "plivo" ? "Use Plivo signatures, or send your saved callback token in the X-Arevei-Webhook-Token header for qualification results." : "Callback URLs and authentication metadata are attached automatically to each outbound call."}</p>
+      <p className="va-small">{provider === "plivo" ? "Use Plivo signatures, or your saved callback token in the X-Arevei-Webhook-Token header." : "Callback URLs and authentication are added to each call automatically."}</p>
     </div>
   </section>;
 }

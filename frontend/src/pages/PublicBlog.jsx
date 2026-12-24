@@ -20,7 +20,7 @@ export default function PublicBlog() {
   if (error) return (
     <div className="min-h-screen grid place-items-center text-center px-6">
       <div>
-        <h1 className="font-display text-3xl font-black mb-2">Article not found</h1>
+        <h1 className="font-display text-3xl font-black mb-2">Article Not Found</h1>
         <p className="text-muted-foreground">This blog may be unpublished or removed.</p>
         <Link to="/" className="inline-block mt-6 text-primary font-medium">← Back to SalesMars</Link>
       </div>

@@ -77,7 +77,7 @@ test("with no voice agent able to call, step 5 has no call card or banner and En
   api.put.mockResolvedValue({ data: { step: "done" } });
   await act(async () => root.render(<Onboarding />));
   await flush(); await flush();
-  expect(container.textContent).toContain("Your AI agent and your number");
+  expect(container.textContent).toContain("Your AI Agent and Your Number");
   expect(container.textContent).not.toContain("isn’t switched on");
   expect(container.querySelector(".qs-callcard")).toBeNull();
   expect(button("Call me")).toBeUndefined();

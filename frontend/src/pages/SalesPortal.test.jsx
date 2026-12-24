@@ -79,7 +79,7 @@ test("members change the stage through the member API and edit only editable fie
 test("the lead page has the owner's eight tabs and calls only member endpoints", async () => {
   await show("/app/w/ws/leads/lead");
   const tabs = [...container.querySelectorAll('[aria-label="Lead sections"] [role="tab"]')].map((item) => item.textContent);
-  expect(tabs).toEqual(["AI Insights", "Details", "Qualification", "Follow-up", "Payments", "Receipts", "Invoice", "Notes"]);
+  expect(tabs).toEqual(["AI Insights", "Details", "Qualification", "Follow-Up", "Payments", "Receipts", "Invoice", "Notes"]);
   for (const name of tabs) { await act(async () => button(name).click()); await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); }); }
   expect(container.textContent).not.toContain("Configure profiles");
   expect(container.querySelector('[aria-label="Test lead"]')).toBeNull();

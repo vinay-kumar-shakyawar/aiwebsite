@@ -10,7 +10,7 @@ export default function AdminPartners() {
   const [data, error] = useAdminData("/admin/partners");
   return <AdminLayout current="Partners" title="Partners" subtitle="A partner is anyone who has a coupon code in their name. This shows who used each partner’s codes."
     actions={<Link className="al-btn" data-kind="primary" to="/app/admin/coupons">+ New partner code</Link>}>
-    <p className="ad-info">To add a partner, create a coupon in <b>Coupons & offers</b> and fill in “Partner”. One partner can have several codes. “Used the code” counts accounts that applied it on the Plans page; “Paid” counts those that then paid.</p>
+    <p className="ad-info">To add a partner, create a coupon in <b>Coupons & Offers</b> and fill in “Partner”. One partner can have several codes. “Used the code” counts accounts that applied it on the Plans page; “Paid” counts those that then paid.</p>
     {error && <p role="alert" className="sm-alert">{error}</p>}
     {!data && !error && <p className="ad-info"><Loader2 size={16} className="sm-spin" /> Loading partners…</p>}
     {data && <>

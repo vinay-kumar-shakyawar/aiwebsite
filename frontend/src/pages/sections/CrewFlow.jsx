@@ -318,7 +318,7 @@ function MeetingModal({ ws, flow, onClose, onSaved, onConnectCalendar }) {
       toast.success("Meeting booking saved"); onSaved(); onClose();
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
-  return <Modal title="Book a meeting" subtitle="When a lead wants to meet on a call, this is what happens." onClose={onClose} locked={busy}
+  return <Modal title="Book a Meeting" subtitle="When a lead wants to meet on a call, this is what happens." onClose={onClose} locked={busy}
     footer={<><button type="button" className="cw-btn" onClick={onClose} disabled={busy}>Cancel</button><button type="button" className="cw-btn" data-kind="primary" onClick={save} disabled={busy || mode === meeting.mode}>{busy ? "Saving…" : "Save"}</button></>}>
     <div className="cf-form" role="radiogroup" aria-label="When a lead wants a meeting">
       {[["auto", "Book a free time at once", "The lead gets the invite and a Meet link right away. You see it in your calendar."],
@@ -426,7 +426,7 @@ function AutomationModal({ ws, automation, flow, onClose, onSaved, onPlan }) {
 }
 
 function SourcesModal({ flow, onClose, onConnect }) {
-  return <Modal title="Where your leads come from" subtitle="Every lead from these places is called by your calling agent." onClose={onClose}
+  return <Modal title="Where Your Leads Come From" subtitle="Every lead from these places is called by your calling agent." onClose={onClose}
     footer={<button type="button" className="cw-btn" onClick={onClose}>Close</button>}>
     <ul className="cf-sources">{(flow.sources || []).map((row) => <li key={row.key}><div><b>{row.label}</b><small>{row.connected ? `${row.leads_today} new today${row.how ? ` · ${row.how}` : ""}` : "Not set up"}{row.error ? ` · ${row.error}` : ""}</small></div>
       {!row.connected && row.key !== "manual" && <button type="button" className="cw-btn" data-kind="primary" onClick={() => onConnect(row.key)}>Connect</button>}</li>)}</ul>
@@ -505,8 +505,8 @@ function Connections({ graph, nodeId, flow, selection, onConnect, onConnectCalen
   const incoming = graph.edges.filter((edge) => edge.target === nodeId);
   const outgoing = graph.edges.filter((edge) => edge.source === nodeId);
   return <>
-    <section className="cf-psec"><h3>Comes from</h3><ul className="cf-links">{incoming.length ? incoming.map((edge) => link(edge.source, edge.data?.label)) : <li className="cf-muted">This is where the flow starts.</li>}</ul></section>
-    <section className="cf-psec"><h3>Goes to</h3><ul className="cf-links">{outgoing.length ? outgoing.map((edge) => link(edge.target, edge.data?.label)) : <li className="cf-muted">Nothing after this yet.</li>}</ul></section>
+    <section className="cf-psec"><h3>Comes From</h3><ul className="cf-links">{incoming.length ? incoming.map((edge) => link(edge.source, edge.data?.label)) : <li className="cf-muted">This is where the flow starts.</li>}</ul></section>
+    <section className="cf-psec"><h3>Goes To</h3><ul className="cf-links">{outgoing.length ? outgoing.map((edge) => link(edge.target, edge.data?.label)) : <li className="cf-muted">Nothing after this yet.</li>}</ul></section>
     <Uses flow={flow} selection={selection} onConnect={onConnect} onConnectCalendar={onConnectCalendar} />
   </>;
 }
@@ -548,13 +548,13 @@ function QualifyDecision({ ws, base, flow, onSaved }) {
     <section className="cf-psec"><h3>Today</h3><p className="cf-big">{q.qualified || 0} <small>yes</small> · {q.not_qualified || 0} <small>no</small></p></section>
     {!profile ? <section className="cf-psec"><p className="cf-note">No scoring rules yet: each call is judged from what the lead says about need, budget and timing.</p>
       <Link className="cw-btn" to={`${base}/settings/crm/qualification`}>Set the rules</Link></section> : <>
-      <section className="cf-psec"><h3>Qualified when the score is at least</h3>
+      <section className="cf-psec"><h3>Qualified When the Score Is at Least</h3>
         <div className="cf-mark"><input type="range" min="0" max={profile.sales_ready_threshold || 100} value={mark ?? 50} onChange={(event) => setMark(event.target.value)} aria-label="Pass mark" /><b>{mark}</b></div>
         <p className="cf-note">Sales-ready at {profile.sales_ready_threshold}. Below {mark} the lead goes to follow-up.</p>
         <button type="button" className="cw-btn" data-kind="primary" disabled={busy || Number(mark) === Number(profile.qualified_threshold)} onClick={save}>{busy ? "Saving…" : "Save pass mark"}</button></section>
-      <section className="cf-psec"><h3>How the score is made</h3><ul className="cf-rules">{Object.entries(profile.weights || {}).map(([key, value]) => <Rule key={key} label={WEIGHT_TEXT[key] || key}>{value} pts</Rule>)}</ul></section>
-      {(profile.mandatory_qualification_criteria || []).length > 0 && <section className="cf-psec"><h3>Must have</h3><ul className="cf-rules">{profile.mandatory_qualification_criteria.map((rule, index) => <li key={index}><b>{ruleText(rule)}</b></li>)}</ul></section>}
-      {(profile.disqualification_criteria || []).length > 0 && <section className="cf-psec"><h3>Never qualified if</h3><ul className="cf-rules">{profile.disqualification_criteria.map((rule, index) => <li key={index}><b>{ruleText(rule)}</b></li>)}</ul></section>}
+      <section className="cf-psec"><h3>How the Score Is Made</h3><ul className="cf-rules">{Object.entries(profile.weights || {}).map(([key, value]) => <Rule key={key} label={WEIGHT_TEXT[key] || key}>{value} pts</Rule>)}</ul></section>
+      {(profile.mandatory_qualification_criteria || []).length > 0 && <section className="cf-psec"><h3>Must Have</h3><ul className="cf-rules">{profile.mandatory_qualification_criteria.map((rule, index) => <li key={index}><b>{ruleText(rule)}</b></li>)}</ul></section>}
+      {(profile.disqualification_criteria || []).length > 0 && <section className="cf-psec"><h3>Never Qualified If</h3><ul className="cf-rules">{profile.disqualification_criteria.map((rule, index) => <li key={index}><b>{ruleText(rule)}</b></li>)}</ul></section>}
       <Link className="cf-link" to={`${base}/settings/crm/qualification`}>Change questions and all rules</Link>
     </>}
   </>;
@@ -566,23 +566,23 @@ function Decision({ ws, base, flow, selection, onEdit, onSaved }) {
   const rova = (flow.agents || []).find((row) => row.id === calling.agent?.agent_id)?.name || calling.agent?.agent_name || "Your calling agent";
   const edit = (label = "Change") => <button type="button" className="cw-btn" onClick={onEdit}>{label}</button>;
   if (selection.kind === "qualify") return <QualifyDecision ws={ws} base={base} flow={flow} onSaved={onSaved} />;
-  if (selection.kind === "sources") return <section className="cf-psec"><h3>What happens</h3><ul className="cf-rules"><Rule label="Every new lead">goes to {rova}</Rule><Rule label="Then">{rova} {delayText(calling)}</Rule></ul></section>;
-  if (selection.kind === "calling") return <section className="cf-psec"><h3>The calling rule</h3><ul className="cf-rules">
+  if (selection.kind === "sources") return <section className="cf-psec"><h3>What Happens</h3><ul className="cf-rules"><Rule label="Every new lead">goes to {rova}</Rule><Rule label="Then">{rova} {delayText(calling)}</Rule></ul></section>;
+  if (selection.kind === "calling") return <section className="cf-psec"><h3>The Calling Rule</h3><ul className="cf-rules">
     <Rule label="New lead">{delayText(calling)}</Rule><Rule label="Calling hours">{calling.window?.start}–{calling.window?.end}</Rule>
     <Rule label="No answer">tries again after {hoursText(calling.retry_hours || [])}</Rule><Rule label="Most tries">{calling.max_attempts || 5}</Rule>
     <Rule label="Answered">goes to “Qualified?”</Rule><Rule label="Asked to call back">always kept</Rule></ul>{edit("Change the calling rule")}</section>;
-  if (selection.kind === "meeting") return <section className="cf-psec"><h3>When a lead wants to meet</h3><ul className="cf-rules">
+  if (selection.kind === "meeting") return <section className="cf-psec"><h3>When a Lead Wants to Meet</h3><ul className="cf-rules">
     <Rule label="Booking">{{ auto: "Books a free time at once", owner_call: "Calls you for a yes first", app: "Asks you in the app first" }[meeting.mode] || "Not set"}</Rule>
     <Rule label="Calendar">{meeting.calendar?.connected ? "Google Calendar + Meet" : "Not connected"}</Rule><Rule label="Reminder">{meeting.reminder_hours || 24} h before, then “How did it go?”</Rule></ul>{edit("Change booking")}</section>;
   const automation = selection.automation;
   const trigger = automation.trigger?.type;
   const startText = { lead_added: "A new lead comes", meeting: "A meeting is booked", flow_ended: "The new-lead follow-up ends without an answer" }[trigger]
     || `A lead moves to ${(flow.stages || []).find((stage) => stage.key === automation.trigger?.stage)?.label || automation.trigger?.stage}`;
-  if (selection.kind === "automation") return <section className="cf-psec"><h3>The rule</h3><ul className="cf-rules"><Rule label="Starts when">{startText}</Rule><Rule label="Stops when">the lead answers or moves on</Rule>
+  if (selection.kind === "automation") return <section className="cf-psec"><h3>The Rule</h3><ul className="cf-rules"><Rule label="Starts when">{startText}</Rule><Rule label="Stops when">the lead answers or moves on</Rule>
     <Rule label="Status">{automation.enabled ? "On" : "Off"}</Rule><Rule label="Steps">{(automation.steps || []).filter((step) => !step.parent).length}</Rule></ul>{edit(automation.enabled ? "Switch off or see steps" : "Switch on")}</section>;
   const step = selection.step;
   const children = (automation.steps || []).filter((child) => child.parent === step.id);
-  return <section className="cf-psec"><h3>The rule</h3><ul className="cf-rules"><Rule label="When">{stepWhen(step, trigger)}</Rule><Rule label="Does">{KIND[step.kind]}</Rule>
+  return <section className="cf-psec"><h3>The Rule</h3><ul className="cf-rules"><Rule label="When">{stepWhen(step, trigger)}</Rule><Rule label="Does">{KIND[step.kind]}</Rule>
     {children.map((child) => <Rule key={child.id} label={stepWhen(child)}>{KIND[child.kind]}{child.label ? ` · ${child.label}` : ""}</Rule>)}
     <Rule label="Skipped when">the lead already answered or asked not to be contacted</Rule></ul>
     {step.message && <blockquote className="cf-quote">{step.subject ? <b>{step.subject}</b> : null}{step.message}</blockquote>}{edit("Change this step")}</section>;
@@ -628,9 +628,9 @@ function NodePanel({ ws, base, flow, graph, selection, onClose, onEdit, onChange
           <span data-kind="running"><b>{live.running || 0}</b>now</span><span data-kind="needs"><b>{live.needs || 0}</b>need you</span><span><b>{live.waiting || 0}</b>waiting</span>
         </div>
         {data.health === "setup" && <p className="cf-fix" role="note">{data.fix || "This part needs setting up"}</p>}
-        <section className="cf-psec"><h3>Right now</h3>{data.lines?.filter(Boolean).map((line, index) => <p key={index} className="cf-line" data-tone={line.tone || undefined}>{line.text || line}</p>)}
+        <section className="cf-psec"><h3>Right Now</h3>{data.lines?.filter(Boolean).map((line, index) => <p key={index} className="cf-line" data-tone={line.tone || undefined}>{line.text || line}</p>)}
           {data.chip && <p className="cf-line">{data.chip.text}</p>}</section>
-        {agent && <section className="cf-psec"><h3>Who does it</h3><div className="cf-who"><Face agent={agent} size={32} /><b>{agent.name}</b>
+        {agent && <section className="cf-psec"><h3>Who Does It</h3><div className="cf-who"><Face agent={agent} size={32} /><b>{agent.name}</b>
           {openAgent && <button type="button" className="cw-btn" data-size="sm" onClick={() => openAgent(agent.id)}>Open {agent.name}</button>}</div></section>}
         <div className="cf-panel-actions">
           {selection.kind !== "qualify" && <button type="button" className="cw-btn" data-kind="primary" onClick={onEdit}>Change settings</button>}

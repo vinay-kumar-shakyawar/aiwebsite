@@ -61,7 +61,7 @@ function McpServers({ wsId }) {
   const connected = (servers || []).filter((server) => server.status === "connected");
   return (
     <Row mark="mcp" name="MCP servers" connected={connected.length > 0}
-      status={servers === null ? "Checking…" : connected.length ? `${connected.length} connected. Give their tools to an agent on AI crew › Tools & connectors.` : "Connect another app’s MCP server with its address and key, then give its tools to your AI crew."}
+      status={servers === null ? "Checking…" : connected.length ? `${connected.length} connected. Give their tools to an agent in AI Crew.` : "Connect another app’s tools with its MCP server address and key."}
       action={<button type="button" className="sp-btn" data-kind={connected.length ? undefined : "primary"} onClick={() => setAdding(true)} aria-haspopup="dialog" disabled={(servers || []).length >= 10}>Add server</button>}>
       {(servers || []).length > 0 && <ul className="sp-sublist" aria-label="MCP servers">{servers.map((server) => (
         <li key={server.id} className="sp-subrow">
@@ -73,7 +73,7 @@ function McpServers({ wsId }) {
           </div>
         </li>))}</ul>}
       {adding && (
-        <Modal as="form" title="Add an MCP server" subtitle="Servers that use an address and a key. Servers that need a sign-in are not supported yet." bodyClassName="sp" onClose={() => setAdding(false)} locked={busy === "add"} onSubmit={add}
+        <Modal as="form" title="Add an MCP Server" subtitle="For servers that use an address and a key; sign-in servers are not supported yet." bodyClassName="sp" onClose={() => setAdding(false)} locked={busy === "add"} onSubmit={add}
           footer={<><button type="button" className="sp-btn" onClick={() => setAdding(false)}>Cancel</button><button disabled={busy === "add"} className="sp-btn" data-kind="primary">{busy === "add" && <Loader2 size={16} className="sp-spin" aria-hidden="true" />}Connect</button></>}>
           <label className="sp-field">Name<input required maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Shopify store" className="sp-input" /></label>
           <label className="sp-field">Server address<input required type="url" value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} placeholder="https://example.com/mcp" className="sp-input" /></label>
@@ -81,7 +81,7 @@ function McpServers({ wsId }) {
             <label className="sp-field">Key header<input value={draft.header_name} onChange={(e) => setDraft({ ...draft, header_name: e.target.value })} placeholder="Authorization" className="sp-input" /><span>Leave empty for “Authorization: Bearer …”.</span></label>
             <label className="sp-field">Key<input type="password" autoComplete="new-password" value={draft.key} onChange={(e) => setDraft({ ...draft, key: e.target.value })} className="sp-input" /><span>Stored encrypted.</span></label>
           </div>
-          <p className="sp-small">We connect right away and read the server’s tools. Tools that change something always ask you first before an agent uses them.</p>
+          <p className="sp-small">Tools that change something always ask you first.</p>
           {error && <p role="alert" className="sp-warn">{error}</p>}
         </Modal>
       )}
@@ -143,13 +143,13 @@ export default function ConnectorsSettings({ wsId, onOpenVoice }) {
   return (
     <ul className="sp sp-rows" aria-label="Connectors">
       <Row mark="email" name="Email" connected={ownEmail || email.platform_ready}
-        status={ownEmail ? `Sending from ${email.sending_from}` : email.platform_ready ? `Working now from ${email.sending_from}. Nothing to set up.` : "Not available yet. Connect your own email."}
+        status={ownEmail ? `Sending from ${email.sending_from}` : email.platform_ready ? `Working now from ${email.sending_from}.` : "Not available yet. Connect your own email."}
         action={ownEmail
           ? <button type="button" disabled={busy === "mail-off"} onClick={() => run("mail-off", () => (email.mode === "smtp" ? api.delete(`/workspaces/${wsId}/connectors/email/smtp`) : api.patch(`/workspaces/${wsId}/connectors/google`, { send_email: false })), "Back to the built-in email")} className="sp-btn">{spinner("mail-off")}Disconnect</button>
           : <button type="button" onClick={() => setOpen("email")} aria-haspopup="dialog" className="sp-btn">Use my own email</button>}>
         {email.smtp?.last_error && <p role="alert" className="sp-warn">The last email from your account failed, so the built-in email was used. Reconnect with the correct password.</p>}
         {open === "email" && !ownEmail && (
-          <Modal title="Use my own email" subtitle="Emails to leads then go from your address." bodyClassName="sp" onClose={() => setOpen("")} locked={busy === "mail"}>
+          <Modal title="Use My Own Email" subtitle="Emails to leads then go from your address." bodyClassName="sp" onClose={() => setOpen("")} locked={busy === "mail"}>
             <button type="button" disabled={busy === "google"} onClick={() => (services.includes("gmail") ? run("gmail-on", () => api.patch(`/workspaces/${wsId}/connectors/google`, { send_email: true }), "Sending from your Gmail") : google([...new Set([...services, "gmail"])]))} className="sp-btn" data-kind="primary" style={{ alignSelf: "flex-start" }}>{spinner("google")}Continue with Gmail</button>
             <form onSubmit={connectMail} className="sp-form">
               <p className="sp-label">Or another email account</p>
@@ -158,7 +158,7 @@ export default function ConnectorsSettings({ wsId, onOpenVoice }) {
                 <label className="sp-field">Password<input required type="password" value={mail.password} onChange={(e) => setMail({ ...mail, password: e.target.value })} autoComplete="new-password" className="sp-input" /></label>
                 {mail.email.includes("@") && !knownServer && <label className="sp-field sp-wide">Mail server<input value={mail.host || serverFor(mail.email)} onChange={(e) => setMail({ ...mail, host: e.target.value })} className="sp-input" /><span>We guessed this from your address. Change it only if your email provider gave you a different one.</span></label>}
               </div>
-              <p className="sp-small">Some providers need an “app password” instead of your normal one. The password is stored encrypted.</p>
+              <p className="sp-small">Some providers need an “app password”. It is stored encrypted.</p>
               <div className="sp-actions" style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}><button type="button" className="sp-btn" onClick={() => setOpen("")}>Cancel</button><button disabled={busy === "mail"} className="sp-btn" data-kind="primary">{spinner("mail")}Connect</button></div>
             </form>
           </Modal>

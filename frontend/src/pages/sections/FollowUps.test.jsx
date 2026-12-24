@@ -41,7 +41,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 test("today mixes your follow-ups with the AI's, and the other tabs split them by time and owner", async () => {
   await act(async () => root.render(<FollowUps />));
   await flush();
-  expect([...container.querySelectorAll('[aria-label="When"] button')].map((tab) => tab.textContent)).toEqual(["Today 2", "Overdue 1", "This week 4", "Done"]);
+  expect([...container.querySelectorAll('[aria-label="When"] button')].map((tab) => tab.textContent)).toEqual(["Today 2", "Overdue 1", "This Week 4", "Done"]);
   const rows = () => [...container.querySelectorAll(".fu-list li")].map((row) => row.textContent);
   expect(rows()).toEqual(["11:00Priya SharmaSend the proposalYouDone", "16:00Ananya MehtaAI call: answer her question on timelinesAI · PingEdit"]);
   expect(container.querySelector(".fu-list a").getAttribute("href")).toBe("/app/w/w1/leads/lead-r1");
@@ -63,7 +63,7 @@ test("today mixes your follow-ups with the AI's, and the other tabs split them b
   expect(toast.error).toHaveBeenCalledWith("This lead is marked Do not call");
 
   // Meetings sit in the week with a blue "You" pill and no Done button; AI items are today only, and the page says so.
-  await act(async () => button("This week 4").click());
+  await act(async () => button("This Week 4").click());
   const meeting = [...container.querySelectorAll(".fu-list li")].find((row) => row.textContent.includes("Kavya Nair"));
   expect(meeting.textContent).toContain("Kavya NairMeetingYou");
   expect(meeting.querySelector(".fu-pill").dataset.kind).toBe("meeting");

@@ -52,7 +52,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 
 test("the eight tabs show in the old order, open on Details, move with the arrow keys and are remembered", async () => {
   await render();
-  expect(LEAD_TABS).toEqual(["AI Insights", "Details", "Qualification", "Follow-up", "Payments", "Receipts", "Invoice", "Notes"]);
+  expect(LEAD_TABS).toEqual(["AI Insights", "Details", "Qualification", "Follow-Up", "Payments", "Receipts", "Invoice", "Notes"]);
   expect(tabs().map((node) => node.textContent)).toEqual(LEAD_TABS);
   expect(container.querySelector('[role="tablist"]')).not.toBeNull();
   expect(tabs().map((node) => node.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false", "false", "false", "false", "false"]);
@@ -75,7 +75,7 @@ test("AI Insights holds the lead plan, the next action, every signal, the basis 
   await openTab("AI Insights");
   expect(container.querySelector('[data-testid="lead-plan"]')).not.toBeNull();
   const text = container.querySelector('[aria-label="AI Manager lead insights"]').textContent;
-  ["Call before Friday.", "Opened the proposal twice.", "Budget confirmed.", "Decision-maker joined.", "Asked for a site visit.", "Based on 2 calls and 1 note.", "Customer lifecycle", "Collected LTV: INR 30,000",
+  ["Call before Friday.", "Opened the proposal twice.", "Budget confirmed.", "Decision-maker joined.", "Asked for a site visit.", "Based on 2 calls and 1 note.", "Customer Lifecycle", "Collected LTV: INR 30,000",
     "2 linked deals · 1 open opportunities · Outstanding INR 60000", "Current request: Second flat"].forEach((part) => expect(text).toContain(part));
   expect(api.get).toHaveBeenCalledWith("/workspaces/w1/sales/leads/l1/insights");
   api.get.mockImplementation(() => Promise.reject(new Error("down")));
@@ -109,8 +109,8 @@ test("Details holds every field with save on leaving it, stage, tags, attributio
   expect(api.patch).toHaveBeenCalledWith("/workspaces/w1/crm/leads/l1", { status: "won" });
   expect(panel.querySelector(".lx-tag")).toBeNull(); // tags sit at the top of the lead (LeadLabels), not in Details
   const text = panel.textContent;
-  ["Source attribution · Enquiry form", "meta / cpc", "Campaign: launch", "Country code +91", "https://site.example.test/p", "Referrer: https://ref.example.test", "This visit", "Google click ID", "First visit", "Facebook click ID", "Landing page", "Latest re-submission",
-    "Meta Attribution", "Sales ownership", "AI contact", "This is separate from the stage", "Select to exclude this lead from performance reports, sales metrics and pipeline value. Saves automatically. Uncheck to include it again.", "History"].forEach((part) => expect(text).toContain(part));
+  ["Source attribution · Enquiry form", "meta / cpc", "Campaign: launch", "Country code +91", "https://site.example.test/p", "Referrer: https://ref.example.test", "This Visit", "Google click ID", "First Visit", "Facebook click ID", "Landing page", "Latest re-submission",
+    "Meta Attribution", "Sales Ownership", "AI Contact", "This is separate from the stage", "Select to exclude this lead from performance reports, sales metrics and pipeline value. Saves automatically. Uncheck to include it again.", "History"].forEach((part) => expect(text).toContain(part));
   expect([...panel.querySelector('select[aria-label="AI contact setting"]').options].map((option) => option.textContent)).toEqual(["Normal", "Do not call", "Completed · no contact"]);
   await type(panel.querySelector('select[aria-label="AI contact setting"]'), "no_contact");
   type(panel.querySelector('input[aria-label="Reason"]'), "Project delivered");
@@ -139,7 +139,7 @@ test("Qualification holds the skipped-call notice, score card, temperature, conf
 
 test("Follow-up holds the calendar, notifications, the plan form, filters and each follow-up with its actions", async () => {
   await render();
-  await openTab("Follow-up");
+  await openTab("Follow-Up");
   const panel = container.querySelector('[role="tabpanel"]');
   expect(api.get).toHaveBeenCalledWith("/workspaces/w1/crm/reminders", { params: { status: "all", offset: 0, limit: 50, lead_id: "l1" } });
   expect(panel.querySelector('[aria-label="Follow-up calendar"]').querySelectorAll(".lt-cal button").length).toBe(42);
@@ -169,12 +169,12 @@ test("Payments, Receipts and Invoice ask to convert first, then hold the plan, t
   await render(CUSTOMER);
   expect(rememberedTab()).toBe("Invoice");
   let panel = container.querySelector('[role="tabpanel"]');
-  ["Final invoice", "Generate receipts and mark every payment stage paid to enable final invoice.", "INV-0001", "Receipts on the invoice", "REC-0001", "Download receipt"].forEach((part) => expect(panel.textContent).toContain(part));
+  ["Final Invoice", "Generate receipts and mark every payment stage paid to enable final invoice.", "INV-0001", "Receipts on the Invoice", "REC-0001", "Download receipt"].forEach((part) => expect(panel.textContent).toContain(part));
   expect(button("Regenerate invoice").disabled).toBe(true);
   expect(panel.querySelector('a[href$="/leads/l1/final-invoice/pdf"]')).not.toBeNull();
   await openTab("Receipts");
   panel = container.querySelector('[role="tabpanel"]');
-  expect(panel.textContent).toContain("Receipt history");
+  expect(panel.textContent).toContain("Receipt History");
   expect(panel.textContent).toContain("REC-0001TXN-9 · Advance · 2026-12-01 · UPI");
   expect(panel.querySelector('a[href$="/receipts/rc1/html"]').textContent).toBe("Open");
   expect(panel.querySelector('a[href$="/receipts/rc1/pdf"]').textContent).toBe("PDF");

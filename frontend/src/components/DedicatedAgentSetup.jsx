@@ -213,7 +213,7 @@ export default function DedicatedAgentSetup({ workspaceId, profile, configured, 
         </div>
         {configured && <p className="va-small"><b>Publishing changes:</b> languages, voice and opening line are updated on your agent. What you offer, the call objective and your instructions are kept in one “owner update” block in its prompt, which is replaced each time you publish. A new version is created and calls move to it.</p>}
       </>}
-      {creation && <div className="va-box"><p className="va-title">Creating the agent</p><CreationSteps creation={creation} working={busy === "create"} />
+      {creation && <div className="va-box"><p className="va-title">Creating the Agent</p><CreationSteps creation={creation} working={busy === "create"} />
         {unsaved && <p className="va-note"><b>It stopped halfway:</b> the agent exists in Sarvam but was not saved here. Finish connecting it; there is no need to start over.</p>}
         {failed && <p className="va-note" data-tone="bad">{creation.error || "The agent could not be created."}</p>}
         <div className="va-actions">{unsaved && <button type="button" className="va-btn" data-kind="primary" disabled={Boolean(busy)} onClick={finishConnecting}>Finish connecting</button>}

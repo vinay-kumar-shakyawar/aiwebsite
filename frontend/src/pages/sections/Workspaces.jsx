@@ -18,8 +18,8 @@ export function BusinessType({ ws, busy, onSave }) {
   // The same defaults as the server: no saved choice means Real Estate.
   const on = (key) => (key === "real_estate" ? ws.modules?.real_estate !== false : ws.modules?.agency === true);
   return <section className="st-card st-biz" aria-labelledby="st-biz-title">
-    <h2 id="st-biz-title">Workspace modules</h2>
-    <p className="st-muted">Install the sales tools this workspace needs. Deactivating a module hides it and keeps its existing data.</p>
+    <h2 id="st-biz-title">Workspace Modules</h2>
+    <p className="st-muted">Turn sales tools on or off. Turning one off hides it and keeps its data.</p>
     <div className="st-biz-grid">{BUSINESS_TYPES.map(({ key, name, icon: Icon, text }) => {
       const active = on(key);
       return <article key={key} className="st-biz-card" data-on={active || undefined} data-testid={`business-${key}`}>
@@ -100,11 +100,11 @@ export default function Workspaces() {
   return <div className="sm st">
     <SettingsNav ws={ws} current="workspace" title="Workspaces" subtitle="Each workspace is one campaign." actions={<button type="button" className="st-btn" data-kind="primary" onClick={() => setAdding(true)}>+ New workspace</button>} />
     <div className="st-banner"><b>One workspace runs one campaign</b> with its own AI agent, questions and lead sources. To run a different campaign, add a workspace — or duplicate one to copy its setup.</div>
-    {adding && <Modal as="form" bodyClassName="st" title="New workspace" subtitle="One workspace runs one campaign." onClose={() => setAdding(false)} locked={busy === "new"} onSubmit={create}
+    {adding && <Modal as="form" bodyClassName="st" title="New Workspace" subtitle="One workspace runs one campaign." onClose={() => setAdding(false)} locked={busy === "new"} onSubmit={create}
       footer={<><button type="button" className="st-btn" onClick={() => setAdding(false)}>Cancel</button><button type="submit" className="st-btn" data-kind="primary" disabled={busy === "new" || !url.trim()}>{busy === "new" ? "Creating…" : "Create workspace"}</button></>}>
       <label className="sm-field">Website<input className="sm-input" required value={url} onChange={(event) => setUrl(event.target.value)} placeholder="yourcompany.com" /></label>
       <p className="st-muted">Paste a website URL; we train its business brain.</p></Modal>}
-    {site && <Modal as="form" bodyClassName="st" title="Edit website" subtitle={site.item.name} onClose={() => setSite(null)} locked={busy === "site"} onSubmit={saveSite}
+    {site && <Modal as="form" bodyClassName="st" title="Edit Website" subtitle={site.item.name} onClose={() => setSite(null)} locked={busy === "site"} onSubmit={saveSite}
       footer={<><button type="button" className="st-btn" onClick={() => setSite(null)} disabled={busy === "site"}>Cancel</button><button type="submit" className="st-btn" data-kind="primary" disabled={busy === "site" || !site.url.trim() || (site.url.trim() === (site.item.website_url || "") && !site.retrain)}>{busy === "site" ? <><Loader2 size={14} className="sm-spin" aria-hidden="true" />Checking the website…</> : "Save website"}</button></>}>
       <label className="sm-field">Website<input className="sm-input" required autoFocus type="text" inputMode="url" value={site.url} onChange={(event) => setSite({ ...site, url: event.target.value })} placeholder="yourcompany.com" /></label>
       <p className="st-muted">We open the link once to check it works before saving.</p>

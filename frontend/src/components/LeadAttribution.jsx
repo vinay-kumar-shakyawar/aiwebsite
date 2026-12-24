@@ -34,8 +34,8 @@ export default function LeadAttribution({ lead }) {
         {pageUrl && <p className="lt-sub">Page: <a className="sm-link" href={pageUrl} target="_blank" rel="noreferrer noopener">{pageUrl}</a></p>}
         {utm?.referrer && <p className="lt-sub">Referrer: {utm.referrer}</p>}
         <div className="lt-grid">
-          <Touch title="This visit" data={utm} />
-          <Touch title="First visit" data={utm?.first_touch} />
+          <Touch title="This Visit" data={utm} />
+          <Touch title="First Visit" data={utm?.first_touch} />
           {lead.utm_last_touch && <Touch title={`Latest re-submission${lead.utm_last_touch.captured_at ? ` · ${formatDateTime(lead.utm_last_touch.captured_at)}` : ""}`} data={lead.utm_last_touch} />}
         </div>
       </div>

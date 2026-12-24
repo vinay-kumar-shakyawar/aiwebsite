@@ -135,7 +135,7 @@ export default function Strategy() {
 
   return <div className="sm bn">
     <header className="bn-head"><div><p>Your sales leadership team: revenue, pipeline and conversion priorities.</p></div>
-      <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Business brain</Link></div></header>
+      <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Business Brain</Link></div></header>
     <div className="bn-split">
       <section ref={chat} aria-label="Sales strategy conversation" className="bn-chat">
         <div className="bn-chat-head"><div><p>Meet your sales strategist</p><p>One question at a time. Answer any way you like; say as much as you want.</p></div></div>
@@ -161,7 +161,7 @@ export default function Strategy() {
             {editing && <button type="button" className="bn-text" data-tone="quiet" disabled={Boolean(busy)} onClick={() => { setEditing(null); setAnswer(""); }}>Cancel revision</button>}</div>}</form>}
       </section>
 
-      <section className="bn-card" aria-label="Polished sales context"><div className="bn-card-head"><h2>Your strategy brief</h2>{conversation && <span className="bn-muted" style={{ fontSize: 12 }}>{briefDone} of {BRIEF.length}</span>}</div>
+      <section className="bn-card" aria-label="Polished sales context"><div className="bn-card-head"><h2>Your Strategy Brief</h2>{conversation && <span className="bn-muted" style={{ fontSize: 12 }}>{briefDone} of {BRIEF.length}</span>}</div>
         <p className="bn-muted" style={{ marginBottom: 4 }}>Your answers, organised and polished as we talk.</p>
         <ul className="bn-list bn-brief">{BRIEF.map(([key, name]) => row(key, name))}</ul>
         <details className="bn-details" style={{ marginTop: 12 }}><summary>More details ({MORE.filter((key) => has(draft[key])).length} of {MORE.length})</summary>
@@ -185,12 +185,12 @@ export default function Strategy() {
             {(month.initiatives || []).length > 0 && <p>{month.initiatives.join("; ")}</p>}{(month.kpis || []).length > 0 && <p>{month.kpis.join(" · ")}</p>}</li>)}</ol></div>}
         {(strategy.sections || []).length > 0 && <div className="bc-sections">{strategy.sections.map((item, index) => <article key={index}>{item.title && <h3>{item.title}</h3>}<p>{item.body}</p></article>)}</div>}
         <p className="bn-muted">“Schedule the plan” turns each month into tasks and follow-ups in Today’s plan. Nothing reaches leads until you approve it.{strategy.scheduled_at ? ` Scheduled on ${new Date(strategy.scheduled_at).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.` : ""}</p>
-      </> : <><div className="bn-plan-head"><div><p>Your sales strategy</p><h2 id="bn-strat">No strategy yet</h2></div></div>
+      </> : <><div className="bn-plan-head"><div><p>Your sales strategy</p><h2 id="bn-strat">No Strategy Yet</h2></div></div>
         <p className="bn-muted">Answer the strategist’s questions to build your first sales plan, or write your own.</p>
         <div className="bn-actions"><button type="button" className="bn-btn" onClick={openEdit}>Write my own strategy</button></div></>}
     </section>
 
-    {edit && <Modal as="form" size="lg" title="Edit your sales strategy" subtitle="Change the summary and add any sections you want: offers, pricing rules, scripts, territories, anything. The AI follows them." locked={busy === "edit"}
+    {edit && <Modal as="form" size="lg" title="Edit Your Sales Strategy" subtitle="Change the summary and add any sections you want: offers, pricing rules, scripts, territories, anything. The AI follows them." locked={busy === "edit"}
       onClose={() => setEdit(null)} onSubmit={saveEdit}
       footer={<><button type="button" className="bn-btn" onClick={() => setEdit(null)} disabled={busy === "edit"}>Cancel</button>
         <button type="submit" className="bn-btn" data-kind="primary" disabled={busy === "edit"}>{busy === "edit" ? "Saving…" : "Save strategy"}</button></>}>

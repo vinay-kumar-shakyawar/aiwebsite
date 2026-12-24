@@ -52,7 +52,7 @@ test("when online payment is off, choosing a plan offers a request to Arevei", a
   await act(async () => button("Choose Growth Pro").click());
   await flush();
   const dialog = container.querySelector('[role="dialog"]');
-  expect(dialog.textContent).toContain("Confirm your billing country");
+  expect(dialog.textContent).toContain("Confirm Your Billing Country");
   expect(dialog.querySelector("[data-total]").textContent).toBe("Every month₹17,700");
   expect(dialog.textContent).toContain("renews by itself every month until you cancel");
   expect(api.post).not.toHaveBeenCalled();

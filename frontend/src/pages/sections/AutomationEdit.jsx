@@ -112,7 +112,7 @@ export default function AutomationEdit() {
   const take = useCallback((data) => { setDoc(data); setName(data.name); setTrigger(data.trigger); setSteps(ordered(data.steps)); setDirty(false); }, []);
   useEffect(() => { let live = true; api.get(url).then(({ data }) => { if (live) take(data); }).catch((e) => { if (live) setError(problem(e)); }); return () => { live = false; }; }, [url, take]);
 
-  const crumbs = <p className="am-crumb"><Link to={base}>AI crew</Link> › <Link to={`${base}/automations`}>Automations</Link> › {doc ? name || "Automation" : "…"}</p>;
+  const crumbs = <p className="am-crumb"><Link to={base}>AI Crew</Link> › <Link to={`${base}/automations`}>Automations</Link> › {doc ? name || "Automation" : "…"}</p>;
   if (!doc) return <div className="sm am">{crumbs}{error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading"><Bone w={280} h={24} r={6} /><Card height={160} lines={3} /><Card height={300} lines={6} /></div>}</div>;
 
   const type = trigger.type, pro = doc.plan.pro_steps;
@@ -163,11 +163,11 @@ export default function AutomationEdit() {
   };
 
   const counted = type === "meeting" ? "Times count from the meeting start" : "Times count from when the lead enters";
-  const tipCard = doc.suggestion && !hideTip && <section className="am-card" data-tone="warm"><h2 data-eyebrow>AI Manager suggests</h2>
+  const tipCard = doc.suggestion && !hideTip && <section className="am-card" data-tone="warm"><h2 data-eyebrow>AI Manager Suggests</h2>
     <p className="am-muted">{doc.suggestion.text} Try <b style={{ color: "var(--sm-warm-ivory)" }}>{doc.suggestion.strong}</b>.</p>
     <div className="am-actions" style={{ marginTop: 12 }}><button type="button" className="am-btn" data-size="sm" onClick={() => setHideTip(true)}>{doc.suggestion.keep}</button>
       <button type="button" className="am-btn" data-size="sm" data-kind="primary" disabled={dirty || busy === "tip"} title={dirty ? "Save your changes first" : undefined} onClick={useTip}>{doc.suggestion.apply}</button></div></section>;
-  const previewCard = <section className="am-card"><h2>Preview for one lead</h2>
+  const previewCard = <section className="am-card"><h2>Preview for One Lead</h2>
     {doc.preview.rows.length === 0 ? <p className="am-muted">Add a step to see what a lead gets.</p> : <ul className="am-list">{doc.preview.rows.map((row, index) => <li key={index}><span>{row.when}</span><Chip kind={row.kind}>{row.kind_label}</Chip><span>{row.subject || row.message || row.label}</span></li>)}</ul>}
     <p className="am-small" style={{ marginTop: 10 }}>{doc.preview.meeting ? `For a meeting on ${doc.preview.meeting}. ` : ""}{dirty ? "Save to refresh this preview." : "Calls move into your calling hours."}</p></section>;
   const drop = (target) => { const from = tops.find((item) => item.id === dragged); setDragged(""); if (!from || from.id === target.id) return;
@@ -218,7 +218,7 @@ export default function AutomationEdit() {
       <div className="am-three">
         {tipCard}
         {previewCard}
-        <section className="am-card"><h2>Stops or restarts when</h2><ul className="am-ticks">{STOPS[type].map(([what, then]) => <li key={what}><b>{what}</b> → {then}</li>)}</ul></section>
+        <section className="am-card"><h2>Stops or Restarts When</h2><ul className="am-ticks">{STOPS[type].map(([what, then]) => <li key={what}><b>{what}</b> → {then}</li>)}</ul></section>
       </div>
       <p><button type="button" className="am-text" data-tone="danger" onClick={remove}>Delete this automation</button></p>
     </> : <div className="am-split" data-wide>
@@ -246,7 +246,7 @@ export default function AutomationEdit() {
     {editing && <StepDialog step={editing.step} trigger={type} tokens={doc.tokens} conditions={doc.conditions} calls={doc.plan.calls} onSave={saveStep} onRemove={removeStep} onClose={() => setEditing(null)} />}
     {dialog === "on" && <SwitchOnDialog name={name} busy={busy === "toggle"} onCancel={() => setDialog(null)} onConfirm={() => turn(true)} />}
     {dialog?.test && <Dialog label="Test result" onClose={() => setDialog(null)}>
-      <h2>What a lead would get</h2>
+      <h2>What a Lead Would Get</h2>
       <p>{dialog.test.emails_sent ? `${dialog.test.emails_sent} test ${dialog.test.emails_sent === 1 ? "email was" : "emails were"} sent to ${dialog.test.sent_to}. ` : "No test email was sent. "}{dialog.test.note}</p>
       <ul className="am-list">{dialog.test.rows.map((item, index) => <li key={index}><span>{item.when}</span><Chip kind={item.kind}>{item.kind_label}</Chip><span>{item.subject || item.message || item.label}</span></li>)}</ul>
       <div className="am-dialog-actions"><button type="button" className="am-btn" data-kind="primary" onClick={() => setDialog(null)}>Close</button></div>

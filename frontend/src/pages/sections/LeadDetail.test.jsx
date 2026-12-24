@@ -54,7 +54,7 @@ test("the lead page shows the next action and the eight tabs with qualification,
   const text = container.textContent;
   expect(text).toContain("Wants the proposal by Wednesday.");
   expect(text).toContain("Send the proposal");
-  expect([...document.querySelectorAll('[role="tab"]')].map((node) => node.textContent)).toEqual(["AI Insights", "Details", "Qualification", "Follow-up", "Payments", "Receipts", "Invoice", "Notes"]);
+  expect([...document.querySelectorAll('[role="tab"]')].map((node) => node.textContent)).toEqual(["AI Insights", "Details", "Qualification", "Follow-Up", "Payments", "Receipts", "Invoice", "Notes"]);
   expect(document.querySelector('[role="tab"][aria-selected="true"]').textContent).toBe("Details");
   expect([...document.querySelectorAll(".lx-history li")].map((row) => [row.dataset.tone, row.querySelector("p").firstChild.textContent, row.querySelector("p + p").textContent])).toEqual([
     [undefined, "Note", "Co-founder joins the next call."], ["call", "AI call · qualification", "Answered · qualified (82/100)"], ["done", "Follow-up completed", "“Loved the demo”"], ["stage", "Stage changed", "Meeting → Proposal · Sarah"]]);

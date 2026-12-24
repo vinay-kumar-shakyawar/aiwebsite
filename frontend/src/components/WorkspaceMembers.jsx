@@ -24,7 +24,7 @@ export default function WorkspaceMembers({ wsId, invite: showInvite = true }) {
   const copy = async () => { try { await navigator.clipboard.writeText(link); toast.success("Invitation copied"); } catch { toast.error("Select and copy the invitation link"); } };
   if (!showInvite && !error && !data.items.length && !data.invitations.length) return null;
   return <section className="st-card">
-    <div className="st-head"><h2>Workspace login & access</h2></div>
+    <div className="st-head"><h2>Workspace Login & Access</h2></div>
     <p className="st-muted">A login lets a sales agent or channel partner see only the leads they are allowed to see, and their own results. Invitations expire in seven days.</p>
     {showInvite && <form onSubmit={invite} className="st-add">
       <select className="sm-input" aria-label="Person to invite" value={personId} required onChange={(event) => { setPersonId(event.target.value); setEmail(people.find((person) => person.id === event.target.value)?.email || ""); }}><option value="">Choose active sales person</option>{people.filter((person) => person.active).map((person) => <option key={person.id} value={person.id} label={`${person.name} (${person.role === "sales_agent" ? "Sales agent" : "Channel partner"})`} />)}</select>

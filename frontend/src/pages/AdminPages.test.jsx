@@ -62,8 +62,8 @@ test("every admin page is linked from the admin sidebar", async () => {
 
 test("product metrics shows live figures, changes against the period before, and reloads for another period", async () => {
   await show(<AdminMetrics />);
-  expect(current()).toBe("Product metrics");
-  expect(container.querySelector("h1").textContent).toBe("Product metricsLive data");
+  expect(current()).toBe("Product Metrics");
+  expect(container.querySelector("h1").textContent).toBe("Product MetricsLive data");
   expect(api.get).toHaveBeenCalledWith("/admin/metrics", { params: { days: 30, plan: "", company: "", country: "", cohort: "workspaces", exclude_test: true } });
   const cards = [...container.querySelectorAll(".ax-kpi")].map((card) => card.textContent);
   expect(cards).toHaveLength(8);
@@ -119,7 +119,7 @@ test("workspaces lists customers first and can show Arevei team workspaces and s
 test("plan limits are shown per plan and a change is saved", async () => {
   api.put.mockResolvedValue({ data: { ...LIMITS, plans: [LIMITS.plans[0], { ...LIMITS.plans[1], leads: 650 }] } });
   await show(<AdminPlanLimits />);
-  expect(current()).toBe("Plan limits");
+  expect(current()).toBe("Plan Limits");
   expect(rows()).toEqual(["Free1No limit11,0001—Edit", "Growth350011" + "0,00014Edit", "+100 leadsGrowth₹300"]);
   await act(async () => container.querySelector('[aria-label="Edit Growth"]').click());
   const inputs = container.querySelectorAll('[role="dialog"] input');
@@ -135,7 +135,7 @@ test("plan limits are shown per plan and a change is saved", async () => {
 test("setup quotes shows open requests and saves a new status", async () => {
   api.put.mockResolvedValue({ data: { ...QUOTES.requests[0], status: "quoted", workspace: "" } });
   await show(<AdminSetupQuotes />);
-  expect(current()).toBe("Setup quotes");
+  expect(current()).toBe("Setup Quotes");
   expect(container.textContent).toContain("IN ₹78K / ₹45K / ₹25K");
   expect(rows()).toHaveLength(1);
   expect(rows()[0]).toContain("Riyariya@northlight.studioSetup quoteGrowth · IN · NorthlightTwo campaigns3 Dec 2026");

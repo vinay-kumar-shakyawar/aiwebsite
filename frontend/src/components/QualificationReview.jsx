@@ -97,7 +97,7 @@ export default function QualificationReview({ lead, wsId }) {
         return <label key={value}><input className="ld-hidden" type="radio" name={`qualification-review-${lead.id}`} value={value} checked={status === value} onChange={() => { setStatus(value); setSaved(false); }} /><span><Icon size={15} />{label}</span></label>;
       })}</div></fieldset>
       <div className="lt-stack lt-rule">
-        <div className="lt-row lt-between"><h4>AI findings</h4>{status === "incorrect" && <span className="lt-sub">Select incorrect fields below</span>}</div>
+        <div className="lt-row lt-between"><h4>AI Findings</h4>{status === "incorrect" && <span className="lt-sub">Select incorrect fields below</span>}</div>
         <FactGrid entries={entries.slice(0, 6)} {...factProps} />
         {entries.length > 6 && <details className="lx-fold lt-rule"><summary>More findings ({entries.length - 6})</summary><div className="lt-scroll"><FactGrid entries={entries.slice(6)} {...factProps} /></div></details>}
         {entries.length === 0 && <p className="ld-muted">No structured findings were recorded.</p>}

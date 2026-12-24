@@ -15,7 +15,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 
 test("renders owner team management and a property filter", async () => {
   await act(async () => root.render(<SalesTeam wsId="workspace" />));
-  expect(container.textContent).toContain("Sales agents & channel partners");
+  expect(container.textContent).toContain("Sales Agents & Channel Partners");
   const select = container.querySelector('[aria-label="Performance property"]');
   await act(async () => { select.value = "property"; select.dispatchEvent(new Event("change", { bubbles: true })); });
   expect(api.get).toHaveBeenCalledWith("/workspaces/workspace/crm/sales-team/performance/summary", { params: { property_id: "property" } });

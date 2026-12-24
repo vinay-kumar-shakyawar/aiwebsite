@@ -7,8 +7,8 @@ import "../styles/salesmars.css";
 import "./AdminLayout.css";
 
 // The admin sidebar from the design.
-const NAV = [["Product metrics", "/app/admin/metrics"], ["Coupons & offers", "/app/admin/coupons"], ["Region pricing", "/app/admin/pricing"], ["Partners", "/app/admin/partners"],
-  ["Plan limits", "/app/admin/plan-limits"], ["Setup quotes", "/app/admin/setup-quotes"], ["Invoices & GST", "/app/admin/invoices"], ["Workspaces", "/app/admin/workspaces"]];
+const NAV = [["Product Metrics", "/app/admin/metrics"], ["Coupons & Offers", "/app/admin/coupons"], ["Region Pricing", "/app/admin/pricing"], ["Partners", "/app/admin/partners"],
+  ["Plan Limits", "/app/admin/plan-limits"], ["Setup Quotes", "/app/admin/setup-quotes"], ["Invoices & GST", "/app/admin/invoices"], ["Workspaces", "/app/admin/workspaces"]];
 
 /** Loads one admin endpoint for Arevei admins only. Returns [data, error, setData]. */
 export function useAdminData(url, params) {

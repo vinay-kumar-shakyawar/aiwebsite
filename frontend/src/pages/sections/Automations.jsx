@@ -50,7 +50,7 @@ export function RulesDialog({ wsId, rules, onClose, onSaved }) {
     } catch (e) { toast.error(problem(e)); } finally { setBusy(false); }
   };
   return <Dialog label="Rules for every automation" onClose={onClose} onSubmit={save}>
-    <h2>Rules for every automation</h2>
+    <h2>Rules for Every Automation</h2>
     <div className="am-label">Calling hours ({rules.timezone})
       <div className="am-row"><input className="am-input" type="time" aria-label="Calls start" value={form.calling_hours.start} onChange={(event) => set("calling_hours", { ...form.calling_hours, start: event.target.value })} required />
         <span>to</span><input className="am-input" type="time" aria-label="Calls end" value={form.calling_hours.end} onChange={(event) => set("calling_hours", { ...form.calling_hours, end: event.target.value })} required /></div></div>
@@ -71,7 +71,7 @@ export function RulesDialog({ wsId, rules, onClose, onSaved }) {
 
 function NewDialog({ templates, busy, onPick, onClose }) {
   return <Dialog label="New automation" onClose={onClose}>
-    <h2>New automation</h2>
+    <h2>New Automation</h2>
     <p>Pick a starting point. It is saved switched off, so nothing is sent until you switch it on.</p>
     <ul className="am-pick">{templates.map((item) => <li key={item.key}><button type="button" disabled={busy} onClick={() => onPick(item.key)}>{item.name}<span>{item.trigger_text} · {item.summary}</span></button></li>)}
       <li><button type="button" disabled={busy} onClick={() => onPick("blank")}>Start from nothing<span>Choose when it starts and add your own steps</span></button></li></ul>
@@ -139,14 +139,14 @@ export default function Automations() {
     </section>}
 
     {questions.length > 0 && <section className="am-card" data-tone="warm" aria-label="Did the lead join?">
-      <h2>Did the lead join the meeting?</h2>
+      <h2>Did the Lead Join the Meeting?</h2>
       <ul className="am-outbox">{questions.map((run) => <li key={run.id}><div><strong>{run.lead_name}</strong><p>{run.message}</p></div>
         <div className="am-actions"><button type="button" className="am-btn" data-size="sm" data-kind="primary" onClick={() => joined(run, false)}>Nobody joined</button>
           <button type="button" className="am-btn" data-size="sm" onClick={() => joined(run, true)}>They joined</button></div></li>)}</ul>
     </section>}
 
     {toSend.length > 0 && <section className="am-card" data-tone="warm" aria-label="WhatsApp messages for you to send">
-      <h2>WhatsApp messages for you to send</h2>
+      <h2>WhatsApp Messages for You to Send</h2>
       <ul className="am-outbox">{toSend.map((run) => <li key={run.id}><div><strong>{run.lead_name}</strong><p>{run.message}</p></div>
         <div className="am-actions"><a className="am-btn" data-size="sm" data-kind="primary" href={run.wa_link} target="_blank" rel="noreferrer">Open WhatsApp</a>
           <button type="button" className="am-btn" data-size="sm" onClick={() => sent(run)}>Mark as sent</button></div></li>)}</ul>
@@ -154,7 +154,7 @@ export default function Automations() {
 
     <div className="am-split">
       <div className="am-col">
-        {data.automations.length === 0 && <div className="am-empty"><h3>No automations yet</h3>
+        {data.automations.length === 0 && <div className="am-empty"><h3>No Automations Yet</h3>
           <p className="am-muted">Answer four short questions and the AI Manager drafts your new-lead follow-up. Nothing is sent until you switch it on.</p>
           <Link className="am-btn" data-kind="primary" to={`${base}/automations/setup`}>Set up with AI Manager</Link></div>}
         {data.automations.map((item) => <article key={item.id} className="am-card am-auto" data-testid={`automation-${item.id}`}>
@@ -170,7 +170,7 @@ export default function Automations() {
         </article>)}
       </div>
       <aside className="am-col">
-        <section className="am-card"><h2>Rules for every automation</h2>
+        <section className="am-card"><h2>Rules for Every Automation</h2>
           <dl className="am-rules">
             <div><dt>Calling hours</dt><dd>{hoursText(rules)}, {rules.timezone} time</dd></div>
             <div><dt>Days off</dt><dd>{daysOffText(rules)}</dd></div>
@@ -181,7 +181,7 @@ export default function Automations() {
           </dl>
           <button type="button" className="am-btn" data-size="sm" onClick={() => setDialog("rules")}>Edit rules</button>
         </section>
-        <section className="am-card"><h2>Automations by plan</h2>
+        <section className="am-card"><h2>Automations by Plan</h2>
           <ul className="am-plans">{data.plans.map((item) => <li key={item.id} data-current={item.id === plan.id ? "" : undefined}>
             <div>{item.name}{item.id === plan.id ? " · your plan" : ""}<span>{item.limit === null ? "Unlimited" : `${item.limit} automation`}</span></div>{item.note}</li>)}</ul>
           <p className="am-small">All plans: stop when a lead answers, calling hours, DND. WhatsApp steps are always sent by you.</p>

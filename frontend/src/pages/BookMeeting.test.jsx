@@ -46,7 +46,7 @@ test("a visitor picks a free day and time, fills in the details and is booked", 
   await flush();
   expect(api.post).toHaveBeenCalledWith("/public/booking/bk_test/book", expect.objectContaining({
     name: "Asha Rao", phone: "9876543210", country_code: "IN", start: SLOTS[1], utm: { utm_source: "ads" } }));
-  expect(container.textContent).toContain("You're booked");
+  expect(container.textContent).toContain("You're Booked");
   expect(container.querySelector('a[href="https://meet.google.com/x"]')).not.toBeNull();
 });
 

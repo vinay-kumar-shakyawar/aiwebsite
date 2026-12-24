@@ -61,7 +61,7 @@ export function ContextBar({ tools, onUploaded, label = "Give the AI more contex
     {count > 0 && <button type="button" className="bn-text" data-tone="quiet" onClick={() => setList(true)}>Your context ({count})</button>}
     <span className="bc-hint">PDF, Word, text or Markdown, up to {context?.limits?.upload_mb || 10} MB</span>
 
-    {note && <Modal as="form" size="lg" title="Add notes for the AI" subtitle="Anything about your business, in your own words: plans, rules, what you want and don't want. Add as much as you like." locked={busy === "note"}
+    {note && <Modal as="form" size="lg" title="Add Notes for the AI" subtitle="Anything about your business, in your own words: plans, rules, what you want and don't want. Add as much as you like." locked={busy === "note"}
       onClose={() => setNote(null)} onSubmit={async (event) => { event.preventDefault(); if (await addNote(note.title.trim(), note.text)) setNote(null); }}
       footer={<><button type="button" className="bn-btn" onClick={() => setNote(null)} disabled={busy === "note"}>Cancel</button>
         <button type="submit" className="bn-btn" data-kind="primary" disabled={busy === "note" || !note.text.trim()}>{busy === "note" ? "Saving…" : "Save notes"}</button></>}>
@@ -69,7 +69,7 @@ export function ContextBar({ tools, onUploaded, label = "Give the AI more contex
       <label className="bn-field" style={{ marginTop: 12 }}>Notes<textarea rows={10} maxLength={context?.limits?.note_chars || 60000} value={note.text} onChange={(event) => setNote({ ...note, text: event.target.value })} placeholder="Write or paste anything" /></label>
     </Modal>}
 
-    {list && <Modal size="lg" title="Your extra context" subtitle="Notes and documents the AI reads alongside your Brain." onClose={() => setList(false)}
+    {list && <Modal size="lg" title="Your Extra Context" subtitle="Notes and documents the AI reads alongside your Brain." onClose={() => setList(false)}
       footer={<button type="button" className="bn-btn" onClick={() => setList(false)}>Close</button>}>
       <ul className="bn-list">{(context?.items || []).map((item) => <li key={item.id}>
         <p><b>{item.title}</b></p>

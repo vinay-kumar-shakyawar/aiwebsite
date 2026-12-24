@@ -96,7 +96,7 @@ export function StageRules({ flow }) {
   const stageFlow = flow?.stage_flow;
   if (!stageFlow?.rows?.length) return null;
   return <section className="fp-card" aria-labelledby="fp-stages-h">
-    <h3 id="fp-stages-h">How leads move between stages</h3>
+    <h3 id="fp-stages-h">How Leads Move Between Stages</h3>
     <p className="cf-note">{stageFlow.note}</p>
     <ol className="fp-stages">{stageFlow.rows.map((row) => { const [by, tone] = BY[row.by] || BY.you;
       return <li key={row.key} data-key={row.key}><div><b>{row.label}</b><span className="fp-count" title="Leads here now">{row.count}</span><span className="ca-tag" data-tone={tone}>{by}</span></div>
@@ -112,7 +112,7 @@ export function FollowUpPlan({ flow, strategist, onPlan, onStrategist }) {
   const hours = (calling.retry_hours || []).map((h) => (h < 24 ? `${h} h` : `${Math.round(h / 24)} day${h >= 48 ? "s" : ""}`));
   const lanes = (flow.automations || []).filter((row) => row.branch === "no" || row.branch === "new");
   return <section className="fp-card" aria-labelledby="fp-follow-h">
-    <h3 id="fp-follow-h">How follow-ups are planned</h3>
+    <h3 id="fp-follow-h">How Follow-Ups Are Planned</h3>
     <ol className="fp-layers">
       <li><b>1 · Calling again</b><p>{calling.mode === "manual" ? "Calls only go out when you press Call." : `No answer: the calling agent tries again after ${hours.slice(0, 4).join(", ")}${hours.length > 4 ? "…" : ""}, up to ${calling.max_attempts || 5} tries, inside ${calling.window?.start || "9:30"}–${calling.window?.end || "19:00"}.`} A call back the lead asks for is always kept.</p></li>
       <li><b>2 · Follow-up automations</b>{lanes.length ? <ul>{lanes.map((row) => <li key={row.id}>{row.name} · {row.enabled ? "on" : "off"} · {(row.steps || []).filter((step) => !step.parent).length} steps{row.agent?.agent_name ? ` · ${row.agent.agent_name}` : ""}</li>)}</ul>

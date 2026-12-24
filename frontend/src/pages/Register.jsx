@@ -36,9 +36,9 @@ export default function Register() {
     else nav("/welcome");
   };
 
-  return <AuthLayout title="Create your account">
+  return <AuthLayout title="Create Your Account">
     <form className="au-form" onSubmit={submit} data-testid="register-form">
-      <div><h1>Create your account</h1><p className="au-sub">Start free. Your first 5 AI calls are on us.</p></div>
+      <div><h1>Create Your Account</h1><p className="au-sub">Start free. Your first 5 AI calls are on us.</p></div>
       <div className="sm-field"><label htmlFor="name">Full name</label><input id="name" className="sm-input" type="text" autoComplete="name" data-testid="register-name" value={name} onChange={(e) => setName(e.target.value)} required placeholder="Sarah Mitchell" /></div>
       <div className="sm-field"><label htmlFor="email">Work email</label><input id="email" className="sm-input" type="email" autoComplete="email" data-testid="register-email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@company.com" /></div>
       <div className="sm-field"><label htmlFor="password">Password</label><PasswordField autoComplete="new-password" data-testid="register-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} aria-describedby="password-hint" placeholder="Create a password" /><span className="sm-field-hint" id="password-hint">Use at least 6 characters.</span></div>

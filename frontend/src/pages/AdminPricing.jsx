@@ -63,7 +63,7 @@ export default function AdminPricing() {
     api.get("/plans/admin/regions").then((r) => setData(r.data)).catch((e) => setError(formatError(e.response?.data?.detail || e.message)));
   }, [isAdmin]);
 
-  return <AdminLayout current="Region pricing" title="Region pricing" subtitle="Plan prices by country. Edit a row to change what visitors there see."
+  return <AdminLayout current="Region Pricing" title="Region Pricing" subtitle="Plan prices by country. Edit a row to change what visitors there see."
     actions={<button type="button" className="al-btn" data-kind="primary" onClick={() => setEditing("new")}>+ Add region</button>}>
     <p className="ad-info">Visitors see prices for the country of their IP address. Checkout confirms the country from the <b>billing address</b>, so a VPN can’t unlock India pricing. Setup prices are internal and always shown as “Get a quote”.</p>
     {data && !data.payments_enabled && <p className="ad-info" data-tone="warn">Online payment is not switched on yet (the Dodo Payments keys and product ids are missing). Customers in every region can send an upgrade request, but cannot pay in the app.</p>}

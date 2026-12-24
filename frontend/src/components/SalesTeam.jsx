@@ -32,7 +32,7 @@ export function SalesAssignment({ wsId, lead, onUpdated }) {
     finally { setSaving(false); }
   };
   return <section className="sp sp-box">
-    <h4 className="sp-sub">Sales ownership & lead source</h4>
+    <h4 className="sp-sub">Sales Ownership & Lead Source</h4>
     <div className="sp-grid2">
       {[["sales_agent_id", "Sales agent", "sales_agent"], ["channel_partner_id", "Channel partner", "channel_partner"], ["introduced_by_id", "Lead brought by", null]].map(([key, label, role]) => <label key={key} className="sp-field">{label}<select disabled={locked} value={draft[key] || ""} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} className="sp-input"><option value="">None</option>{people.filter((person) => (!role || person.role === role) && (person.active || person.id === draft[key])).map((person) => <option key={person.id} value={person.id}>{person.name}{!person.active ? " (inactive)" : ""}</option>)}</select></label>)}
       <label className="sp-field">Acquisition channel<select disabled={locked} value={draft.acquisition_channel || "direct"} onChange={(event) => setDraft({ ...draft, acquisition_channel: event.target.value })} className="sp-input"><option value="direct">Direct enquiry</option><option value="marketing">Marketing</option><option value="referral">Referral</option></select></label>
@@ -73,7 +73,7 @@ export default function SalesTeam({ wsId, invite = true }) {
   const money = (minor) => new Intl.NumberFormat(undefined, { style: "currency", currency: report?.currency || "INR", maximumFractionDigits: 0 }).format(minor / 100);
   return <div className="sm st-team">
     <WorkspaceMembers wsId={wsId} invite={invite} />
-    <section className="st-card"><div className="st-head"><h2>Sales agents & channel partners</h2></div>
+    <section className="st-card"><div className="st-head"><h2>Sales Agents & Channel Partners</h2></div>
       <p className="st-muted">Add the people who work your leads. A person needs to be here before you can invite them or assign leads to them.</p>
       <form onSubmit={add} className="st-add">
         <input className="sm-input" aria-label="Sales person name" required placeholder="Name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
@@ -81,7 +81,7 @@ export default function SalesTeam({ wsId, invite = true }) {
         {["phone", "email"].map((key) => <input key={key} className="sm-input" aria-label={`Sales person ${key}`} placeholder={key === "phone" ? "Phone (optional)" : "Email (optional)"} type={key === "email" ? "email" : "tel"} value={draft[key]} onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />)}
         <button className="st-btn" data-kind="primary" disabled={saving}>{saving ? "Adding…" : "Add person"}</button>
       </form></section>
-    <section className="st-card"><div className="st-head"><h2>Sales & lead contribution</h2>
+    <section className="st-card"><div className="st-head"><h2>Sales & Lead Contribution</h2>
         <select className="sm-input st-pick" aria-label="Performance property" value={propertyId} onChange={(event) => setPropertyId(event.target.value)}><option value="">All properties</option>{report?.properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}</select></div>
       <p className="st-muted">Sales value is booked deal value, not collected payments. A deal assigned to both roles appears under each person, so do not add their totals together. Trashed leads are left out.</p>
       {error && <p role="alert" className="sm-alert" data-tone="error">{error}</p>}{!report && !error && <p className="st-muted">Loading performance…</p>}

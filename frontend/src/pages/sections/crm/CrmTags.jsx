@@ -40,8 +40,8 @@ export default function CrmTags({ base }) {
   };
 
   return <section className="st-card">
-    <div className="st-head"><h2>Lead tags</h2><button type="button" className="sm-link" onClick={() => setEdit({ from: "", label: "", color: "blue" })}>+ Add tag</button></div>
-    <p className="st-muted">The tags your team picks from on a lead. Renaming or deleting a tag changes it on every lead in this workspace.</p>
+    <div className="st-head"><h2>Lead Tags</h2><button type="button" className="sm-link" onClick={() => setEdit({ from: "", label: "", color: "blue" })}>+ Add tag</button></div>
+    <p className="st-muted">Tags your team picks from on a lead. Renaming or deleting one changes every lead.</p>
     {error && <p role="alert" className="sm-alert">{error}</p>}
     {!tags && !error && <div className="sk-stack" role="status" aria-label="Loading tags"><Lines count={3} /></div>}
     {tags && tags.length === 0 && <p className="st-muted">No tags yet.</p>}
@@ -49,7 +49,7 @@ export default function CrmTags({ base }) {
       <td><span className="cs-tag" style={{ borderColor: TAG_HEX[tag.color] || TAG_HEX.slate, color: TAG_HEX[tag.color] || TAG_HEX.slate, background: `${TAG_HEX[tag.color] || TAG_HEX.slate}22` }}>{tag.label}</span></td>
       <td>{tag.leads ? `${tag.leads} lead${tag.leads === 1 ? "" : "s"}` : "Not used yet"}</td>
       <td><button type="button" className="st-mini" aria-label={`Edit ${tag.label}`} disabled={busy} onClick={() => setEdit({ from: tag.label, label: tag.label, color: tag.color || "blue", leads: tag.leads })}>Edit</button></td></tr>)}</tbody></table>}
-    {edit && <Modal as="form" bodyClassName="st" title={edit.from ? "Edit tag" : "Add tag"} onClose={() => setEdit(null)} locked={busy} onSubmit={submit}
+    {edit && <Modal as="form" bodyClassName="st" title={edit.from ? "Edit Tag" : "Add Tag"} onClose={() => setEdit(null)} locked={busy} onSubmit={submit}
       footer={<><button type="button" className="st-btn" onClick={() => setEdit(null)}>Cancel</button>
         {edit.from && <button type="button" className="st-btn" disabled={busy} onClick={() => remove({ label: edit.from, leads: edit.leads })}>Delete tag</button>}
         <button type="submit" className="st-btn" data-kind="primary" disabled={busy || !edit.label.trim()}>{busy ? "Saving…" : "Save"}</button></>}>

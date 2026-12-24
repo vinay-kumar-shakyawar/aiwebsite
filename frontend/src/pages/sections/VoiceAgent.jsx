@@ -49,7 +49,7 @@ function TestCall({ wsId, ready }) {
     } catch (e) { setMessage(`The call did not start: ${reason(e)}`); }
     finally { setBusy(false); }
   };
-  return <section className="cw-card" aria-label="Test call"><div className="cw-card-head"><h2>Test before leads hear it</h2></div>
+  return <section className="cw-card" aria-label="Test call"><div className="cw-card-head"><h2>Test Before Leads Hear It</h2></div>
     <form className="va-actions" onSubmit={call}><input className="va-input" style={{ flex: 1, minWidth: 160 }} type="tel" required aria-label="Your phone number" placeholder="+919876543210" value={phone} onChange={(event) => setPhone(event.target.value)} />
       <button type="submit" className="cw-btn" data-kind="primary" data-size="lg" disabled={busy || !ready || !/^\+[1-9][\d\s-]{7,18}$/.test(phone.trim())}>{busy ? "Calling…" : "Call me"}</button></form>
     <p className="cw-small" style={{ marginTop: 10 }}>{ready ? "Creates a test lead in your name (or reuses the one made earlier) and calls your phone with this agent. It counts as one call. Use the international format with country code." : "Available once calling is on for this workspace."}</p>
@@ -94,11 +94,11 @@ export default function VoiceAgent() {
   return <div className="sm cw">
     <header className="cw-head"><div><h1>Voice agent{name ? ` · ${name}` : ""}</h1>
       <p>{own ? "Your Sarvam voice agent, created and controlled from SalesMars." : kind === "master" ? "The SalesMars trial voice agent, briefed with your business." : "The voice that calls your leads."}</p></div>
-      <div className="cw-actions">{status && <span className="cw-chip" data-tone={status[1] || undefined}>{status[0]}</span>}<Link className="cw-btn" data-size="lg" to={`/app/w/${ws.id}/agents`}>← AI crew</Link></div></header>
+      <div className="cw-actions">{status && <span className="cw-chip" data-tone={status[1] || undefined}>{status[0]}</span>}<Link className="cw-btn" data-size="lg" to={`/app/w/${ws.id}/agents`}>← AI Crew</Link></div></header>
     <div className="cw-voice">
       <VoiceAgentSetup key={version} workspaceId={ws.id} onSaved={() => { load(); setSaves((value) => value + 1); }} accountTarget={slot} />
       <div className="cw-col">
-        <section className="cw-card" aria-label="Sarvam account"><div className="cw-card-head"><h2>Sarvam account</h2></div>
+        <section className="cw-card" aria-label="Sarvam account"><div className="cw-card-head"><h2>Sarvam Account</h2></div>
           <div ref={setSlot} className="va-slot" />
           <div className="va-fallback">{!account ? <div className="sk-stack" role="status" aria-label="Loading"><Lines count={3} /></div> : <>
             <div className="cw-account" data-state={account.status}><span /><div><p>{signedIn ? "Connected" : expired ? "Signed out" : account.status === "unavailable" ? "Status unavailable" : "Not connected"}</p>
@@ -108,12 +108,12 @@ export default function VoiceAgent() {
           {(signedIn || expired) && <button type="button" className="cw-btn" style={{ marginTop: 12 }} disabled={busy} onClick={disconnect}>Disconnect</button>}</section>
         {own && <Versions wsId={ws.id} refreshKey={saves} />}
         {kind && <TestCall wsId={ws.id} ready={canCall(state)} />}
-        <section className="cw-card"><div className="cw-card-head"><h2>Agent in use</h2></div>
+        <section className="cw-card"><div className="cw-card-head"><h2>Agent in Use</h2></div>
           {!details ? <div className="sk-stack" role="status" aria-label="Loading"><Lines count={4} /></div> : !details.available ? <p className="cw-muted">No voice agent is set up yet. Start the free trial or connect your own agent on this page.</p> : <>
             <dl className="cw-facts"><dt>Business</dt><dd>{details.business}</dd>{details.settings.map(([label, value]) => <div key={label} style={{ display: "contents" }}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             <p className="cw-small" style={{ marginTop: 12 }}>Opening line: “{details.greeting.map((part) => (typeof part === "string" ? part : `{{${part.variable}}}`)).join("")}”</p>
             {details.note && <p className="cw-small" style={{ marginTop: 8 }}>{details.note}</p>}</>}</section>
-        <section className="cw-card"><div className="cw-card-head"><h2>Who it calls and when</h2></div>
+        <section className="cw-card"><div className="cw-card-head"><h2>Who It Calls and When</h2></div>
           <p className="cw-muted">The voice agent makes every AI call. Who it calls and when comes from your new-lead calling rule, your automations and the daily AI run.</p>
           <p style={{ margin: "12px 0 0", display: "flex", flexDirection: "column", gap: 6 }}><Link className="cw-link-strong" to={`/app/w/${ws.id}/agents`}>New lead calling and calling hours →</Link>
             <Link className="cw-link-strong" to={`/app/w/${ws.id}/agents/autonomy`}>Daily run, approvals and limits →</Link></p></section>

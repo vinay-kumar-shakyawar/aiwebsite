@@ -44,7 +44,7 @@ test("the sheet set-up shows the four steps and pauses the source", async () => 
   api.post.mockResolvedValue({ data: { kind: "ads_to_crm", status: "draft" } });
   await act(async () => root.render(<LeadSourceSheet />));
   await flush();
-  expect([...container.querySelectorAll(".ls-step-head")].map((node) => node.textContent)).toEqual(["1Connect GoogleDone", "2Choose sheetDone", "3Map columnsDone", "4Turn onDone"]);
+  expect([...container.querySelectorAll(".ls-step-head")].map((node) => node.textContent)).toEqual(["1Connect GoogleDone", "2Choose SheetDone", "3Map ColumnsDone", "4Turn OnDone"]);
   expect(container.textContent).toContain("Connected as owner@example.com");
   expect(container.querySelector(".ls-bar .st-pill").textContent).toBe("On");
   await act(async () => button("Pause").click());

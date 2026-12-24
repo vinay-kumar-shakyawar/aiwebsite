@@ -71,7 +71,7 @@ export default function AdminMetrics() {
   const period = data?.days ? `last ${data.days} days` : "since launch";
   const drop = data ? data.funnel.slice(1).map((step, index) => ({ step, lost: data.funnel[index].count - step.count })).sort((a, b) => b.lost - a.lost)[0] : null;
 
-  return <AdminLayout current="Product metrics" title={<span className="ax-title">Product metrics<span className="ax-live">Live data</span></span>}
+  return <AdminLayout current="Product Metrics" title={<span className="ax-title">Product Metrics<span className="ax-live">Live data</span></span>}
     subtitle={data ? `How teams use SalesMars and whether they come back. Counted from the database just now · ${new Date(data.as_of).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "How teams use SalesMars and whether they come back."}
     actions={<><button type="button" className="al-btn" disabled={!data} onClick={() => download(data)}>Download CSV</button><button type="button" className="al-btn" data-kind="primary" disabled={!data} onClick={() => window.print()}>Export investor snapshot (PDF)</button></>}>
     <div className="ax-bar">
@@ -100,13 +100,13 @@ export default function AdminMetrics() {
       </div>
 
       <div className="ax-two">
-        <section className="ax-card"><div className="ax-card-head"><div><h2>Daily active teams</h2><p>Last {data.series.length} days</p></div>
+        <section className="ax-card"><div className="ax-card-head"><div><h2>Daily Active Teams</h2><p>Last {data.series.length} days</p></div>
           <div className="ax-legend"><span><i />Active teams</span><span><i data-dash />7-day average</span></div></div>
           <Chart series={data.series} />
           <div className="ax-three"><div><span>Monthly active teams</span><b>{now.monthly_active}</b></div><div><span>Workspaces counted</span><b>{data.workspaces}</b></div><div><span>Team test workspaces hidden</span><b>{data.hidden_team_workspaces}</b></div>
             <div><span>Members active per team</span><b>{now.members_per_team ?? "—"}</b></div><div><span>Use from a phone</span><b>{pct(now.phone_share)}</b></div><div><span>Activity log started</span><b>{data.log_since ? dayLabel(data.log_since) : "Not yet"}</b></div></div>
           <p className="ax-what" style={{ margin: 0, fontSize: 12, color: "var(--sm-text-secondary)" }}>{data.log_since ? `Since ${dayLabel(data.log_since)} every signed-in visit is logged once an hour per person, so active teams, members per team and phone share are exact from that day on. Earlier days still count key actions only.` : "The activity log has no rows yet. Until it does, active teams count key actions only and the member and phone figures stay empty."}</p></section>
-        <section className="ax-card"><div><h2>Activation funnel</h2><p>People who signed up {period} · quick start steps</p></div>
+        <section className="ax-card"><div><h2>Activation Funnel</h2><p>People who signed up {period} · quick start steps</p></div>
           {data.funnel.map((step, index) => { const first = data.funnel[0].count; const lost = index ? data.funnel[index - 1].count - step.count : 0; return <div key={step.label} className="ax-step">
             <span>{step.label}<span>{step.note}</span></span><div><div style={{ width: `${first ? Math.round((step.count / first) * 100) : 0}%` }} /></div>
             <span><b>{step.count}</b> <span>{first ? Math.round((step.count / first) * 100) : 0}%</span>{lost > 0 && <> <i>−{lost}</i></>}</span></div>; })}
@@ -114,24 +114,24 @@ export default function AdminMetrics() {
       </div>
 
       <div className="ax-two">
-        <section className="ax-card"><div className="ax-card-head"><div><h2>Weekly retention by sign-up cohort</h2><p>{(data.cohort_unit || "workspaces") === "users" ? "% of the people who signed up each week that used the app in week N" : "% of the workspaces created each week that did a key action in week N"}</p></div>
+        <section className="ax-card"><div className="ax-card-head"><div><h2>Weekly Retention by Sign-Up Cohort</h2><p>{(data.cohort_unit || "workspaces") === "users" ? "% of the people who signed up each week that used the app in week N" : "% of the workspaces created each week that did a key action in week N"}</p></div>
           <div className="ax-seg" role="group" aria-label="Cohort unit">{[["workspaces", "Workspaces"], ["users", "Users"]].map(([value, label]) => <button key={value} type="button" className="ax-tab" aria-pressed={cohort === value} onClick={() => setCohort(value)}>{label}</button>)}</div></div>
           <div className="ax-scroll"><table className="ax-cohort"><thead><tr><th scope="col">Cohort (week of)</th><th scope="col">Sign-ups</th>{[0, 1, 2, 3, 4].map((week) => <th key={week} scope="col" data-key={week === 1 || week === 4 || undefined}>Week {week}</th>)}</tr></thead>
             <tbody>{data.cohorts.map((row) => <tr key={row.week}><th scope="row">{dayLabel(row.week)}</th><td>{row.signups}</td>
               {row.weeks.map((value, week) => <td key={week}><div className="ax-cell" style={value == null ? undefined : { background: `rgba(255,90,31,${(0.12 + 0.78 * (value / 100)).toFixed(2)})`, color: value >= 55 ? "#100806" : "#F5F0E8" }}>{value == null ? "" : `${value}%`}</div></td>)}</tr>)}</tbody></table></div>
           <p className="ax-what" style={{ margin: 0, fontSize: 13, color: "var(--sm-text-secondary)" }}>An empty cell means that week has not finished yet, or nobody signed up that week.{(data.cohort_unit || "workspaces") === "users" && ` A person’s use is counted from the activity log${data.log_since ? `, which started on ${dayLabel(data.log_since)}` : ", which has no rows yet"}; weeks before it stay empty.`}</p></section>
-        <section className="ax-card"><div><h2>AI action acceptance by type</h2><p>Approved, of approved or removed · {period}</p></div>
+        <section className="ax-card"><div><h2>AI Action Acceptance by Type</h2><p>Approved, of approved or removed · {period}</p></div>
           {now.by_kind.length === 0 ? <p className="ax-note">No plan action was approved or removed in this period.</p> : <div className="ax-bars">{now.by_kind.map((row) => { const value = Math.round((row.approved / row.decided) * 100); return <div key={row.kind}>
             <div><span>{row.label}</span><span><b>{value}%</b> <span>of {row.decided.toLocaleString()}</span></span></div><div><div style={{ width: `${value}%` }} /></div></div>; })}</div>}
           <div className="ax-three" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}><div><span>Approved</span><b>{pct(now.acceptance)}</b></div><div><span>Removed from the plan</span><b>{now.acceptance == null ? "—" : `${100 - now.acceptance}%`}</b></div></div></section>
       </div>
 
-      <section className="ax-wide"><div><h2>By plan and company type</h2><p>“—” means there is nothing to count for that group in this period.</p></div>
+      <section className="ax-wide"><div><h2>By Plan and Company Type</h2><p>“—” means there is nothing to count for that group in this period.</p></div>
         <div className="ax-scroll"><table><thead><tr><th scope="col">Segment</th><th scope="col">Active teams</th><th scope="col">Time to value</th><th scope="col">AI acceptance</th><th scope="col">Tasks done</th><th scope="col">Week 1</th><th scope="col">Week 4</th></tr></thead>
           <tbody>{data.segments.map((row) => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.active} <small style={{ display: "inline" }}>of {row.workspaces}</small></td><td>{minutes(row.time_to_value)}</td><td>{pct(row.acceptance)}</td><td>{pct(row.tasks_done)}</td><td>{pct(row.week1)}</td><td>{pct(row.week4)}</td></tr>)}</tbody></table></div>
         {data.segments.length === 0 && <p className="ax-empty">No workspace matches these filters.</p>}</section>
 
-      <section className="ax-card"><div><h2>Where the numbers come from</h2><p>Every figure above is counted from rows the app stores today. Nothing is estimated.</p></div>
+      <section className="ax-card"><div><h2>Where the Numbers Come From</h2><p>Every figure above is counted from rows the app stores today. Nothing is estimated.</p></div>
         <div className="ax-sources"><div><p>COUNTED TODAY</p><ul>
           <li><code>users, workspaces, account_plans</code><span>sign-ups, cohorts, plan and company type</span></li>
           <li><code>plivo_call_sessions</code><span>first answered AI call → time to first value, activation, qualified leads (north star)</span></li>

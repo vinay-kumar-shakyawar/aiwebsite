@@ -242,7 +242,7 @@ export default function Reports() {
     <header className="ld-head"><div><p>How leads move over time and where they stall. Today’s numbers are on Home.</p></div>
       <div className="ld-head-actions"><button type="button" className="ld-btn" data-size="lg" disabled={!data} onClick={download}>Export</button></div></header>
     <div className="rp-toolbar">
-      <div role="tablist" aria-label="Period" className="ld-tabs">{[["month", "This month"], ["quarter", "Last 3 months"], ["year", "This year"], ["custom", "Custom"]].map(([key, text]) =>
+      <div role="tablist" aria-label="Period" className="ld-tabs">{[["month", "This Month"], ["quarter", "Last 3 Months"], ["year", "This Year"], ["custom", "Custom"]].map(([key, text]) =>
         <button key={key} role="tab" type="button" aria-selected={period === key} onClick={() => setPeriod(key)}>{text}</button>)}</div>
       <div className="rp-pickers">
         {period === "custom" && <><label className="rp-pick"><span>From</span><input type="date" value={custom.from} max={today} onChange={(event) => pick("from", event.target.value)} /></label>
@@ -271,30 +271,30 @@ export default function Reports() {
         <p className="ld-muted rp-foot">Leads created in this period. Each row counts the leads now in that stage or a later one, so a won lead is counted in every row. Lost leads are left out.</p></section>
       <div className="fu-side">
         {finding && <section className="fu-card rp-find"><h2>{finding.title}</h2><p>{finding.text}</p></section>}
-        <section className="fu-card"><h2>By source</h2>{!data ? <Waiting rows={5} height={30} /> : !sources.length ? <p className="ld-muted">No leads in this period.</p>
+        <section className="fu-card"><h2>By Source</h2>{!data ? <Waiting rows={5} height={30} /> : !sources.length ? <p className="ld-muted">No leads in this period.</p>
           : <table className="rp-table rp-sources"><thead><tr><th scope="col">Source</th><th scope="col">Leads</th><th scope="col">Qualified</th><th scope="col">Won</th></tr></thead>
             <tbody>{sources.map((row) => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.leads}</td><td>{percent(row.qualified, row.leads)}%</td><td>{row.won}</td></tr>)}</tbody></table>}</section>
       </div>
     </div>
     <div className="rp-two rp-even">
-      <section className="fu-card" aria-label="Lead reach"><div className="rp-card-head"><h2>Lead reach</h2></div>
+      <section className="fu-card" aria-label="Lead reach"><div className="rp-card-head"><h2>Lead Reach</h2></div>
         <p className="ld-muted rp-line">How many leads from this period could be called, and how many were.</p>
         {!data ? <Waiting rows={3} /> : <Bars rows={[["Leads arrived", reach.total_leads || 0], ["Could be called", reach.eligible_leads || 0], ["Were called", reach.leads_attempted || 0]]} />}
         <p className="ld-muted rp-foot">A lead can be called when it has a phone number and is not marked do-not-call or junk. Calling hours, retry limits and the voice agent still apply.</p></section>
-      <section className="fu-card" aria-label="Calling funnel and outcomes"><div className="rp-card-head"><h2>Calling funnel &amp; outcomes</h2></div>
+      <section className="fu-card" aria-label="Calling funnel and outcomes"><div className="rp-card-head"><h2>Calling Funnel &amp; Outcomes</h2></div>
         <p className="ld-muted rp-line">What happened to the AI calls placed in this period.</p>
         {!data ? <Waiting rows={4} /> : <Bars rows={[["Calls placed", calls.calls_attempted || 0], ["Answered", calls.connected || 0], ["Full conversations", calls.completed_conversations || 0],
           ["No answer", calls.no_answer || 0, "muted"], ["Busy", calls.busy || 0, "muted"], ["Failed", calls.failed || 0, "warn"]]} />}
         <p className="ld-muted rp-foot">{calls.calls_attempted ? "A retry counts as a separate call. Full conversations are answered calls that ran to the end." : "No AI calls in this period."}</p></section>
     </div>
     <div className="rp-two rp-even">
-      {!agent && <section className="fu-card" aria-label="By agent role"><div className="rp-card-head"><h2>By agent role</h2><Link to={`${base}/agents`}>AI crew</Link></div>
+      {!agent && <section className="fu-card" aria-label="By agent role"><div className="rp-card-head"><h2>By Agent Role</h2><Link to={`${base}/agents`}>AI Crew</Link></div>
         {!roles ? <Waiting rows={5} height={30} /> : !roles.length ? <p className="ld-muted">The AI planned no work and placed no calls in this period.</p>
           : <div className="rp-chart-scroll"><table className="rp-table rp-sources rp-roles"><thead><tr><th scope="col">Role</th><th scope="col">Planned</th><th scope="col">Done</th><th scope="col">Skipped</th><th scope="col">Calls answered</th><th scope="col">Emails sent</th></tr></thead>
             <tbody>{roles.map((row) => <tr key={row.role}><th scope="row">{roleName(row.role)}</th><td>{row.planned}</td><td>{row.done}</td><td>{row.skipped}</td>
               <td>{row.calls_placed ? `${row.calls_answered} of ${row.calls_placed}` : "–"}</td><td>{row.emails_sent || "–"}</td></tr>)}</tbody></table></div>}
         <p className="ld-muted rp-foot">Counted by the day the work was planned or the call was placed. All calls are placed by the one calling agent; a role is the stage it is working and the instructions it follows. Calls placed outside a plan, such as the automatic first call to a new lead, are counted under First call.</p></section>}
-      <section className="fu-card" aria-label="Qualification and calls"><div className="rp-card-head"><h2>Qualification and calls</h2><Link to={`${base}/agents/qualification`}>Qualification</Link></div>
+      <section className="fu-card" aria-label="Qualification and calls"><div className="rp-card-head"><h2>Qualification and Calls</h2><Link to={`${base}/agents/qualification`}>Qualification</Link></div>
         {!data ? <Waiting rows={4} height={64} /> : <>
           <div className="rp-tiles">
             <div><p>CALLS PLACED</p><p>{calls.calls_attempted || 0}</p><p>{calls.calls_attempted ? `${calls.connected || 0} answered · ${answered}%` : "No AI calls in this period"}</p></div>
@@ -305,12 +305,12 @@ export default function Reports() {
           {leads > 0 && <table className="rp-table rp-sources"><thead><tr><th scope="col">Outcome</th><th scope="col">Leads</th><th scope="col">Share</th></tr></thead>
             <tbody>{outcomes.map((row) => <tr key={row.key}><th scope="row">{row.text}</th><td>{row.count}</td><td>{percent(row.count, leads)}%</td></tr>)}</tbody></table>}
         </>}
-        {byProfile?.length > 0 && <><h3 className="rp-sub">By qualification profile</h3>
+        {byProfile?.length > 0 && <><h3 className="rp-sub">By Qualification Profile</h3>
           <div className="rp-chart-scroll"><table className="rp-table rp-sources rp-profiles"><thead><tr><th scope="col">Profile</th><th scope="col">Leads</th><th scope="col">AI calls</th><th scope="col">Qualified</th><th scope="col">Not a fit</th></tr></thead>
             <tbody>{byProfile.map((row) => <tr key={row.id}><th scope="row">{row.name}</th><td>{row.leads}</td><td>{row.calls}</td><td>{row.qualified}</td><td>{row.disqualified}</td></tr>)}</tbody></table></div></>}
         <p className="ld-muted rp-foot">Each lead created in this period is counted once, by its latest saved result. A retry counts as a separate call. Test leads and deleted leads are left out.</p></section>
     </div>
-    <section className="fu-card rp-quality" aria-label="AI qualification quality"><div className="rp-card-head"><h2>AI qualification quality</h2></div>
+    <section className="fu-card rp-quality" aria-label="AI qualification quality"><div className="rp-card-head"><h2>AI Qualification Quality</h2></div>
       <p className="ld-muted rp-line">Results you reviewed in a lead’s Qualification tab.</p>
       {!data ? <Waiting rows={3} /> : <div className="rp-quality-body">
         <div className="rp-quality-score"><p>ACCURACY</p><p>{enough && reviews.accuracy != null ? `${reviews.accuracy}%` : "—"}</p><p>{enough ? "correct ÷ (correct + incorrect)" : reviews.reviewed ? "Not enough reviewed yet" : "No results reviewed yet"}</p></div>

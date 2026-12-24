@@ -92,7 +92,7 @@ test("every section is filled from the workspace's stored data", async () => {
   expect(container.querySelector(".hm-business-head a").getAttribute("href")).toBe("/app/w/w1/leads");
 
   const setup = section("hm-setup-title");
-  expect(setup.textContent).toContain("Get the most out of SalesMars");
+  expect(setup.textContent).toContain("Get the Most Out of SalesMars");
   expect(setup.textContent).toContain("1 of 2 done · Next: Build your sales strategy");
   expect([...setup.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["/app/w/w1/brain", "/app/w/w1/brain/strategy"]);
 
@@ -130,9 +130,9 @@ test("every section is filled from the workspace's stored data", async () => {
   expect(insights).not.toContain("ai_qualified");
   expect(insights).toContain("Complete sales setup");
 
-  expect(container.textContent).toContain("Daily activity");
+  expect(container.textContent).toContain("Daily Activity");
   expect(container.querySelectorAll('[data-testid="bar-chart"]')[0].textContent).toBe(`${Number(day.slice(8))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(day.slice(5, 7)) - 1]}`);
-  expect(container.textContent).toContain("Monthly activity");
+  expect(container.textContent).toContain("Monthly Activity");
   expect([...section("hm-pipe-title").querySelectorAll(".hm-pipe > div")].map((row) => row.textContent)).toEqual(["New14", "AI Qualified9", "Won6"]);
   expect(section("hm-money-title").textContent).toContain("Priya Sharma");
   expect(section("hm-money-title").textContent).toContain("Bank transfer · R-0142");

@@ -103,7 +103,7 @@ export default function BookMeeting() {
 
   if (booked) return shell(<>{head}<div className="bk-done" role="status">
     <span className="bk-done-icon" aria-hidden="true"><CalendarCheck size={26} /></span>
-    <h2>You're booked</h2>
+    <h2>You're Booked</h2>
     <p className="bk-done-when">{bookedText(booked, zone)}</p>
     <p className="bk-muted">{zone.replace(/_/g, " ")} · {booked.duration_minutes || config.duration_minutes} minutes</p>
     {booked.meeting_link ? <a className="bk-btn" href={booked.meeting_link} target="_blank" rel="noreferrer">Open the meeting link</a>

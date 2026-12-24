@@ -40,12 +40,12 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMocks(); });
 
 test("navigation has the seven destinations and names the catalogue for the workspace", () => {
-  expect(mainNavigation({ agency: true }).map((item) => item.label)).toEqual(["Home", "Business brain", "Leads", "Follow-ups", "AI crew", "Properties", "Products", "Reports"]);
-  expect(mainNavigation({ real_estate: false, agency: true }).map((item) => item.label)).toEqual(["Home", "Business brain", "Leads", "Follow-ups", "AI crew", "Products", "Reports"]);
+  expect(mainNavigation({ agency: true }).map((item) => item.label)).toEqual(["Home", "Business Brain", "Leads", "Follow-Ups", "AI Crew", "Properties", "Products", "Reports"]);
+  expect(mainNavigation({ real_estate: false, agency: true }).map((item) => item.label)).toEqual(["Home", "Business Brain", "Leads", "Follow-Ups", "AI Crew", "Products", "Reports"]);
   expect(mainNavigation({ real_estate: true })[5]).toEqual({ key: "properties", label: "Properties", to: "properties" });
   // Both modules on: both catalogue pages are in the sidebar, Properties first.
   expect(mainNavigation({ real_estate: true, agency: true }).slice(5, 7).map((item) => item.to)).toEqual(["properties", "products-services"]);
-  expect(mainNavigation({ real_estate: false, agency: false }).map((item) => item.label)).toContain("Products & services");
+  expect(mainNavigation({ real_estate: false, agency: false }).map((item) => item.label)).toContain("Products & Services");
   expect(mainNavigation(undefined)[5].label).toBe("Properties");
   expect(activeKey("crm", "?tab=reminders")).toBe("followups");
   expect(activeKey("crm", "")).toBe("leads");
@@ -59,7 +59,7 @@ test("the shell shows the sidebar, counts, trial card and switches workspace", a
   await act(async () => root.render(<WorkspaceLayout />));
   await flush();
   const side = container.querySelector('[aria-label="Sidebar"]');
-  expect([...side.querySelectorAll("nav a")].map((link) => link.textContent)).toEqual(["Home", "Business brain", "Leads38", "Follow-ups5", "AI crew", "Products", "Reports"]);
+  expect([...side.querySelectorAll("nav a")].map((link) => link.textContent)).toEqual(["Home", "Business Brain", "Leads38", "Follow-Ups5", "AI Crew", "Products", "Reports"]);
   expect(side.querySelector('[aria-current="page"]').textContent).toBe("Home");
   expect(side.querySelector('[data-testid="nav-followups"]').getAttribute("href")).toBe("/app/w/w1/follow-ups");
   expect(side.textContent).toContain("FREE TRIAL3 of 5 AI calls left");
@@ -93,7 +93,7 @@ test("other pages keep the floating chat and team members get their own portal",
   serve();
   await act(async () => root.render(<WorkspaceLayout />));
   await flush();
-  expect(container.querySelector('[aria-label="Sidebar"] [aria-current="page"]').textContent).toBe("Follow-ups5");
+  expect(container.querySelector('[aria-label="Sidebar"] [aria-current="page"]').textContent).toBe("Follow-Ups5");
   expect(container.querySelector('[data-testid="chat-widget"]')).not.toBeNull();
 
   act(() => root.unmount()); root = createRoot(container); api.get.mockClear();
@@ -106,7 +106,7 @@ test("other pages keep the floating chat and team members get their own portal",
 
 test("every page keeps the top bar: trail on the left, AI model, activity and account on the right", async () => {
   serve();
-  for (const [pathname, trail, heading] of [["/app/w/w1/leads", null, "Leads"], ["/app/w/w1/agents/automations/a1", "AI crew›Automations", "Automations"], ["/app/w/w1/settings/usage", "Settings›Usage", "Usage"], ["/app/w/w1/leads/l1", "Leads›Lead", "Lead"]]) {
+  for (const [pathname, trail, heading] of [["/app/w/w1/leads", null, "Leads"], ["/app/w/w1/agents/automations/a1", "AI Crew›Automations", "Automations"], ["/app/w/w1/settings/usage", "Settings›Usage", "Usage"], ["/app/w/w1/leads/l1", "Leads›Lead", "Lead"]]) {
     mockLocation = { pathname, search: "" };
     await act(async () => root.render(<WorkspaceLayout />));
     await flush();
@@ -121,7 +121,7 @@ test("every page keeps the top bar: trail on the left, AI model, activity and ac
   await act(async () => container.querySelector('[data-testid="account-menu-btn"]').click());
   const menu = container.querySelector('[aria-label="Account"]');
   expect(menu.querySelector('[data-testid="model-picker"]')).toBeNull();
-  expect([...menu.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Usage", "Billing", "Plans", "Workspaces", "Settings", "Help and support"]);
+  expect([...menu.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Usage", "Billing", "Plans", "Workspaces", "Settings", "Help and Support"]);
 });
 
 test("on a phone the menu button opens the sidebar as a drawer holding the mode, AI model, workspace and account", async () => {

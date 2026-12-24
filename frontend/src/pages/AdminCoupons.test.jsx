@@ -34,7 +34,7 @@ test("lists coupons with their totals and creates a new one for chosen regions",
   const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent);
   expect(rows[0]).toBe("PARTNER2020% offGrowth3 monthsKavya Iyer (partner)14 / 5031 Mar 2027Active");
   expect(rows[1]).toBe("DIWALI2525% offAll paid2 monthsSalesMars offer · IN40 / 405 Nov 2026Ended");
-  expect(container.querySelector('[aria-current="page"]').textContent).toBe("Coupons & offers");
+  expect(container.querySelector('[aria-current="page"]').textContent).toBe("Coupons & Offers");
   expect(container.textContent).not.toContain("Old");
 
   const form = container.querySelector('form[aria-label="New coupon"]');

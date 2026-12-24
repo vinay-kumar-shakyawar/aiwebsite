@@ -119,7 +119,7 @@ export default function SalesPortal({ workspace, workspaces = [] }) {
         <span>You: <b>{me}</b> · {role}</span><span>You control the {ROLE_ACCESS[workspace.access_role] || "leads shared with you"}</span></p>
 
       <main id="workspace-content" tabIndex={-1} hidden={agentMode} className={agentMode ? "hidden" : "sh-main"}>
-        {revoked ? <div className="sm tp"><section className="lx-card" role="alert"><h1 className="tp-h1">Workspace access revoked</h1><p className="ld-muted">{revoked}</p><p><Link to="/app?choose=1">Choose another workspace</Link></p></section></div>
+        {revoked ? <div className="sm tp"><section className="lx-card" role="alert"><h1 className="tp-h1">Workspace Access Revoked</h1><p className="ld-muted">{revoked}</p><p><Link to="/app?choose=1">Choose another workspace</Link></p></section></div>
           : view === "lead" ? <MemberLead key={leadId} base={base} home={home} wsId={workspace.id} leadId={leadId} settings={settings} currency={performance?.currency || workspace.currency || "INR"} onDenied={onDenied} onChanged={loadPerformance} />
             : <MemberLeads key={view} base={base} home={home} wsId={workspace.id} followUps={view === "followups"} states={settings.states} tags={settings.tag_library} performance={performance} currency={performance?.currency || workspace.currency || "INR"} owner={sharedBy.name} onDenied={onDenied} />}
       </main>
@@ -219,7 +219,7 @@ function MemberLeads({ base, home, wsId, followUps, states, tags = [], performan
         </section>}
     {!followUps && !board && total > PAGE && <div className="ld-pager"><button type="button" className="ld-btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {Math.ceil(total / PAGE)}</span>
       <button type="button" className="ld-btn" disabled={page * PAGE >= total} onClick={() => setPage(page + 1)}>Next</button></div>}
-    {!followUps && <section className="lx-card"><h2 className="tp-h2">What you can do here</h2><div className="tp-can">
+    {!followUps && <section className="lx-card"><h2 className="tp-h2">What You Can Do Here</h2><div className="tp-can">
       <div><b>Open a shared lead</b><p>See its calls, notes, payments and next step. Add your own notes and follow-ups.</p></div>
       <div><b>Move a lead to the next stage</b><p>From the lead or by dragging it on the Pipeline. The owner’s CRM updates straight away, payments and receipts included.</p></div>
       <div><b>Add a referral lead</b><p>It goes to the owner’s workspace with your name on it. No AI call is placed automatically.</p></div></div></section>}
@@ -358,7 +358,7 @@ function MemberLead({ base, home, wsId, leadId, settings, currency, onDenied, on
         {phone && <button type="button" className="ld-btn" data-size="lg" onClick={() => setSms(true)}>SMS</button>}
       </div></header>
 
-    <section className="lx-card" aria-label="Next step"><div className="lx-card-head"><h2>Next step</h2><button type="button" className="ld-btn" onClick={() => setPlanning(true)}>Plan a follow-up</button></div>
+    <section className="lx-card" aria-label="Next step"><div className="lx-card-head"><h2>Next Step</h2><button type="button" className="ld-btn" onClick={() => setPlanning(true)}>Plan a follow-up</button></div>
       {next ? <><p className="tp-line"><b>{next.title}</b>{next.scheduled_time ? ` · ${dayLabel(next.scheduled_time, true)}` : ""}</p>{next.objective && <p className="ld-muted">{next.objective}</p>}
         <div className="tp-done"><label className="sm-field">What happened?<input className="sm-input" value={outcome} onChange={(event) => setOutcome(event.target.value)} placeholder="Spoke to them, wants a site visit" /></label>
           <button type="button" className="ld-btn" data-kind="primary" disabled={busy === "done"} onClick={finish}>Mark done</button></div></>
@@ -368,7 +368,7 @@ function MemberLead({ base, home, wsId, leadId, settings, currency, onDenied, on
 
     <LeadTabs member wsId={wsId} base={base} lead={lead} settings={settings} currency={currency} revision={revision} onLead={onLead} onChanged={() => { reload(); onChanged(); }} />
 
-    {planning && <Modal as="form" title="Plan a follow-up" subtitle={leadName(lead)} onClose={() => setPlanning(false)} locked={busy === "plan"} onSubmit={plan}
+    {planning && <Modal as="form" title="Plan a Follow-Up" subtitle={leadName(lead)} onClose={() => setPlanning(false)} locked={busy === "plan"} onSubmit={plan}
       footer={<><button type="button" className="ld-btn" disabled={busy === "suggest"} onClick={suggest}>{busy === "suggest" ? "Thinking…" : "Suggest with AI"}</button>
         <button type="button" className="ld-btn" onClick={() => setPlanning(false)}>Cancel</button>
         <button type="submit" className="ld-btn" data-kind="primary" disabled={!title.trim() || !when || busy === "plan"}>Save follow-up</button></>}>

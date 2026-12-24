@@ -36,12 +36,12 @@ function Stages({ states, save }) {
     if (edit.key) run(states.map((state) => (state.key === edit.key ? { ...state, label: edit.label.trim(), color: edit.color } : state)), "Stage saved");
     else run([...states, { label: edit.label.trim(), key: "", color: edit.color, order: states.length + 1 }], "Stage added");
   };
-  const form = edit && <Modal as="form" bodyClassName="st" title={edit.key ? "Edit stage" : "Add stage"} onClose={() => setEdit(null)} locked={busy} onSubmit={submit}
+  const form = edit && <Modal as="form" bodyClassName="st" title={edit.key ? "Edit Stage" : "Add Stage"} onClose={() => setEdit(null)} locked={busy} onSubmit={submit}
     footer={<><button type="button" className="st-btn" onClick={() => setEdit(null)}>Cancel</button><button type="submit" className="st-btn" data-kind="primary" disabled={busy || !edit.label.trim()}>{busy ? "Saving…" : "Save"}</button></>}>
     <label className="sm-field">Stage name<input className="sm-input" aria-label="Stage name" required value={edit.label || ""} onChange={(event) => setEdit({ ...edit, label: event.target.value })} placeholder="Stage name" /></label>
     <div className="sm-field">Colour<span className="st-swatches" role="radiogroup" aria-label="Stage colour">{Object.entries(COLOURS).map(([key, name]) => <button key={key} type="button" role="radio" aria-checked={(edit.color || "blue") === key} aria-label={name} title={name} className="st-dot" data-color={key} onClick={() => setEdit({ ...edit, color: key })} />)}</span></div></Modal>;
-  return <section className="st-card"><div className="st-head"><h2>Pipeline stages</h2><button type="button" className="sm-link" onClick={() => setEdit({ key: "", label: "", color: "blue" })}>+ Add stage</button></div>
-    <p className="st-muted">New SalesMars workspaces start with six stages. Rename, recolour, drag to reorder or add your own — existing workspaces keep the stages they already have.</p>
+  return <section className="st-card"><div className="st-head"><h2>Pipeline Stages</h2><button type="button" className="sm-link" onClick={() => setEdit({ key: "", label: "", color: "blue" })}>+ Add stage</button></div>
+    <p className="st-muted">Rename, recolour, reorder or add the stages leads move through.</p>
     <ol className="st-stages">{states.map((state, index) => <li key={state.key} data-drag={drag === state.key || undefined} data-drop={(drag && drag !== state.key) || undefined}
       onDragOver={(event) => { if (drag) event.preventDefault(); }} onDrop={(event) => { event.preventDefault(); const key = drag; setDrag(""); if (key) move(key, index); }}>
       <span className="st-handle"><button type="button" className="st-grip" draggable={!busy && !edit} disabled={busy || Boolean(edit)} aria-label={`Drag ${state.label} to reorder`} onDragStart={(event) => { event.dataTransfer.setData("text/plain", state.key); event.dataTransfer.effectAllowed = "move"; setDrag(state.key); }} onDragEnd={() => setDrag("")}>⋮⋮</button>
@@ -67,20 +67,20 @@ function Fields({ base, fields, onSettings }) {
   };
   const remove = (field) => { if (window.confirm(`Remove the “${field.label}” field? Values already saved on leads are kept.`)) run(() => api.delete(`${base}/settings/fields/${field.key}`), "Field removed"); };
   const locked = edit?.key === "phone";
-  const form = edit && <Modal as="form" bodyClassName="st" title={edit.key ? "Edit field" : "Add field"} onClose={() => setEdit(null)} locked={busy} onSubmit={submit}
+  const form = edit && <Modal as="form" bodyClassName="st" title={edit.key ? "Edit Field" : "Add Field"} onClose={() => setEdit(null)} locked={busy} onSubmit={submit}
     footer={<><button type="button" className="st-btn" onClick={() => setEdit(null)}>Cancel</button>
       {edit.key && !locked && <button type="button" className="st-btn" disabled={busy} onClick={() => remove(fields.find((field) => field.key === edit.key))}>Remove</button>}
       <button type="submit" className="st-btn" data-kind="primary" disabled={busy || !edit.label.trim()}>{busy ? "Saving…" : "Save"}</button></>}>
     <label className="sm-field">Field name<input className="sm-input" aria-label="Field name" required value={edit.label || ""} onChange={(event) => setEdit({ ...edit, label: event.target.value })} placeholder="Field name" /></label>
     <label className="sm-field">Field type<select className="sm-input" aria-label="Field type" disabled={locked} value={edit.type || "text"} onChange={(event) => setEdit({ ...edit, type: event.target.value })}>{Object.entries(FIELD_TYPES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
     <label className="st-check"><input type="checkbox" disabled={locked} checked={Boolean(edit.required)} onChange={(event) => setEdit({ ...edit, required: event.target.checked })} />Required</label></Modal>;
-  return <section className="st-card"><div className="st-head"><h2>Lead fields</h2><button type="button" className="sm-link" onClick={() => setEdit({ key: "", label: "", type: "text", required: false })}>+ Add field</button></div>
+  return <section className="st-card"><div className="st-head"><h2>Lead Fields</h2><button type="button" className="sm-link" onClick={() => setEdit({ key: "", label: "", type: "text", required: false })}>+ Add field</button></div>
     <table className="st-fields"><tbody>{fields.map((field) => <tr key={field.key}><td>{field.label}</td><td>{FIELD_TYPES[field.type] || field.type}</td><td>{[field.required && "Required", (field.from_source || field.key === "source" || (field.system && field.key !== "phone" && !field.required)) && "From lead source"].filter(Boolean).join(" · ")}</td>
         <td><button type="button" className="st-mini" aria-label={`Edit ${field.label}`} onClick={() => setEdit({ key: field.key, label: field.label || "", type: field.type || "text", required: Boolean(field.required) })}>Edit</button></td></tr>)}</tbody></table>{form}</section>;
 }
 
-export const CRM_SECTIONS = [["calling", "Calling"], ["qualification", "Qualification"], ["stages", "Pipeline stages"], ["fields", "Lead fields"], ["tags", "Lead tags"],
-  ["organisation", "Organisation details"], ["templates", "Receipt and invoice templates"]];
+export const CRM_SECTIONS = [["calling", "Calling"], ["qualification", "Qualification"], ["stages", "Pipeline Stages"], ["fields", "Lead Fields"], ["tags", "Lead Tags"],
+  ["organisation", "Organisation Details"], ["templates", "Receipt and Invoice Templates"]];
 
 function Organisation({ base, organization, onSettings }) {
   const [form, setForm] = useState(null);
@@ -90,11 +90,11 @@ function Organisation({ base, organization, onSettings }) {
     event.preventDefault(); setBusy(true);
     try { const { data } = await api.patch(`${base}/settings/organization`, form); onSettings(data); toast.success("Organisation details saved"); setForm(null); } catch (e) { failed(e); } finally { setBusy(false); }
   };
-  return <section className="st-card"><div className="st-head"><h2>Organisation details</h2><button type="button" className="sm-link" aria-haspopup="dialog" onClick={() => setForm({ ...organization })}>Edit details</button></div>
+  return <section className="st-card"><div className="st-head"><h2>Organisation Details</h2><button type="button" className="sm-link" aria-haspopup="dialog" onClick={() => setForm({ ...organization })}>Edit details</button></div>
     <p className="st-muted">Shown on receipts and invoices.</p>
     {filled.length ? <dl className="cs-details">{filled.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{organization[key]}</dd></div>)}</dl>
       : <p className="st-muted">Nothing saved yet. Add your legal name, address and GSTIN before sending a receipt.</p>}
-    {form && <Modal as="form" size="lg" bodyClassName="st" title="Organisation details" subtitle="Shown on receipts and invoices." onClose={() => setForm(null)} locked={busy} onSubmit={submit}
+    {form && <Modal as="form" size="lg" bodyClassName="st" title="Organisation Details" subtitle="Shown on receipts and invoices." onClose={() => setForm(null)} locked={busy} onSubmit={submit}
       footer={<><button type="button" className="st-btn" onClick={() => setForm(null)}>Cancel</button><button type="submit" className="st-btn" data-kind="primary" disabled={busy}>{busy ? "Saving…" : "Save details"}</button></>}>
       <div className="st-formgrid" style={{ marginTop: 0 }}>{ORG_FIELDS.map(([key, label]) => <Text key={key} label={label} wide={["address", "bank_details"].includes(key)} value={form[key] || ""} onChange={(value) => setForm({ ...form, [key]: value })} />)}</div>
       <div className="sm-field" style={{ marginTop: 14 }}>Document colours<span className="st-doc-colours" style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 6 }}>{DOC_COLOURS.map(([key, label]) => <label key={key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -110,13 +110,13 @@ function Templates({ base, templates, fields, onSettings }) {
     try { const { data } = await request(); onSettings(data); toast.success(message); setTemplate(null); } catch (e) { failed(e); } finally { setBusy(false); }
   };
   const remove = () => { if (window.confirm(`Delete the “${template.name}” template? Leads will no longer show its button.`)) run(() => api.delete(`${base}/settings/templates/${template.id}`), "Template deleted"); };
-  return <section className="st-card"><div className="st-head"><h2>Receipt and invoice templates</h2><button type="button" className="sm-link" aria-haspopup="dialog" onClick={() => setTemplate(NEW_TEMPLATE)}>+ New template</button></div>
-    <p className="st-muted">HTML templates for payment receipts and the final invoice. Each one adds a button on the lead.</p>
+  return <section className="st-card"><div className="st-head"><h2>Receipt and Invoice Templates</h2><button type="button" className="sm-link" aria-haspopup="dialog" onClick={() => setTemplate(NEW_TEMPLATE)}>+ New template</button></div>
+    <p className="st-muted">HTML templates for receipts and invoices, each adding a button on the lead.</p>
     {templates.length ? <table className="st-fields"><tbody>{templates.map((item) => <tr key={item.id}><td>{item.name}</td><td>{TEMPLATE_TYPES[item.type] || item.type}</td>
       <td>{item.button_label ? `Button: ${item.button_label}` : ""}{item.active === false ? " · Off" : ""}</td>
       <td><button type="button" className="st-mini" aria-label={`Edit ${item.name}`} onClick={() => setTemplate(item)}>Edit</button></td></tr>)}</tbody></table>
       : <p className="st-muted">No templates yet.</p>}
-    {template && <Modal as="form" size="lg" bodyClassName="st" title={template.id ? "Edit template" : "New template"} subtitle="HTML for a payment receipt or invoice." onClose={() => setTemplate(null)} locked={busy}
+    {template && <Modal as="form" size="lg" bodyClassName="st" title={template.id ? "Edit Template" : "New Template"} subtitle="HTML for a payment receipt or invoice." onClose={() => setTemplate(null)} locked={busy}
       onSubmit={(event) => { event.preventDefault(); run(() => api.post(`${base}/settings/templates`, template), "Template saved"); }}
       footer={<><button type="button" className="st-btn" onClick={() => setTemplate(null)}>Cancel</button>
         {template.id && <button type="button" className="st-btn" disabled={busy} onClick={remove}>Delete template</button>}

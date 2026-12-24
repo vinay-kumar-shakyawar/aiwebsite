@@ -40,7 +40,7 @@ export default function AdminSetupQuotes() {
     return { ...current, requests, open: requests.filter((item) => ["new", "contacted", "quoted"].includes(item.status)).length }; });
   const prices = Object.entries(data?.setup_prices || {});
 
-  return <AdminLayout current="Setup quotes" title="Setup quotes" subtitle="Done-for-you setup, custom plan and upgrade requests sent from the Plans page.">
+  return <AdminLayout current="Setup Quotes" title="Setup Quotes" subtitle="Done-for-you setup, custom plan and upgrade requests sent from the Plans page.">
     {prices.length > 0 && <p className="ad-info"><b>Internal setup prices</b> (Free / Growth / Growth Pro, per campaign): {prices.map(([code, text]) => `${code} ${text}`).join(" · ")}. Customers only ever see “Get a quote”.</p>}
     {error && <p role="alert" className="sm-alert">{error}</p>}
     {!data && !error && <p className="ad-info"><Loader2 size={16} className="sm-spin" /> Loading requests…</p>}

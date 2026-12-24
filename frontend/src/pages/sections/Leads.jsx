@@ -198,7 +198,7 @@ export function AddLead({ base, fields, onClose, onSaved }) {
   };
   return <div className="sm ld-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <form className="ld-dialog" role="dialog" aria-modal="true" aria-labelledby="ld-add-title" onSubmit={submit}>
-      <h2 id="ld-add-title">Add lead</h2>
+      <h2 id="ld-add-title">Add Lead</h2>
       <div className="ld-fields">{shown.map((field) => <label key={field.key} className="sm-field">{field.label}{field.required ? " *" : ""}
         <input className="sm-input" type={field.type === "email" ? "email" : field.type === "phone" ? "tel" : "text"} required={Boolean(field.required)} value={values[field.key] || ""} onChange={(event) => setValues({ ...values, [field.key]: event.target.value })} /></label>)}</div>
       <label className="ld-check"><input type="checkbox" checked={callNow} onChange={(event) => setCallNow(event.target.checked)} />Let the AI call this lead (when your new-lead calling setting says)</label>
@@ -249,7 +249,7 @@ export function ImportCsv({ base, fields, onClose, onDone }) {
   const finished = progress && progress.done + progress.failed + (progress.known || 0) === progress.total;
   return <div className="sm ld-veil" onMouseDown={(event) => { if (event.target === event.currentTarget && (!progress || finished)) onClose(); }}>
     <div className="ld-dialog" role="dialog" aria-modal="true" aria-labelledby="ld-import-title">
-      <h2 id="ld-import-title">Import leads from a CSV file</h2>
+      <h2 id="ld-import-title">Import Leads from a CSV File</h2>
       {!file && <><p className="ld-muted">The first row must hold the column names, for example Name, Phone, Email. Columns are matched to your lead fields by name.</p>
         <input type="file" accept=".csv,text/csv" onChange={read} aria-label="CSV file" /></>}
       {file && !progress && <>

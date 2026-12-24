@@ -50,7 +50,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); });
 
 test("the list shows each automation, the rules, the plan limit and the WhatsApp messages waiting for the owner", async () => {
   await show(<Automations />);
-  expect(container.querySelector(".am-crumb")).toBeNull(); // the top bar shows "AI crew › Automations"
+  expect(container.querySelector(".am-crumb")).toBeNull(); // the top bar shows "AI Crew › Automations"
   expect(container.querySelector('[data-testid="am-active"]').textContent).toBe("0 of 1");
   const card = container.querySelector('[data-testid="automation-a1"]');
   expect([...card.querySelectorAll(".am-chip")].map((node) => node.textContent)).toEqual(["AI call · 0 min", "WhatsApp · +5 min", "Email · day 1, 7 pm"]);
@@ -86,7 +86,7 @@ test("step timing reads the same as on the server, and branches follow their cal
 
 test("the grid marks WhatsApp as sent by the owner, adds a locked branch and saves before turning on", async () => {
   await show(<AutomationEdit />);
-  expect(container.querySelector(".am-crumb").textContent).toBe("AI crew › Automations › New lead — no response");
+  expect(container.querySelector(".am-crumb").textContent).toBe("AI Crew › Automations › New lead — no response");
   expect(container.querySelector('[data-testid="step-2"]').textContent).toContain("You send it: opens WhatsApp");
   expect(container.querySelector('[data-testid="step-2"] .am-token').textContent).toBe("First name");
   expect(container.querySelector('[data-testid="step-1"]').textContent).toContain("Your voice agent");

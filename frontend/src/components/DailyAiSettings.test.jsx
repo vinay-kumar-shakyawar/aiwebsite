@@ -26,7 +26,7 @@ test("a new workspace picks a run time during onboarding and it is saved switche
   await change(container.querySelector('[aria-label="Daily run time"]'), "07:30");
   await act(async () => container.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   expect(api.put).toHaveBeenCalledWith("/workspaces/ws/ai-ops/settings", expect.objectContaining({ enabled: true, run_time: "07:30", timezone: "Asia/Kolkata", plan_approval: "review", calls: "auto", lead_emails: "auto" }));
-  expect(container.querySelectorAll('input[name="AI calls to leads"]')).toHaveLength(2); // one plan approval covers each channel
+  expect(container.querySelectorAll('input[name="AI Calls to Leads"]')).toHaveLength(2); // one plan approval covers each channel
   expect(onSaved).toHaveBeenCalledTimes(1);
 });
 
@@ -37,7 +37,7 @@ test("settings keep the saved choices and can require approval", async () => {
   expect(container.querySelector('[role="switch"]').checked).toBe(true);
   expect(container.querySelector('[aria-label="Timezone"]').value).toBe("Europe/London");
   expect(container.textContent).toContain("Next run");
-  const askFirst = [...container.querySelectorAll('input[name="AI calls to leads"]')][1];
+  const askFirst = [...container.querySelectorAll('input[name="AI Calls to Leads"]')][1];
   await act(async () => askFirst.click());
   await act(async () => container.querySelector("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   expect(api.put).toHaveBeenCalledWith("/workspaces/ws/ai-ops/settings", expect.objectContaining({ plan_approval: "auto", calls: "approval", lead_emails: "approval", timezone: "Europe/London" }));

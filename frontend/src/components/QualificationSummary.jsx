@@ -17,7 +17,7 @@ export default function QualificationSummary({ communication, qualification, sav
   return (
     <section className="lx-card" aria-label="Latest call summary">
       <div className="lx-card-head">
-        <h2>Latest call</h2>
+        <h2>Latest Call</h2>
         <div className="lt-row">
           {category && <span className="ld-pill" data-tone={CATEGORY_TONE[category]}>{category}</span>}
           {qualificationStatus && <span className="ld-pill" data-tone={qualificationStatus === "qualified" ? "won" : qualificationStatus === "not_qualified" ? "lost" : undefined}>{qualificationStatus.replace("_", " ")}</span>}

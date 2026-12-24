@@ -59,8 +59,8 @@ export default function VoiceAgentDetails({ workspaceId, refreshKey }) {
         </>}
 
         {tab === "variables" && <>
-          <div><h4 className="va-sub">Given to the agent before each call</h4><Rows items={agent.inputs} /></div>
-          <div><h4 className="va-sub">Recorded by the agent after each call</h4><Rows items={agent.outputs} /></div>
+          <div><h4 className="va-sub">Given to the Agent Before Each Call</h4><Rows items={agent.inputs} /></div>
+          <div><h4 className="va-sub">Recorded by the Agent After Each Call</h4><Rows items={agent.outputs} /></div>
         </>}
 
         {tab === "settings" && <ul className="va-rows">{agent.settings.map(([name, value]) => <li key={name}><span className="va-muted">{name}</span><b>{value}</b></li>)}</ul>}

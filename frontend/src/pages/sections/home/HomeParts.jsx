@@ -124,7 +124,7 @@ export function HomeSetup({ wsId, onOpenSteps, onFocus, name = "" }) {
   const firstName = String(name || "").trim().split(" ")[0];
   return <section ref={held} className="hm-card hm-setup" data-focus={focus || undefined} aria-labelledby="hm-setup-title">
     <div className="hm-card-head"><div className="hm-setup-title"><span className="hm-setup-icon" aria-hidden="true"><Rocket size={20} /></span>
-      <div><h2 id="hm-setup-title">Get the most out of SalesMars</h2>
+      <div><h2 id="hm-setup-title">Get the Most Out of SalesMars</h2>
         <p className="hm-sub">{focus
           ? `${firstName ? `Welcome, ${firstName}. ` : "Welcome. "}${requiredLeft === 1 ? "One step" : `${requiredLeft} steps`} left before your AI starts working. Your dashboard switches on when ${requiredLeft === 1 ? "it is" : "they are"} done.`
           : `${data.done} of ${data.total} done${data.next ? ` · Next: ${data.next.title}` : ""}`}</p></div></div>
@@ -201,7 +201,7 @@ export function HomeBusiness({ base, analytics, money }) {
   const value = (text) => (ready ? text : "—");
   return <>
     <div className="hm-business-head">
-      <div><h2 className="hm-business-title">Business overview</h2><p className="hm-sub">Track your leads, collections, and next steps.</p></div>
+      <div><h2 className="hm-business-title">Business Overview</h2><p className="hm-sub">Track your leads, collections, and next steps.</p></div>
       <div className="hm-head-actions"><InstallAppButton className="hm-install" /><Link className="hm-btn" data-kind="primary" to={`${base}/leads`}>Open CRM <ArrowRight size={15} aria-hidden="true" /></Link></div>
     </div>
     <ul className="hm-stats" aria-label="Sales snapshot">

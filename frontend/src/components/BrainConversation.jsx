@@ -95,7 +95,7 @@ export default function BrainConversation() {
           {editing && <button type="button" className="bn-text" data-tone="quiet" disabled={Boolean(busy)} onClick={() => { setEditing(null); setAnswer(""); }}>Cancel revision</button>}</div>}</form>}
     </section>
 
-    <section className="bn-card" aria-label="Polished company knowledge"><div className="bn-card-head"><h2>Your knowledge draft</h2>{conversation && <span className="bn-muted" style={{ fontSize: 12 }}>{conversation.answered} of {conversation.total}</span>}</div>
+    <section className="bn-card" aria-label="Polished company knowledge"><div className="bn-card-head"><h2>Your Knowledge Draft</h2>{conversation && <span className="bn-muted" style={{ fontSize: 12 }}>{conversation.answered} of {conversation.total}</span>}</div>
       <p className="bn-muted" style={{ marginBottom: 4 }}>Your answers, organised and polished as we talk.</p>
       <SuggestionList tools={tools} />
       <ul className="bn-list bn-brief">{answered.map((key) => <li key={key} data-done="true">

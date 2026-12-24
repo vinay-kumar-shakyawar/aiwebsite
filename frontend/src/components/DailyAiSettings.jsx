@@ -112,10 +112,10 @@ export default function DailyAiSettings({ wsId, onboarding = false, onSaved, sub
         </label>
       </div>
       <p className="va-small">At this time your AI reads the CRM, decides which leads need attention, gives each to the right agent and emails you the plan.</p>
-      <ModeChoice icon={ClipboardCheck} title="Approving the daily plan" value={form.plan_approval} onChange={(value) => set("plan_approval", value)} modes={APPROVAL} />
+      <ModeChoice icon={ClipboardCheck} title="Approving the Daily Plan" value={form.plan_approval} onChange={(value) => set("plan_approval", value)} modes={APPROVAL} />
       <div className="va-g2">
-        <ModeChoice icon={PhoneCall} title="AI calls to leads" value={form.calls} onChange={(value) => set("calls", value)} modes={form.plan_approval === "review" ? PLAN_MODES : MODES} />
-        <ModeChoice icon={Mail} title="Emails to leads and customers" value={form.lead_emails} onChange={(value) => set("lead_emails", value)} modes={form.plan_approval === "review" ? PLAN_MODES : MODES} />
+        <ModeChoice icon={PhoneCall} title="AI Calls to Leads" value={form.calls} onChange={(value) => set("calls", value)} modes={form.plan_approval === "review" ? PLAN_MODES : MODES} />
+        <ModeChoice icon={Mail} title="Emails to Leads and Customers" value={form.lead_emails} onChange={(value) => set("lead_emails", value)} modes={form.plan_approval === "review" ? PLAN_MODES : MODES} />
       </div>
       <button type="button" onClick={() => setAdvanced((open) => !open)} aria-expanded={advanced} className="va-text">
         Limits, report email and meetings<ChevronDown className={`h-4 w-4 transition-transform ${advanced ? "rotate-180" : ""}`} />

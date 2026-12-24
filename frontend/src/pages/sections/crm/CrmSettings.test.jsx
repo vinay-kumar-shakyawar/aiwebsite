@@ -46,7 +46,7 @@ test("the page shows every section in its own link and opens the one in the addr
   await act(async () => root.render(<SettingsCrm />));
   const links = [...container.querySelectorAll(".cs-nav a")];
   expect(links.map((link) => link.getAttribute("href"))).toEqual(["calling", "qualification", "stages", "fields", "tags", "organisation", "templates"].map((key) => `/app/w/workspace/settings/crm/${key}`));
-  expect(container.querySelector('.cs-nav a[aria-current="page"]').textContent).toBe("Pipeline stages");
+  expect(container.querySelector('.cs-nav a[aria-current="page"]').textContent).toBe("Pipeline Stages");
   expect(container.textContent).toContain("New");
 });
 

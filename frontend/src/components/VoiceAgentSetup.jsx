@@ -87,7 +87,7 @@ export default function VoiceAgentSetup({ workspaceId, onSaved, initialChoice = 
   if (state.error) {
     return (
       <section className="sm va" data-card>
-        <h2 className="va-title">Agent settings</h2>
+        <h2 className="va-title">Agent Settings</h2>
         <p className="va-muted">Could not load your voice agent.</p>
         <div><button type="button" onClick={() => { setState({ loading: true }); reload(); }} className="va-btn">Retry</button></div>
       </section>
@@ -174,7 +174,7 @@ export default function VoiceAgentSetup({ workspaceId, onSaved, initialChoice = 
     <section className="sm va" data-card aria-label="AI voice agent">
       <div className="va-head">
         <div>
-          <h2>Agent settings</h2>
+          <h2>Agent Settings</h2>
           <p className="va-muted">{own ? "Every field below is sent to Sarvam when the agent is created." : "Your agent calls new leads, qualifies them and updates the CRM."}</p>
         </div>
         <StatusChip state={state} />
@@ -214,7 +214,7 @@ export default function VoiceAgentSetup({ workspaceId, onSaved, initialChoice = 
             : <button type="button" disabled={!!busy} onClick={() => setCalling(true)} className="va-btn" data-size="lg">Resume calling</button>)}
         </div>
         <hr className="va-rule" />
-        <p className="va-title">Your own agent</p>
+        <p className="va-title">Your Own Agent</p>
         {dedicated?.configured
           ? <><p className="va-muted">{dedicated.agent_name ? `"${dedicated.agent_name}"` : "Your dedicated agent"} is connected{dedicated.calling_number ? ` (${dedicated.calling_number})` : ""} but not handling calls.</p>
             {!confirm && <div><button type="button" disabled={!!busy} onClick={() => askSwitch("dedicated")} className="va-btn">Switch to your own agent</button></div>}</>

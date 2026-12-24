@@ -109,12 +109,12 @@ function AboutAgent({ ws, agent, feed, onClose, onOpen, onChat, onSaved }) {
       <button type="button" className="cw-btn" onClick={() => onChat(agent.id)}><MessageSquare size={14} aria-hidden="true" /> Teach it</button>
       {worksLeads && <button type="button" className="cw-btn" data-kind="primary" disabled={!changed || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>}</>}>
     <section className="ct-about">
-      <h3>How it works</h3>
+      <h3>How It Works</h3>
       <ol className="ct-jobflow">{steps.map((text, index) => <li key={index}><span>{index + 1}</span>{text}</li>)}</ol>
     </section>
-    {agent.stages?.length > 0 && <section className="ct-about"><h3>Leads it looks after</h3><p className="ct-stages">{agent.stages.map((stage) => <span key={stage.key}>{stage.label}</span>)}</p></section>}
+    {agent.stages?.length > 0 && <section className="ct-about"><h3>Leads It Looks After</h3><p className="ct-stages">{agent.stages.map((stage) => <span key={stage.key}>{stage.label}</span>)}</p></section>}
     <section className="ct-about">
-      <h3>What it may do</h3>
+      <h3>What It May Do</h3>
       {worksLeads ? <div className="ct-switches">{Object.entries(ACTION_TEXT).map(([key, [text, Icon]]) => {
         const ability = (agent.capabilities || []).find((item) => item.action === key);
         return <label key={key} className="cf-choice" data-on={actions.includes(key) || undefined}><input type="checkbox" checked={actions.includes(key)} onChange={() => toggle(key)} />
@@ -124,7 +124,7 @@ function AboutAgent({ ws, agent, feed, onClose, onOpen, onChat, onSaved }) {
       <p className="cf-note">Every agent can also build or change automations and answer questions about your leads when you chat with it.</p>
     </section>
     <section className="ct-about">
-      <h3>Its work · today and the next 7 days</h3>
+      <h3>Its Work · Today and the Next 7 Days</h3>
       {Object.keys(byKind).length ? <ul className="ct-kindlist">{Object.entries(byKind).map(([kind, value]) => <li key={kind}><b>{kind}</b><span>{value.done} done · {value.planned} planned</span></li>)}</ul>
         : <p className="cf-note">Nothing yet. Each call, email and meeting it does shows up here.</p>}
     </section>

@@ -38,8 +38,8 @@ export default function JoinWorkspace() {
     finally { setBusy(false); }
   };
 
-  if (!invite) return <AuthCard title="Join workspace">
-    <div><h1>Join workspace</h1><p className="au-sub">{error ? "Request a new invitation from the owner." : "Loading invitation…"}</p></div>
+  if (!invite) return <AuthCard title="Join Workspace">
+    <div><h1>Join Workspace</h1><p className="au-sub">{error ? "Request a new invitation from the owner." : "Loading invitation…"}</p></div>
     {error && <p role="alert" className="sm-alert">{error}</p>}
   </AuthCard>;
 

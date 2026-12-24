@@ -54,7 +54,7 @@ export default function Autonomy() {
     return () => { live = false; };
   }, [ws.id]);
 
-  const back = <Link className="cw-btn" data-size="lg" to={`/app/w/${ws.id}/agents`}>← AI crew</Link>;
+  const back = <Link className="cw-btn" data-size="lg" to={`/app/w/${ws.id}/agents`}>← AI Crew</Link>;
   const head = (actions) => <header className="cw-head"><div><p>Daily run, approvals and limits for this workspace.</p></div><div className="cw-actions">{actions}</div></header>;
   if (!form) return <div className="sm cw">{head(back)}{error ? <p role="alert" className="sm-alert">{error}</p> : <div className="sk-stack" role="status" aria-label="Loading"><Card height={180} lines={4} /><Card height={220} lines={5} /></div>}</div>;
 
@@ -89,7 +89,7 @@ export default function Autonomy() {
     {error && <p role="alert" className="sm-alert">{error}</p>}
     <div className="cw-split">
       <div className="cw-col">
-        <section className="cw-card"><div className="cw-card-head"><h2>What the AI may do on its own</h2></div>
+        <section className="cw-card"><div className="cw-card-head"><h2>What the AI May Do on Its Own</h2></div>
           <Choice label="Approving the daily plan" options={APPROVAL} value={form.plan_approval} onChange={(value) => set("plan_approval", value)} />
           <Choice label="AI calls to leads" options={MODES} value={form.calls} onChange={(value) => set("calls", value)} />
           <Choice label="Emails to leads and customers" options={MODES} value={form.lead_emails} onChange={(value) => set("lead_emails", value)} />
@@ -97,7 +97,7 @@ export default function Autonomy() {
           <p className="cw-small" style={{ marginTop: 6 }} data-testid="meeting-mode-text">{MEETING_TEXT[form.meeting_mode] || MEETING_TEXT.owner_call}{form.meeting_mode === "owner_call" ? " Add your phone number under “Lead plans and approvals” below." : ""}</p>
           {review && <p className="cw-small" style={{ marginTop: 12 }}>You approve the whole plan with one click. That one approval covers calls and emails set to “Do it automatically” or “Ask me first”; “Don’t” keeps them out of the plan.</p>}
         </section>
-        <section className="cw-card" data-testid="lead-plan-auto"><div className="cw-card-head"><h2>Lead journey</h2></div>
+        <section className="cw-card" data-testid="lead-plan-auto"><div className="cw-card-head"><h2>Lead Journey</h2></div>
           <label className="cw-toggle-row">Run lead plans on their own
             <input className="cw-check" type="checkbox" aria-label="Run lead plans on their own" checked={planMode === "auto"} disabled={planBusy || planMode === "off"}
               onChange={(event) => runPlans(event.target.checked ? "auto" : "review")} /></label>
@@ -115,7 +115,7 @@ export default function Autonomy() {
         </section>
       </div>
       <div className="cw-col">
-        <section className="cw-card"><div className="cw-card-head"><h2>Daily run</h2></div>
+        <section className="cw-card"><div className="cw-card-head"><h2>Daily Run</h2></div>
           <label className="cw-toggle-row">Run the AI every day<input className="cw-check" type="checkbox" checked={form.enabled} onChange={(event) => set("enabled", event.target.checked)} /></label>
           <p className="cw-small" style={{ margin: "6px 0 14px" }}>Switch off to stop the daily plan: the follow-up steps and strategy it writes each morning. Necessary work (below) keeps running.</p>
           <div className="cw-form"><div className="cw-g2" data-tight><label className="cw-label">Run at<input className="cw-input" type="time" required value={form.run_time} onChange={(event) => set("run_time", event.target.value)} /></label>
@@ -124,7 +124,7 @@ export default function Autonomy() {
             <p className="cw-small">Leave blank to use {meta.report_email_default || "the workspace owner’s email"}. Replies from leads also come here.{form.enabled && meta.next_run_at && !dirty ? ` Next run: ${new Date(meta.next_run_at).toLocaleString(undefined, { timeZone: form.timezone, dateStyle: "medium", timeStyle: "short" })}.` : ""}</p></div>
           <p style={{ margin: "14px 0 0" }}><Link className="cw-link-strong" to={`/app/w/${ws.id}/daily-plan`}>Open today’s plan →</Link></p>
         </section>
-        {meta.necessary?.length > 0 && <section className="cw-card" data-testid="necessary-work"><div className="cw-card-head"><h2>Always on</h2></div>
+        {meta.necessary?.length > 0 && <section className="cw-card" data-testid="necessary-work"><div className="cw-card-head"><h2>Always On</h2></div>
           <p className="cw-small" style={{ margin: "0 0 10px" }}>Necessary work runs by itself, with or without the daily run and plan approvals.</p>
           <ul className="cw-small" style={{ margin: 0, paddingLeft: 18 }}>{meta.necessary.map((item) => <li key={item}>{item}</li>)}</ul>
           <p className="cw-small" style={{ margin: "10px 0 0" }}>Limits that still apply: your calling hours, the most tries set in the calling workflow (up to 10 when the lead asked for a callback), do-not-call and do-not-email, your plan’s call allowance and the daily email limit. A step held by a limit waits for the next window; it is never dropped.</p>

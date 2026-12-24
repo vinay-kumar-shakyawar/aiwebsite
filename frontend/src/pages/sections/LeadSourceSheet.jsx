@@ -268,7 +268,7 @@ export default function LeadSourceSheet() {
                 <button type="button" className="ls-mini" data-tone="danger" onClick={handleDisconnect}>Disconnect</button></div>
                 {!connStatus.picker_ready && <p className="ls-warn">Reconnect Google once: SalesMars now asks only for the one sheet you choose.</p>}</>}
           </Step>
-          <Step number={2} title="Choose sheet" done={bound}>
+          <Step number={2} title="Choose Sheet" done={bound}>
             {!connStatus.connected ? <p className="ls-text">Connect Google first, then pick your sheet from Google Drive.</p> : <>
               <p className="ls-text">SalesMars can open only the sheet you pick here, nothing else in your Google Drive.</p>
               <div className="ls-g2">
@@ -290,7 +290,7 @@ export default function LeadSourceSheet() {
                 <span>{bound ? `In use: ${[connStatus.spreadsheet_name, connStatus.sheet_name].filter(Boolean).join(" › ")}` : "No sheet chosen yet"}</span>
               </div></>}
           </Step>
-          <Step number={3} title="Map columns" done={mapped}>
+          <Step number={3} title="Map Columns" done={mapped}>
             <p className="ls-text">Match each lead field to a column header in your sheet. For custom form questions, add a field in <Link to={`${base}/settings/crm/fields`}>CRM settings › Lead fields</Link> first, then come back to map its column.</p>
             {mappingNotice && <p className="ls-notice" role="status">{mappingNotice}</p>}
             {!canMap && <p className="ls-text" style={{ marginTop: 8 }}>Connect Google and choose a sheet to pick headers for these fields.</p>}
@@ -307,7 +307,7 @@ export default function LeadSourceSheet() {
               <span>{canMap && !columnMap.phone ? "Map the phone column to save." : "AI suggestions are drafts. Review them before saving."}</span>
             </div>
           </Step>
-          <Step number={4} title="Turn on" done={live}>
+          <Step number={4} title="Turn On" done={live}>
             <div className="ls-line"><p>{live ? (connStatus.last_sheet_check_at ? `Last checked ${new Date(connStatus.last_sheet_check_at).toLocaleString()}.` : "Waiting for the first new row.") : "Rows already in the sheet are skipped."} Only rows added after you turn this on are imported.</p>
               {live && <button type="button" className="st-btn" onClick={handleSyncNow} disabled={syncing}>{syncing ? "Checking…" : "Check now"}</button>}
               <button type="button" className="ls-switch" role="switch" aria-checked={live} aria-label="Import new rows" disabled={!bound || publishing} onClick={handleTogglePublish}><span><span /></span></button></div>
@@ -317,7 +317,7 @@ export default function LeadSourceSheet() {
           </Step>
         </div>
         <div className="ls-col">
-          <section className="st-card"><h2>How a lead travels</h2>
+          <section className="st-card"><h2>How a Lead Travels</h2>
             <ol className="ls-steps">
               <li>Someone fills your Meta lead ad.</li>
               <li>Meta adds a row to the Google Sheet{connStatus.spreadsheet_name ? ` (${[connStatus.spreadsheet_name, connStatus.sheet_name].filter(Boolean).join(" › ")})` : ""}.</li>

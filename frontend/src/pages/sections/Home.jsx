@@ -216,7 +216,7 @@ export default function Home() {
         </section>
 
         <section className="hm-card" aria-labelledby="hm-ai-title">
-          <div className="hm-card-head"><h2 id="hm-ai-title">AI at work</h2><Link to={`${base}/agents`}>AI crew</Link></div>
+          <div className="hm-card-head"><h2 id="hm-ai-title">AI at Work</h2><Link to={`${base}/agents`}>AI Crew</Link></div>
           <div className="hm-agent">
             <span className="hm-avatar" aria-hidden="true">O</span>
             <div><p><b>Sales strategist</b>{plan?.settings && <span className="hm-pill" data-on={plan.settings.enabled || undefined}>Daily run {plan.settings.enabled ? "on" : "off"}</span>}</p>
@@ -259,7 +259,7 @@ export default function Home() {
         </section>
 
         <section className="hm-card" aria-labelledby="hm-new-title">
-          <div className="hm-card-head"><h2 id="hm-new-title">New leads</h2><Link to={`${base}/leads`}>Leads</Link></div>
+          <div className="hm-card-head"><h2 id="hm-new-title">New Leads</h2><Link to={`${base}/leads`}>Leads</Link></div>
           <ul className="hm-figures" data-cols="2">
             <li><p>TODAY</p><p>{summary ? summary.new_leads.today : "…"}</p><p>{summary ? (summary.new_leads.today > 0 ? `${summary.new_leads.called_today} already called` : "none yet") : ""}</p></li>
             <li><p>LAST 7 DAYS</p><p>{summary ? summary.new_leads.week : "…"}</p><p>{summary ? "including today" : ""}</p></li>

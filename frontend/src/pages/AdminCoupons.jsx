@@ -76,7 +76,7 @@ export default function AdminCoupons() {
 
   const stats = data?.stats;
   const given = Object.entries(stats?.discount_given || {});
-  return <AdminLayout current="Coupons & offers" title="Coupons & offers" subtitle="Partner codes and SalesMars offers. Changes apply at checkout immediately."
+  return <AdminLayout current="Coupons & Offers" title="Coupons & Offers" subtitle="Partner codes and SalesMars offers. Changes apply at checkout immediately."
     actions={<button type="button" className="al-btn" disabled={!data?.coupons.length} onClick={() => exportCsv(data.coupons)}>Export</button>}>
     <div className="ac-stats">
       <div><p>ACTIVE CODES</p><p>{stats ? stats.active : "…"}</p></div>

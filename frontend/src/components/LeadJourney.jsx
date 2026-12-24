@@ -15,7 +15,7 @@ const OPEN = new Set(["upcoming", "needs_you", "running"]);
 /** Each stage move: from and to, when, who moved it and why. */
 function StageStory({ rows }) {
   if (!rows?.length) return null;
-  return <div className="lj-stages" data-testid="lead-stage-story"><h3>How the stage changed</h3>
+  return <div className="lj-stages" data-testid="lead-stage-story"><h3>How the Stage Changed</h3>
     <ol>{rows.map((row, index) => <li key={`${row.at}-${index}`}>
       <time dateTime={row.at}>{dayText(row.at)}, {new Date(row.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase()}</time>
       <div><p><b>{row.from_label ? `${row.from_label} → ${row.to_label}` : `Moved to ${row.to_label}`}</b><span className="lj-agent">{row.by}{row.how ? ` · ${row.how}` : ""}</span></p>

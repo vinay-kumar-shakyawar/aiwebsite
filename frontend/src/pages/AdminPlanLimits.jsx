@@ -39,7 +39,7 @@ function LimitForm({ plan, onClose, onSaved }) {
 export default function AdminPlanLimits() {
   const [data, error, setData] = useAdminData("/admin/plan-limits");
   const [editing, setEditing] = useState(null);
-  return <AdminLayout current="Plan limits" title="Plan limits" subtitle="What each plan includes. Edit a row to change it for every account on that plan.">
+  return <AdminLayout current="Plan Limits" title="Plan Limits" subtitle="What each plan includes. Edit a row to change it for every account on that plan.">
     <p className="ad-info">When an account goes over its monthly leads it gets a <b>{data?.grace_days ?? 15}-day grace period</b>; after that, leads that arrive later are not called by the AI until the customer adds leads or upgrades. Plan prices are set per country in Region pricing.</p>
     {error && <p role="alert" className="sm-alert">{error}</p>}
     {!data && !error && <p className="ad-info"><Loader2 size={16} className="sm-spin" /> Loading limits…</p>}

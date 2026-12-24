@@ -47,7 +47,7 @@ export default function TwilioSmsSettings({ wsId }) {
     <section className="sp sp-card" aria-labelledby="twilio-sms-heading">
       <div className="sp-head"><div>
         <h3 id="twilio-sms-heading" className="sp-title"><MessageSquare size={16} aria-hidden="true" style={{ color: "var(--sm-mars-orange)" }} /> Twilio SMS</h3>
-        <p className="sp-muted">Send SMS to a lead from their saved phone number. Twilio charges for sent messages.</p>
+        <p className="sp-muted">Text a lead’s saved number. Twilio charges for sent messages.</p>
       </div></div>
       {loading ? <p className="sp-muted">Loading SMS settings…</p> : (
         <form onSubmit={save} className="sp-form">
@@ -65,7 +65,7 @@ export default function TwilioSmsSettings({ wsId }) {
               <input value={settings.messaging_service_sid} onChange={(event) => set("messaging_service_sid", event.target.value)} placeholder="MG…" className="sp-input" />
             </label>
           </div>
-          <p className="sp-small">Enter a sender number, alphanumeric sender ID, or Messaging Service SID. If both are set, the Messaging Service is used. For Indian numbers, confirm Twilio sender and template requirements before sending.</p>
+          <p className="sp-small">Use a sender number, sender ID or Messaging Service SID; the service wins if both are set. Indian numbers need Twilio sender and template approval.</p>
           <div className="sp-between">
             <label className="sp-check"><input type="checkbox" checked={settings.enabled} onChange={(event) => set("enabled", event.target.checked)} /> Enable SMS sending</label>
             <button type="submit" disabled={saving || (!settings.from_number && !settings.messaging_service_sid)} className="sp-btn" data-kind="primary">{saving ? "Saving…" : "Save Twilio settings"}</button>

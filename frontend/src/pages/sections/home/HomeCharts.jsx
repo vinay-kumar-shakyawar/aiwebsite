@@ -31,7 +31,7 @@ function Chart({ title, mode, analytics, money, empty }) {
 /** Daily and monthly activity, each with a Leads / Collected switch. */
 export default function HomeCharts({ analytics, money }) {
   return <div className="hm-two">
-    <Chart title="Daily activity" mode="day" analytics={analytics} money={money} empty="Add a lead or record a payment to see daily activity." />
-    <Chart title="Monthly activity" mode="month" analytics={analytics} money={money} empty="Your monthly trends will appear as you add leads and payments." />
+    <Chart title="Daily Activity" mode="day" analytics={analytics} money={money} empty="Add a lead or record a payment to see daily activity." />
+    <Chart title="Monthly Activity" mode="month" analytics={analytics} money={money} empty="Your monthly trends will appear as you add leads and payments." />
   </div>;
 }

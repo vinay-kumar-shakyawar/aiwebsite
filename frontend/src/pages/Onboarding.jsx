@@ -134,7 +134,7 @@ function CompanyStep({ state, wsId, onDone }) {
     finally { setBusy(false); }
   };
   return <form className="qs-card" onSubmit={submit}>
-    <Heading step={1} title="What best describes you?">This helps your AI Manager tailor its questions, suggestions and setup to you.</Heading>
+    <Heading step={1} title="What Best Describes You?">This helps your AI Manager tailor its questions, suggestions and setup to you.</Heading>
     <div className="qs-opts" role="group" aria-label="What best describes you">
       {ROLES.map((option) => <button key={option.value} type="button" className="qs-opt" aria-pressed={role === option.value} onClick={() => setRole(option.value)}>
         {role === option.value && <span className="qs-check">✓</span>}
@@ -168,7 +168,7 @@ function AboutStep({ state, user, onBack, onDone }) {
     finally { setBusy(false); }
   };
   return <form className="qs-card" onSubmit={submit}>
-    <Heading step={2} title="Tell us a little about you">So your AI Manager knows who it’s working for.</Heading>
+    <Heading step={2} title="Tell Us a Little About You">So your AI Manager knows who it’s working for.</Heading>
     <div className="qs-two">
       <Field label="Your name"><input className="sm-input" type="text" autoComplete="name" required value={name} onChange={(event) => setName(event.target.value)} /></Field>
     </div>
@@ -293,7 +293,7 @@ function BusinessStep({ state, wsId, onWorkspace, onBack, onDone }) {
   const showDraft = Boolean(wsId) || noSite;
   const reading = status === "building" || status === "loading";
   return <form className="qs-card" onSubmit={submit}>
-    <Heading step={3} title="Your business, in the AI’s words">{noSite ? "Tell your AI Manager the basics. You can change them any time." : "Your AI Manager read your website and drafted this. Fix anything that’s off."}</Heading>
+    <Heading step={3} title="Your Business, in the AI’s Words">{noSite ? "Tell your AI Manager the basics. You can change them any time." : "Your AI Manager read your website and drafted this. Fix anything that’s off."}</Heading>
     {!noSite && <div className="sm-field"><label htmlFor="qs-website">Your website</label>
       <span className="qs-inline"><input id="qs-website" className="sm-input" type="text" inputMode="url" autoComplete="url" placeholder="yourcompany.com" value={website} onChange={(event) => setWebsite(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !wsId) { event.preventDefault(); read(); } }} />
         <button type="button" className="sm-sec" onClick={read} disabled={busy || reading || !website.trim()}>{wsId ? "Read it again" : "Read my website"}</button></span>
@@ -330,7 +330,7 @@ function SourceStep({ wsId, onBack, onDone }) {
     finally { setBusy(false); }
   };
   return <form className="qs-card" onSubmit={submit}>
-    <Heading step={4} title="Where do your leads come from?">Connect one source. New leads are then called when your calling settings say.</Heading>
+    <Heading step={4} title="Where Do Your Leads Come From?">Connect one source. New leads are then called when your calling settings say.</Heading>
     <div className="qs-sources" role="group" aria-label="Lead source">
       {SOURCES.map((option) => <button key={option.value} type="button" className="qs-src" aria-pressed={source === option.value} onClick={() => setSource(option.value)}>
         <span className="qs-src-icon">{option.icon}</span>
@@ -460,8 +460,8 @@ function CallStep({ wsId, user, zone, onBack, onDone }) {
   };
   const resetCall = () => { leadId.current = ""; setCall((current) => ({ ...current, verified: false })); };
   return <form className="qs-card" onSubmit={finish}>
-    {noCalling ? <Heading step={5} title="Your AI agent and your number">Check how your AI introduces itself and add your phone number. Press Enter to finish.</Heading>
-      : <Heading step={5} title="Hear your AI call a lead">Answer your phone and play the lead. It takes about a minute and also verifies your number.</Heading>}
+    {noCalling ? <Heading step={5} title="Your AI Agent and Your Number">Check how your AI introduces itself and add your phone number. Press Enter to finish.</Heading>
+      : <Heading step={5} title="Hear Your AI Call a Lead">Answer your phone and play the lead. It takes about a minute and also verifies your number.</Heading>}
     <div className="qs-agent">
       <div className="qs-two qs-two-plain">
         <label className="sm-field">Agent name<input className="sm-input" type="text" maxLength={50} value={agentName} onChange={(event) => setAgentName(event.target.value)} /></label>

@@ -18,7 +18,7 @@ const FIELD_META = [
   { key: "requirement", label: "Requirement / Query", note: "long text" },
 ];
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
-const TABS = [["fields", "Fields"], ["defaults", "Lead defaults"], ["design", "Design"], ["submissions", "Submissions"]];
+const TABS = [["fields", "Fields"], ["defaults", "Lead Defaults"], ["design", "Design"], ["submissions", "Submissions"]];
 const RESULT_TONE = { created: "ok", duplicate: "warn", test: "amber" };
 const DEDUPE = [[0, "Always create a new lead"], [7, "Update lead if seen in last 7 days"], [30, "Update lead if seen in last 30 days"], [90, "Update lead if seen in last 90 days"]];
 
@@ -30,7 +30,7 @@ function FirstForm({ onCreate, creating }) {
   const [name, setName] = useState("");
   const [country, setCountry] = useState("IN");
   return <section className="st-card ls-first">
-    <div><h2>Turn every landing page into a source of leads</h2>
+    <div><h2>Turn Every Landing Page Into a Source of Leads</h2>
       <p className="ls-text" style={{ marginTop: 8 }}>Capture name, email, phone with country code and requirement from any website. Leads arrive with UTM tracking and can get an AI qualification call straight away.</p>
       <ul><li>Works with WordPress, Webflow, Framer, Elementor or custom code</li><li>Hidden UTM tracking shows which campaign brought each lead</li><li>Repeat enquiries and spam are filtered</li></ul></div>
     <form onSubmit={(event) => { event.preventDefault(); onCreate({ name, default_country: country }); }}>
@@ -163,7 +163,7 @@ export default function LeadSourceForms({ onDirtyChange }) {
   return <div className="sm st ls-embed"><div className="ls ls-col" style={{ gap: 20 }}>
     {actions && <div className="ls-bar">{actions}</div>}
     {!forms ? <div className="sk-stack" role="status" aria-label="Loading your forms"><Card height={240} lines={5} /></div> : forms.length === 0 ? <FirstForm onCreate={create} creating={creating} /> : <div className="ls-tri">
-      <section className="st-card"><h2>Your forms</h2>
+      <section className="st-card"><h2>Your Forms</h2>
         <nav aria-label="Forms" className="ls-forms">{forms.map((form) => <button key={form.id} type="button" className="ls-form" aria-current={form.id === selectedId ? "true" : undefined}
           onClick={() => { if (form.id === selectedId) return; if (dirty && !window.confirm("Discard unsaved changes?")) return; setSelectedId(form.id); }}>
           <span>{form.name}</span><span>{formLine(form)}</span></button>)}</nav></section>
@@ -195,7 +195,7 @@ export default function LeadSourceForms({ onDirtyChange }) {
             <div className="ls-codes" style={{ flexBasis: "100%" }}>{UTM.map((name) => <code key={name}>{name}</code>)}</div></div>
         </div>}
 
-        {tab === "defaults" && <div role="tabpanel" aria-label="Lead defaults">
+        {tab === "defaults" && <div role="tabpanel" aria-label="Lead Defaults">
           <p className="ls-text">Applied to every lead from this form.</p>
           <div className="ls-g2" style={{ marginTop: 12 }}>
             <label className="ls-field">Lead source label<input className="sm-input" value={draft.defaults.source_label} onChange={(event) => setGroup("defaults", "source_label", event.target.value)} /></label>
@@ -240,7 +240,7 @@ export default function LeadSourceForms({ onDirtyChange }) {
         </>}
       </section>}
 
-      {draft && selected && <section className="st-card" aria-label="Get code"><h2>Get code</h2>
+      {draft && selected && <section className="st-card" aria-label="Get code"><h2>Get Code</h2>
         <InstallPanel form={draft} dirty={dirty} onOriginsChange={(origins) => setDraft({ ...draft, allowed_origins: origins })} onRotate={rotate} /></section>}
     </div>}
   </div></div>;

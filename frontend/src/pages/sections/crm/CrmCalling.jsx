@@ -100,8 +100,8 @@ export default function CrmCalling({ base }) {
 
   return <form className="cs-stack" onSubmit={save} aria-label="Calling settings">
     <section className="st-card">
-      <div className="st-head"><h2>New lead calling</h2></div>
-      <p className="st-muted">What the AI does when a new lead arrives. This applies to every lead source in this workspace.</p>
+      <div className="st-head"><h2>New Lead Calling</h2></div>
+      <p className="st-muted">What the AI does when a new lead arrives, for every lead source.</p>
       <div className="cs-modes" role="radiogroup" aria-label="New lead calling">{MODES.map(([key, label, text]) =>
         <label key={key} className="cs-mode" data-on={form.call_mode === key || undefined}>
           <input type="radio" className="ld-hidden" name="call-mode" value={key} checked={form.call_mode === key} onChange={() => set("call_mode", key)} />
@@ -109,12 +109,12 @@ export default function CrmCalling({ base }) {
       {form.call_mode === "automatic" && <label className="sm-field cs-narrow">Call after the lead arrives
         <select className="sm-input" aria-label="Call after the lead arrives" value={form.initial_delay_seconds} onChange={(event) => set("initial_delay_seconds", Number(event.target.value))}>
           {delays.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>}
-      {form.call_mode === "manual" && <p className="cs-note">Manual stops every call that is waiting to be placed. Retries and callbacks also stop.</p>}
+      {form.call_mode === "manual" && <p className="cs-note">Manual stops every waiting call, including retries and callbacks.</p>}
     </section>
 
     <section className="st-card">
-      <div className="st-head"><h2>Calling hours</h2></div>
-      <p className="st-muted">The AI calls leads only between these times, in this time zone. First calls and retries wait for these hours. Callbacks the lead asks for follow the choice below.{form.call_mode === "scheduled" ? " In Scheduled mode, queued leads are called when the hours start." : ""}</p>
+      <div className="st-head"><h2>Calling Hours</h2></div>
+      <p className="st-muted">The AI calls leads only between these times, in this time zone.{form.call_mode === "scheduled" ? " Queued leads are called when the hours start." : ""}</p>
       <div className="cs-grid">
         <label className="sm-field">From<input className="sm-input" type="time" aria-label="Calls start" value={form.calling_window.start} onChange={(event) => setHours("start", event.target.value)} required /></label>
         <label className="sm-field">To<input className="sm-input" type="time" aria-label="Calls end" value={form.calling_window.end} onChange={(event) => setHours("end", event.target.value)} required /></label>
@@ -124,7 +124,7 @@ export default function CrmCalling({ base }) {
     </section>
 
     <section className="st-card">
-      <div className="st-head"><h2>Retries when a lead does not answer</h2></div>
+      <div className="st-head"><h2>Retries When a Lead Does Not Answer</h2></div>
       <label className="sm-field cs-narrow">Maximum call attempts per lead
         <select className="sm-input" aria-label="Maximum call attempts" value={form.max_attempts} onChange={(event) => set("max_attempts", Number(event.target.value))}>
           {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}{count === 5 ? " (recommended)" : ""}</option>)}</select></label>
@@ -134,7 +134,7 @@ export default function CrmCalling({ base }) {
           <option value="">Keep its stage</option>
           {form.unreached_stage && !stages.some((stage) => stage.key === form.unreached_stage) && <option value={form.unreached_stage}>{form.unreached_stage}</option>}
           {stages.map((stage) => <option key={stage.key} value={stage.key}>{stage.label}</option>)}</select></label>
-      <h3 className="cs-h3">Breaks between tries</h3>
+      <h3 className="cs-h3">Breaks Between Tries</h3>
       {retries ? <div className="cs-breaks">{Array.from({ length: retries }, (_, index) =>
         <label key={index} className="sm-field">After the {ordinal(index + 1)} unanswered try
           <select className="sm-input" aria-label={`Break after try ${index + 1}`} value={gapAt(index)} onChange={(event) => setGap(index, Number(event.target.value))}>
@@ -153,13 +153,13 @@ export default function CrmCalling({ base }) {
       <label className="sm-field cs-narrow">Most calls when the lead asked for a callback
         <select className="sm-input" aria-label="Most calls for a callback" value={form.callback_max_calls} onChange={(event) => set("callback_max_calls", Number(event.target.value))}>
           {Array.from({ length: 20 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}{count === 10 ? " (recommended)" : ""}</option>)}</select></label>
-      <p className="st-muted cs-gap">A callback the lead asked for is kept even after the maximum above, up to this many calls.</p>
+      <p className="st-muted cs-gap">Callbacks the lead asks for go beyond the maximum, up to this many calls.</p>
       <ul className="cs-rules cs-gap">{RULES.map((rule) => <li key={rule}>{rule}</li>)}</ul>
     </section>
 
     <section className="st-card">
-      <div className="st-head"><h2>When a lead asks to be called back</h2></div>
-      <p className="st-muted">"Call me at 6" or "call me tomorrow evening" is booked as a call. If the lead gives no time, the call is booked 3 hours later.</p>
+      <div className="st-head"><h2>When a Lead Asks to Be Called Back</h2></div>
+      <p className="st-muted">Requests like “call me at 6” are booked as calls; with no time given, 3 hours later.</p>
       <div className="cs-modes" role="radiogroup" aria-label="Callback time">{[
         ["as_asked", "At the time they asked", "Between 8 AM and 9 PM, even outside your calling hours. Later than that moves to your next calling hours."],
         ["calling_window", "Inside calling hours only", "A time outside your calling hours moves to the next calling hours."]].map(([key, label, text]) =>

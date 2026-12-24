@@ -25,7 +25,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 test("app and alerts holds phone install, alerts, timezone and the account", async () => {
   await act(async () => root.render(<SettingsApp />));
   expect(container.querySelector('[aria-label="Settings sections"] [aria-current="page"]').textContent).toBe("App & Alerts");
-  expect(container.textContent).toContain("Install on your phone");
+  expect(container.textContent).toContain("Install on Your Phone");
   expect(button("Install app")).toBeTruthy();
   expect(container.querySelector('[data-testid="push"]')).not.toBeNull();
   expect(container.querySelector('[data-testid="timezone"]')).not.toBeNull();

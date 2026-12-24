@@ -63,7 +63,7 @@ export function catalogItems(modules) {
   const realEstate = modules?.real_estate !== false, agency = modules?.agency === true;
   return [
     ...(realEstate ? [{ key: "properties", label: "Properties", to: "properties" }] : []),
-    ...(agency || !realEstate ? [{ key: "products", label: agency ? "Products" : "Products & services", to: "products-services" }] : []),
+    ...(agency || !realEstate ? [{ key: "products", label: agency ? "Products" : "Products & Services", to: "products-services" }] : []),
   ];
 }
 
@@ -71,30 +71,30 @@ export function catalogItems(modules) {
 export function mainNavigation(modules) {
   return [
     { key: "manager", label: "Home", to: "" },
-    { key: "brain", label: "Business brain", to: "brain" },
+    { key: "brain", label: "Business Brain", to: "brain" },
     { key: "leads", label: "Leads", to: "leads" },
-    { key: "followups", label: "Follow-ups", to: "follow-ups" },
-    { key: "crew", label: "AI crew", to: "agents" },
+    { key: "followups", label: "Follow-Ups", to: "follow-ups" },
+    { key: "crew", label: "AI Crew", to: "agents" },
     ...catalogItems(modules),
     { key: "reports", label: "Reports", to: "reports" },
   ];
 }
 
 // Arevei tools sit outside the SalesMars navigation; they open from the account menu.
-const TOOLS = [["tasks", "Content tasks"], ["blogs", "Blogs"], ["projects", "Code projects"]];
+const TOOLS = [["tasks", "Content Tasks"], ["blogs", "Blogs"], ["projects", "Code Projects"]];
 // Every page belongs to one sidebar destination, so the sidebar always shows where you are.
 const HOME_OF = { "": "manager", "daily-plan": "manager", brain: "brain", leads: "leads", crm: "leads", customers: "leads", "follow-ups": "followups",
   agents: "crew", ai: "crew", qualification: "crew", properties: "properties", "products-services": "products", reports: "reports",
   settings: "settings" };
 // Pages that still use the shell's title bar, with the page they are opened from.
-const TITLES = { crm: "Lead", embed: "Blogs", ai: "AI control",
-  tasks: "Content tasks", blogs: "Blogs", projects: "Code projects" };
-const PARENTS = { crm: ["leads", "Leads"], ai: ["agents", "AI crew"] };
+const TITLES = { crm: "Lead", embed: "Blogs", ai: "AI Control",
+  tasks: "Content Tasks", blogs: "Blogs", projects: "Code Projects" };
+const PARENTS = { crm: ["leads", "Leads"], ai: ["agents", "AI Crew"] };
 // Screens that bring their own page header in the new design: the top bar shows where they sit, not a second title.
-const SUB_PAGES = { "daily-plan": "Today’s plan", customers: "Customers", "agents/autonomy": "Autonomy and daily run", "agents/voice": "Voice agent", "agents/automations": "Automations", "agents/team": "Agent",
-  "brain/history": "Version history", "brain/strategy": "Sales strategy", "settings/usage": "Usage", "settings/billing": "Billing", "settings/workspace": "Workspace",
+const SUB_PAGES = { "daily-plan": "Today’s Plan", customers: "Customers", "agents/autonomy": "Autonomy and Daily Run", "agents/voice": "Voice Agent", "agents/automations": "Automations", "agents/team": "Agent",
+  "brain/history": "Version History", "brain/strategy": "Sales Strategy", "settings/usage": "Usage", "settings/billing": "Billing", "settings/workspace": "Workspace",
   "settings/voice": "Integrations", "settings/crm": "CRM Settings", "settings/app": "App & Alerts", "settings/support": "Support & Feedback",
-  "settings/sources/add": "Add source", "settings/sources/meta-sheet": "Meta ads and Google Sheet", "settings/sources/forms": "Landing page forms" };
+  "settings/sources/add": "Add Source", "settings/sources/meta-sheet": "Meta Ads and Google Sheet", "settings/sources/forms": "Landing Page Forms" };
 const OWN_HEADER = ["daily-plan", "leads", "follow-ups", "customers", "reports", "settings", "agents", "brain", "properties", "products-services"];
 
 export function activeKey(section, search) {
@@ -328,8 +328,8 @@ export default function WorkspaceLayout() {
         <div className="sh-who"><b>{user?.name || "Account"}</b><span>{user?.email}</span></div>
         <div className="sh-links"><Link to={`${base}/settings/usage`}>Usage</Link><Link to={`${base}/settings/billing`}>Billing</Link><Link to={`/app/plans?ws=${wsId}`}>Plans</Link>
           <Link to={`${base}/settings/workspace`}>Workspaces</Link><Link to={`${base}/settings`}>Settings</Link>
-          <a href={supportLink()} target="_blank" rel="noreferrer">Help and support</a></div>
-        <div className="sh-model"><span>What’s new</span><ProductUpdates userId={user?.id} wsId={wsId} onExplore={(path) => { setPanel(""); navigate(path); }} /></div>
+          <a href={supportLink()} target="_blank" rel="noreferrer">Help and Support</a></div>
+        <div className="sh-model"><span>What’s New</span><ProductUpdates userId={user?.id} wsId={wsId} onExplore={(path) => { setPanel(""); navigate(path); }} /></div>
         {user?.role === "admin" && <p className="sh-panel-label">ADMIN TOOLS</p>}
         {user?.role === "admin" && <div className="sh-links">{TOOLS.map(([to, label]) => <Link key={to} to={`${base}/${to}`}>{label}</Link>)}</div>}
         <div className="sh-links sh-links-end">{user?.role === "admin" && <Link to="/app/admin/metrics">Admin</Link>}
@@ -362,8 +362,8 @@ export default function WorkspaceLayout() {
           <Link className="sh-settings" to={`${base}/settings`} aria-current={active === "settings" ? "page" : undefined} data-testid="nav-settings" title={sideCollapsed ? "Settings" : undefined}>{ICONS.settings}<span>Settings</span></Link>
           <div className="sh-drawer-only sh-drawer-account">
             <div className="sh-who"><span className="sh-avatar" aria-hidden="true">{initial}</span><span><b>{user?.name || "Account"}</b><span>{user?.email}</span></span></div>
-            <div className="sh-links"><Link to={`/app/plans?ws=${wsId}`}>Plans</Link><Link to={`${base}/settings/billing`}>Billing and invoices</Link><Link to={`${base}/settings/workspace`}>Workspaces</Link>
-              <a href={supportLink()}>Help and support</a>
+            <div className="sh-links"><Link to={`/app/plans?ws=${wsId}`}>Plans</Link><Link to={`${base}/settings/billing`}>Billing and Invoices</Link><Link to={`${base}/settings/workspace`}>Workspaces</Link>
+              <a href={supportLink()}>Help and Support</a>
               {user?.role === "admin" && TOOLS.map(([to, label]) => <Link key={to} to={`${base}/${to}`}>{label}</Link>)}
               {user?.role === "admin" && <Link to="/app/admin/metrics">Admin</Link>}
               <button type="button" data-testid="drawer-logout" onClick={signOut}>Log out</button></div>

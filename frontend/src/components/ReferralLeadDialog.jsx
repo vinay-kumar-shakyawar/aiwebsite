@@ -32,7 +32,7 @@ export default function ReferralLeadDialog({ apiBase, onClose, onCreated }) {
       <form onSubmit={submit} className="w-full max-w-2xl rounded-xl border bg-card shadow-xl">
         <div className="flex items-start justify-between gap-4 p-5 border-b">
           <div>
-            <h3 className="font-bold text-lg">Add referral / marketing lead</h3>
+            <h3 className="font-bold text-lg">Add Referral / Marketing Lead</h3>
             <p className="text-xs text-muted-foreground mt-1">The lead is credited to you and shared with you in this workspace.</p>
           </div>
           <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-accent text-muted-foreground" title="Close"><XCircle className="w-5 h-5" /></button>

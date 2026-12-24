@@ -269,7 +269,7 @@ export function Ownership({ wsId, lead, disabled, onUpdated, onCopyLink }) {
   };
   const select = (key, label, role) => <label className="sm-field">{label}<select className="sm-input" aria-label={label} disabled={locked || busy} value={assignment[key] || ""} onChange={(event) => change(key, event.target.value)}>
     <option value="">{key === "sales_agent_id" ? "Not assigned" : "None"}</option>{options(role, assignment[key]).map((person) => <option key={person.id} value={person.id}>{person.name}{!person.active ? " (inactive)" : ""}</option>)}</select></label>;
-  return <section className="lx-card" aria-label="Sales ownership"><div className="lx-card-head"><h2>Sales ownership</h2></div>
+  return <section className="lx-card" aria-label="Sales ownership"><div className="lx-card-head"><h2>Sales Ownership</h2></div>
     <div className="lx-stack">{select("sales_agent_id", "Sales agent", "sales_agent")}{select("channel_partner_id", "Channel partner", "channel_partner")}</div>
     {lead.lead_share && <p className="ld-muted">Shared with <b>{lead.lead_share.agent_name}</b>. Only they can open it after signing in.</p>}
     {locked && !disabled && <p className="ld-muted">Sales credit is locked after conversion.</p>}

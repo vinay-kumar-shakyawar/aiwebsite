@@ -94,14 +94,14 @@ export default function ProductsServices() {
   };
 
   if (!enabled) return <div className="sm ct"><header className="ct-head"><div><p>What you sell, linked to the leads who want it.</p></div></header>
-    <div className="ct-empty"><h2>This workspace lists properties</h2><p>Real estate workspaces keep their listings under Properties. Turn on Agency under Settings › Workspace › Business type if you also sell services.</p>
+    <div className="ct-empty"><h2>This Workspace Lists Properties</h2><p>Real estate workspaces keep their listings under Properties. Turn on Agency under Settings › Workspace › Business type if you also sell services.</p>
       <Link className="ct-btn" data-kind="primary" data-size="lg" to={`/app/w/${ws.id}/properties`}>Open Properties</Link>
       <Link className="ct-btn" to={`/app/w/${ws.id}/settings/workspace`}>Workspace settings</Link></div></div>;
 
   return <div className="sm ct">
     <header className="ct-head"><div><p>Add the products and services you sell, and link them to your leads.</p></div>
       <div className="ct-head-actions"><button type="button" className="ct-btn" data-kind="primary" data-size="lg" onClick={() => setOpen(true)}>+ Add {noun}</button></div></header>
-    {loading ? <div className="sk-stack" role="status" aria-label="Loading"><div className="sk-card"><Rows count={4} rowHeight={60} avatar={false} /></div></div> : !items.length ? <div className="ct-empty"><h2>Nothing listed yet</h2><p>Add the first product or service your team can attach to a lead.</p>
+    {loading ? <div className="sk-stack" role="status" aria-label="Loading"><div className="sk-card"><Rows count={4} rowHeight={60} avatar={false} /></div></div> : !items.length ? <div className="ct-empty"><h2>Nothing Listed Yet</h2><p>Add the first product or service your team can attach to a lead.</p>
       <button type="button" className="ct-btn" data-kind="primary" data-size="lg" onClick={() => setOpen(true)}>+ Add {noun}</button></div>
       : <div className="ct-grid">{items.map((item) => { const count = linked[item.id] || 0; return <article key={item.id} className="ct-card">
         <div className="ct-card-head"><h2>{item.name}</h2>{item.status !== "active" && <span className="ct-pill" data-tone="warn">{STATUS[item.status] || item.status}</span>}</div>

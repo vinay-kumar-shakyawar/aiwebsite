@@ -29,7 +29,7 @@ export default function PropertyPlan({ property, units, visibleUnits, selectedId
 
   return <div className="space-y-4" aria-label="Property plan view">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-base font-semibold">Inventory plan</h2><p className="text-xs text-muted-foreground">Schematic layout · positions and dimensions are not surveyed</p></div>
+      <div><h2 className="text-base font-semibold">Inventory Plan</h2><p className="text-xs text-muted-foreground">Schematic layout · positions and dimensions are not surveyed</p></div>
       <p className="text-sm text-muted-foreground">{units.length} {land ? "blocks" : "units"}{land && area > 0 ? ` · ${area.toLocaleString()} sq ft site` : ""}</p>
     </div>
     <div className="flex flex-wrap gap-x-4 gap-y-2" aria-label="Status legend">

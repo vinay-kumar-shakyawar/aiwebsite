@@ -30,7 +30,7 @@ test("shows the lead fields section", async () => {
   mockSection = "fields";
   await act(async () => root.render(<SettingsCrm />));
   await flush();
-  expect(document.querySelector('[aria-label="CRM settings"] [aria-current="page"]').textContent).toBe("Lead fields");
+  expect(document.querySelector('[aria-label="CRM settings"] [aria-current="page"]').textContent).toBe("Lead Fields");
   expect([...document.querySelectorAll(".st-fields tr")].map((row) => row.textContent)).toEqual(["NameTextRequiredEdit", "PhonePhone + country codeRequiredEdit", "BudgetNumberEdit"]);
 });
 

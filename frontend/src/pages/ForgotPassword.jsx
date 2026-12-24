@@ -23,12 +23,12 @@ export default function ForgotPassword() {
     }
   };
 
-  return <AuthCard title="Reset password">
+  return <AuthCard title="Reset Password">
     {sent ? <>
       <span className="ac-success"><Check size={22} strokeWidth={3} aria-hidden="true" /></span>
-      <div><h1>Check your inbox</h1><p className="au-sub">If an account exists for that email, a reset link has been sent. The link expires in 30 minutes.</p></div>
+      <div><h1>Check Your Inbox</h1><p className="au-sub">If an account exists for that email, a reset link has been sent. The link expires in 30 minutes.</p></div>
     </> : <form onSubmit={submit} data-testid="forgot-password-form" style={{ display: "contents" }}>
-      <div><h1>Reset your password</h1><p className="au-sub">Enter your email and we’ll send you a reset link.</p></div>
+      <div><h1>Reset Your Password</h1><p className="au-sub">Enter your email and we’ll send you a reset link.</p></div>
       <div className="sm-field"><label htmlFor="email">Email</label><input id="email" className="sm-input" type="email" autoComplete="email" data-testid="forgot-password-email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@company.com" /></div>
       <button type="submit" disabled={loading} data-testid="forgot-password-submit" className="sm-pri">{loading ? <><Loader2 size={16} className="sm-spin" />Sending…</> : "Send reset link"}</button>
     </form>}

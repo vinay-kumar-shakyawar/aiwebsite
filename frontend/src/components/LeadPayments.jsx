@@ -98,15 +98,15 @@ export default function LeadPayments({ base, lead, currency = "INR", disabled, o
   const invoiceRow = lead.final_invoice?.id && <ul className={part ? "lt-docs" : undefined}><li><span><b>{lead.final_invoice.invoice_number}</b><span>{lead.final_invoice.generated_at}</span></span><span>{money(lead.final_invoice.total_paid)}</span>
     <span className="lx-doc-links">{doc("final-invoice", "Open")}{doc("final-invoice", "PDF", "pdf")}</span></li></ul>;
 
-  if (part === "receipts") return <><h3>Receipt history</h3>
+  if (part === "receipts") return <><h3>Receipt History</h3>
     {receipts.length === 0 ? <p className="ld-muted">No payment transactions yet.</p> : <ul className="lt-docs">{receipts.map((receipt) => receiptRow(receipt, <>{doc(`receipts/${receipt.id}`, "Open")}{doc(`receipts/${receipt.id}`, "PDF", "pdf")}</>))}</ul>}</>;
   if (part === "invoice") {
     const listed = lead.final_invoice?.receipts?.length ? lead.final_invoice.receipts : receipts;
-    return <><h3>Final invoice</h3>
+    return <><h3>Final Invoice</h3>
       <p className="ld-muted">{canInvoice ? "All payment stages are paid. Final invoice can be generated." : "Generate receipts and mark every payment stage paid to enable final invoice."}</p>
       <div className="lt-row">{invoiceButton}</div>
       {invoiceRow}
-      {listed.length > 0 && <><h4>Receipts on the invoice</h4><ul className="lt-docs">{listed.map((receipt) => receiptRow(receipt, doc(`receipts/${receipt.id}`, "Download receipt", "pdf")))}</ul></>}</>;
+      {listed.length > 0 && <><h4>Receipts on the Invoice</h4><ul className="lt-docs">{listed.map((receipt) => receiptRow(receipt, doc(`receipts/${receipt.id}`, "Download receipt", "pdf")))}</ul></>}</>;
   }
 
   return <>
@@ -121,7 +121,7 @@ export default function LeadPayments({ base, lead, currency = "INR", disabled, o
       {!single && !needsTotal && <button type="button" className="ld-btn" aria-haspopup="dialog" onClick={openPlan}>Edit plan</button>}
       {!part && invoiceButton}</div>}
 
-    {panel === "pay" && <Modal as="form" title="Record a payment" subtitle={`${lead.full_name || lead.name || "Customer"} · a receipt is generated when you save`} onClose={() => setPanel("")} locked={busy === "pay"} onSubmit={record} bodyClassName="lx-pay">
+    {panel === "pay" && <Modal as="form" title="Record a Payment" subtitle={`${lead.full_name || lead.name || "Customer"} · a receipt is generated when you save`} onClose={() => setPanel("")} locked={busy === "pay"} onSubmit={record} bodyClassName="lx-pay">
       {!single && current && <p className="ld-muted">For <b>{current.name}</b> · up to {money(currentLeft)}</p>}
       {single && needsTotal && <label className="sm-field">Total deal value ({currency})<input className="sm-input" inputMode="decimal" value={pay.total} onChange={(event) => setPay({ ...pay, total: event.target.value })} required /></label>}
       <label className="sm-field">Amount received ({currency})<input className="sm-input" inputMode="decimal" value={pay.amount} onChange={(event) => setPay({ ...pay, amount: event.target.value })} required /></label>
@@ -133,7 +133,7 @@ export default function LeadPayments({ base, lead, currency = "INR", disabled, o
       <div className="ld-box-actions"><button type="submit" className="ld-btn" data-kind="primary" disabled={!payReady || busy === "pay"}>{busy === "pay" ? "Saving…" : "Save and generate receipt"}</button><button type="button" className="ld-btn" onClick={() => setPanel("")}>Cancel</button></div>
     </Modal>}
 
-    {panel === "plan" && draft && <Modal as="form" size="lg" title={needsTotal ? "Set the total" : "Edit payment plan"} onClose={() => setPanel("")} locked={busy === "plan"} onSubmit={savePlan} bodyClassName="lx-pay">
+    {panel === "plan" && draft && <Modal as="form" size="lg" title={needsTotal ? "Set the Total" : "Edit Payment Plan"} onClose={() => setPanel("")} locked={busy === "plan"} onSubmit={savePlan} bodyClassName="lx-pay">
       <label className="sm-field">Total deal value ({currency})<input className="sm-input" inputMode="decimal" value={draft.total_amount} onChange={(event) => setDraft({ ...draft, total_amount: event.target.value })} required /></label>
       {draft.stages.map((stage, index) => { const locked = hasReceipt(stage); return <div key={stage.id} className="lx-stage-edit">
         <label className="sm-field">Stage {index + 1}<input className="sm-input" value={stage.name} disabled={locked} onChange={(event) => setStage(index, { name: event.target.value })} /></label>
@@ -146,7 +146,7 @@ export default function LeadPayments({ base, lead, currency = "INR", disabled, o
 
     {!part && <div className="lx-docs"><h3>Receipts</h3>
       {receipts.length === 0 ? <p className="ld-muted">Receipts appear here after the first payment.</p> : <ul>{receipts.map((receipt) => receiptRow(receipt, <>{doc(`receipts/${receipt.id}`, "Open")}{doc(`receipts/${receipt.id}`, "PDF", "pdf")}</>))}</ul>}
-      {invoiceRow && <><h3>Final invoice</h3>{invoiceRow}</>}
+      {invoiceRow && <><h3>Final Invoice</h3>{invoiceRow}</>}
       {!canInvoice && !lead.final_invoice?.id && receipts.length > 0 && <p className="ld-muted">The final invoice is available once the outstanding amount is zero.</p>}</div>}
   </>;
 }

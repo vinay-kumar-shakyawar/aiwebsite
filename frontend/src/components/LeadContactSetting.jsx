@@ -46,7 +46,7 @@ export default function LeadContactSetting({ wsId, lead, onUpdated, disabled }) 
   return (
     <section className="lx-card" aria-label="AI contact setting">
       <div className="lx-card-head">
-        <h2>AI contact</h2>
+        <h2>AI Contact</h2>
         <ContactBadge lead={lead} />
       </div>
       <select className="sm-input" aria-label="AI contact setting" value={value} disabled={disabled || busy} onChange={(e) => setValue(e.target.value)}>

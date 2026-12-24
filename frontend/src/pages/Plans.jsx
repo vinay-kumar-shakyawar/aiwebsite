@@ -101,7 +101,7 @@ function BillingDialog({ item, data, onClose, onPay }) {
   const total = net * (1 + region.tax_rate / 100);
   return <div className="sm pl-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <form className="pl-dialog" role="dialog" aria-modal="true" aria-labelledby="pl-bill" onSubmit={(event) => { event.preventDefault(); onPay(country); }}>
-      <div><h2 id="pl-bill">Confirm your billing country</h2><p>Prices and tax depend on where your business is billed.</p></div>
+      <div><h2 id="pl-bill">Confirm Your Billing Country</h2><p>Prices and tax depend on where your business is billed.</p></div>
       <label className="sm-field" htmlFor="pl-country">Billing country
         <select id="pl-country" className="sm-input" value={country} onChange={(event) => setCountry(event.target.value)}>{countries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
       <dl className="pl-quote">
@@ -228,7 +228,7 @@ export default function Plans() {
       {notice.request && <button type="button" className="pl-btn" data-kind="accent" onClick={() => sendRequest("upgrade", notice.request === "free" ? null : notice.request)} disabled={busy === "request:upgrade"}>Send request</button>}
     </div>}
 
-    <div className="pl-head"><h1>Pick the plan that fits your campaigns</h1><p>Each workspace runs one campaign with its own AI agent. The app unlocks more as you grow.</p></div>
+    <div className="pl-head"><h1>Pick the Plan That Fits Your Campaigns</h1><p>Each workspace runs one campaign with its own AI agent. The app unlocks more as you grow.</p></div>
 
     <div className="pl-grid">{CARDS.map((card) => <article key={card.id} className="pl-card" data-recommended={card.recommended || undefined} data-current={onPlan === card.id || undefined}>
       {card.recommended && <span className="pl-badge">Recommended</span>}
@@ -240,7 +240,7 @@ export default function Plans() {
     </article>)}</div>
 
     <section className="pl-panel" aria-labelledby="addons">
-      <div className="pl-panel-head"><h2 id="addons">Team members and leads included</h2><p>When a month’s leads go past what your plan includes, you are asked to add leads or upgrade within {data.grace_days} days. AI credits cover the AI Manager, business brain, daily plan and qualification; they reset every month and all plans stop automations when a lead answers a call.{region.tax_rate ? ` All prices + ${region.tax_rate}% ${region.tax_name}.` : ""}</p></div>
+      <div className="pl-panel-head"><h2 id="addons">Team Members and Leads Included</h2><p>When a month’s leads go past what your plan includes, you are asked to add leads or upgrade within {data.grace_days} days. AI credits cover the AI Manager, business brain, daily plan and qualification; they reset every month and all plans stop automations when a lead answers a call.{region.tax_rate ? ` All prices + ${region.tax_rate}% ${region.tax_name}.` : ""}</p></div>
       <div className="pl-scroll"><table className="pl-table">
         <thead><tr><th scope="col" /><th scope="col">GROWTH</th><th scope="col" data-pro>GROWTH PRO</th></tr></thead>
         <tbody>
@@ -257,11 +257,11 @@ export default function Plans() {
 
     <div className="pl-extra">
       <section className="pl-panel pl-dfy" aria-labelledby="dfy">
-        <div><p className="pl-eyebrow">SALESMARS TEAM</p><h2 id="dfy">Done-for-you setup</h2><p>Our team sets up your campaign end to end: lead sources, AI agent, questions, follow-ups and testing. Priced per campaign — and it costs less on higher plans.</p></div>
+        <div><p className="pl-eyebrow">SALESMARS TEAM</p><h2 id="dfy">Done-for-You Setup</h2><p>Our team sets up your campaign end to end: lead sources, AI agent, questions, follow-ups and testing. Priced per campaign — and it costs less on higher plans.</p></div>
         <button type="button" className="pl-btn" data-kind="accent" onClick={() => sendRequest("setup_quote")} disabled={busy === "request:setup_quote"}>Get a quote</button>
       </section>
       <section className="pl-panel pl-coupon" aria-labelledby="cp">
-        <h2 id="cp">Have a coupon or partner code?</h2>
+        <h2 id="cp">Have a Coupon or Partner Code?</h2>
         <form onSubmit={applyCoupon}><label><span className="pl-hidden">Coupon or partner code</span><input type="text" placeholder="Enter code" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" /></label>
           <button type="submit" className="pl-btn" data-kind="apply" disabled={busy === "coupon" || !code.trim()}>Apply</button></form>
         {couponError ? <p className="pl-coupon-msg" data-tone="error" role="alert">{couponError}</p> : data.coupon && <p className="pl-coupon-msg">✓ {data.coupon.code} applied · {data.coupon.label}{data.coupon.pending && <> <button type="button" className="sm-link pl-coupon-remove" onClick={removeCoupon} disabled={busy === "coupon"}>Remove</button></>}</p>}

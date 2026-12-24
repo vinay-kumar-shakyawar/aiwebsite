@@ -55,7 +55,7 @@ function Message({ entry, onReply, busy }) {
 /* ------------------------------------------------------------------ the "+" menu dialogs */
 function LinkDialog({ busy, onSave, onClose }) {
   const [url, setUrl] = useState("");
-  return <Modal as="form" title="Add a website link" subtitle="The agent reads the page and keeps what it says." onClose={onClose} locked={busy}
+  return <Modal as="form" title="Add a Website Link" subtitle="The agent reads the page and keeps what it says." onClose={onClose} locked={busy}
     onSubmit={(event) => { event.preventDefault(); onSave(url); }}
     footer={<><button type="button" className="cw-btn" onClick={onClose} disabled={busy}>Cancel</button><button type="submit" className="cw-btn" data-kind="primary" disabled={busy || url.trim().length < 4}>{busy ? "Reading…" : "Add"}</button></>}>
     <label className="sm-field">Page address<input className="cw-input" autoFocus value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://yourcompany.com/pricing" maxLength={2000} /></label>
@@ -65,7 +65,7 @@ function LinkDialog({ busy, onSave, onClose }) {
 function NoteDialog({ busy, onSave, onClose }) {
   const [title, setTitle] = useState("");
   const [text, setText] = useState("");
-  return <Modal as="form" size="lg" title="Add a note" subtitle="Anything the agent should know: a script, a policy, prices, answers to common questions." onClose={onClose} locked={busy}
+  return <Modal as="form" size="lg" title="Add a Note" subtitle="Anything the agent should know: a script, a policy, prices, answers to common questions." onClose={onClose} locked={busy}
     onSubmit={(event) => { event.preventDefault(); onSave({ title, text }); }}
     footer={<><button type="button" className="cw-btn" onClick={onClose} disabled={busy}>Cancel</button><button type="submit" className="cw-btn" data-kind="primary" disabled={busy || text.trim().length < 3}>{busy ? "Saving…" : "Add"}</button></>}>
     <label className="sm-field">Title (optional)<input className="cw-input" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} /></label>
@@ -76,7 +76,7 @@ function NoteDialog({ busy, onSave, onClose }) {
 function AppDialog({ busy, onSave, onClose }) {
   const [draft, setDraft] = useState({ name: "", url: "", header_name: "", key: "" });
   const set = (key) => (event) => setDraft((current) => ({ ...current, [key]: event.target.value }));
-  return <Modal as="form" title="Connect an app" subtitle="Any app with an MCP server address (for example a CRM, a store or your own system). Every agent can then use it; changes still wait for your confirmation." onClose={onClose} locked={busy}
+  return <Modal as="form" title="Connect an App" subtitle="Any app with an MCP server address (for example a CRM, a store or your own system). Every agent can then use it; changes still wait for your confirmation." onClose={onClose} locked={busy}
     onSubmit={(event) => { event.preventDefault(); onSave(draft); }}
     footer={<><button type="button" className="cw-btn" onClick={onClose} disabled={busy}>Cancel</button><button type="submit" className="cw-btn" data-kind="primary" disabled={busy || !draft.name.trim() || !draft.url.trim()}>{busy ? "Connecting…" : "Connect"}</button></>}>
     <label className="sm-field">Name<input className="cw-input" autoFocus value={draft.name} onChange={set("name")} placeholder="Our shop" maxLength={60} /></label>

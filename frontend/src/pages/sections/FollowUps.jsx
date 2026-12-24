@@ -54,7 +54,7 @@ function AddFollowUp({ base, onClose, onSaved }) {
   };
   return <div className="sm ld-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <form className="ld-dialog" role="dialog" aria-modal="true" aria-labelledby="fu-add" onSubmit={save}>
-      <h2 id="fu-add">Add follow-up</h2>
+      <h2 id="fu-add">Add Follow-Up</h2>
       {!lead ? <><label className="sm-field">Which lead?<input className="sm-input" autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, phone or email" /></label>
         {results.length > 0 && <ul className="fu-results">{results.map((item) => <li key={item.id}><button type="button" onClick={() => setLead(item)}>{name(item)}</button></li>)}</ul>}
         {query.trim().length >= 2 && results.length === 0 && <p className="ld-muted">No leads match.</p>}</>
@@ -228,7 +228,7 @@ export default function FollowUps() {
   // Days overdue are counted in calendar days, not 24-hour blocks.
   const silent = (row) => { const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(row.at).setHours(0, 0, 0, 0)) / 86400000);  return days >= 1 ? `${days} day${days === 1 ? "" : "s"} overdue` : `due ${dayLabel(row.at).toLowerCase()}`; };
   const leadLink = (id) => `/app/w/${ws.id}/leads/${id}`;
-  const TABS = [["today", "Today", rows.today.length], ["overdue", "Overdue", mine?.overdue.total ?? rows.overdue.length], ["week", "This week", rows.week.length], ["done", "Done", null]];
+  const TABS = [["today", "Today", rows.today.length], ["overdue", "Overdue", mine?.overdue.total ?? rows.overdue.length], ["week", "This Week", rows.week.length], ["done", "Done", null]];
   const monthBar = <div className="fu-month"><button type="button" className="ld-mini" aria-label="Previous month" onClick={() => moveMonth(-1)}>‹</button><b>{monthName(month)}</b><button type="button" className="ld-mini" aria-label="Next month" onClick={() => moveMonth(1)}>›</button></div>;
   const loadingList = monthly ? !monthItems : !mine && !error;
   const emptyText = view === "calendar" ? "Nothing is due on this day." : tab === "done" ? `Nothing was ${finished === "done" ? "marked done" : "cancelled"} in ${monthName(month)}.`
@@ -276,7 +276,7 @@ export default function FollowUps() {
             <div className="fu-card-actions">{firstOverdue.open && <button type="button" className="ld-btn" data-kind="primary" disabled={calling === firstOverdue.key} onClick={() => letAiCall(firstOverdue)}>{calling === firstOverdue.key ? "Starting the call…" : `Let ${agent || "the AI"} call them`}</button>}
               <button type="button" className="ld-btn" data-kind={firstOverdue.open ? undefined : "primary"} onClick={() => { setClosing(firstOverdue); setOutcome(""); }}>Record outcome</button>{firstOverdue.open && <Link className="ld-btn" to={leadLink(firstOverdue.leadId)}>Open lead</Link>}</div></>
             : <p className="ld-muted">Nothing is overdue.</p>}</section>
-        {daily && <section className="fu-card" data-testid="fu-how"><h2>How follow-ups work</h2>
+        {daily && <section className="fu-card" data-testid="fu-how"><h2>How Follow-Ups Work</h2>
           <p className="ld-muted">Necessary work never waits for approval: the first call when a lead arrives, retries after no answer, callbacks a lead asked for and booking or reminding about meetings all run on their own.</p>
           {daily.enabled ? <p className="ld-muted">On top of that the AI plans extra follow-up calls and emails every day{daily.run_time ? ` at ${daily.run_time}` : ""}. {daily.plan_approval === "auto" ? "That plan starts without waiting for you." : "Those planned calls and emails wait for your approval — approve, change or skip them here or on today’s plan."} Planned AI calls {HOW[daily.calls] || HOW.auto}; planned AI emails {HOW[daily.lead_emails] || HOW.auto}. Follow-ups you add here stay yours to do. <Link to={`/app/w/${ws.id}/daily-plan`}>Open today’s plan</Link></p>
             : <p className="ld-muted">The daily run is off, so the AI is not planning extra follow-up calls or emails. Follow-ups you add here are reminders for you. <Link to={`/app/w/${ws.id}/agents/autonomy`}>Turn on the daily run</Link></p>}</section>}

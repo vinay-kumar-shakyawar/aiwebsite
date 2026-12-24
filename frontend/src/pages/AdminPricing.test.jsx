@@ -23,7 +23,7 @@ afterEach(() => { act(() => root.unmount()); container.remove(); jest.clearAllMo
 test("regions show in the admin layout and a new price is saved from the edit form", async () => {
   await act(async () => root.render(<AdminPricing />));
   await flush();
-  expect(container.querySelector('[aria-label="Admin"] [aria-current="page"]').textContent).toBe("Region pricing");
+  expect(container.querySelector('[aria-label="Admin"] [aria-current="page"]').textContent).toBe("Region Pricing");
   expect([...container.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual(["Region", "Currency", "× India", "Growth / month", "Growth Pro / month", "Tax", "Setup (internal)", "Edit"]);
   const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent);
   expect(rows[0]).toBe("India₹ INR1×₹5,000₹15,000+18% GST₹78K / ₹45K / ₹25KEdit");

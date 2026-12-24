@@ -139,7 +139,7 @@ test("a selected lead opens beside the list with stage, contact actions and a fo
   await act(async () => tool("Add tag").click());
   expect(panel.querySelector(".lx-tag-menu")).toBeNull();
   const tabs = [...panel.querySelectorAll('[role="tab"]')];
-  expect(tabs.map((tab) => tab.textContent)).toEqual(["AI Insights", "Details", "Qualification", "Follow-up", "Payments", "Receipts", "Invoice", "Notes"]);
+  expect(tabs.map((tab) => tab.textContent)).toEqual(["AI Insights", "Details", "Qualification", "Follow-Up", "Payments", "Receipts", "Invoice", "Notes"]);
   expect(panel.querySelector('[role="tab"][aria-selected="true"]').textContent).toBe("Details");
   expect(panel.querySelector(".lx-history").textContent).toContain("Proposal drafted");
   await act(async () => tabs[2].click());

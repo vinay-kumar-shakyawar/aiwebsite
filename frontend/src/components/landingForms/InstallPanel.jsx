@@ -56,10 +56,10 @@ export default function InstallPanel({ form, onOriginsChange, onRotate, dirty = 
     {rawLambda && <p className="ls-notice" data-tone="warn">A raw AWS Lambda URL is currently used. It works, and the URL is not a secret, but a branded API domain is safer to operate and easier to trust. Set PUBLIC_BASE_URL on the backend and REACT_APP_PUBLIC_FORM_BASE_URL on the frontend after putting API Gateway or CloudFront/WAF in front.</p>}
     <div className="ls-code"><div className="ls-code-head"><p>Share this form as a page</p><span><CopyButton value={shareUrl} label="Copy link" /><a className="st-btn" href={shareUrl} target="_blank" rel="noreferrer">Open</a></span></div>
       <p>Send this link in email, WhatsApp, ads or social posts. UTM tags in the link are captured.</p><p className="ls-url">{shareUrl}</p></div>
-    <Option title="Embed with an iframe" text="Simplest. Works on WordPress, Webflow, Framer, Wix, Squarespace or custom HTML. The frame height adjusts by itself." code={iframe} />
-    <Option title="JavaScript form" text="The form is drawn directly in your page, not in a frame." code={embed} />
-    <Option title="Connect your existing form" text="Keep your own design and send a copy of each submission." code={connect} />
-    <Option title="API or webhook" text="Post leads from your own system, Zapier or Make." code={curl}><p className="ls-url"><b>POST</b>{submitUrl}</p></Option>
+    <Option title="Embed with an Iframe" text="Simplest. Works on WordPress, Webflow, Framer, Wix, Squarespace or custom HTML. The frame height adjusts by itself." code={iframe} />
+    <Option title="JavaScript Form" text="The form is drawn directly in your page, not in a frame." code={embed} />
+    <Option title="Connect Your Existing Form" text="Keep your own design and send a copy of each submission." code={connect} />
+    <Option title="API or Webhook" text="Post leads from your own system, Zapier or Make." code={curl}><p className="ls-url"><b>POST</b>{submitUrl}</p></Option>
     <div style={{ paddingTop: 12 }}><p className="ls-sub" style={{ marginTop: 0 }}>Allowed websites</p><DomainInput domains={form.allowed_origins || []} onChange={onOriginsChange} /></div>
     <div className="ls-key"><div><p>Public form key</p><p>{key}</p></div><button type="button" className="st-btn" onClick={onRotate}>Rotate key</button></div>
   </div>;

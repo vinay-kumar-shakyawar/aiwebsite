@@ -56,7 +56,7 @@ export default function SarvamPasteSignIn({ workspaceId, onConnected, onCancel }
 
   return (
     <div className="sm va" aria-label="Finish Sarvam sign-in"><div className="va-box">
-      <p className="va-title">Finish the Sarvam sign-in</p>
+      <p className="va-title">Finish the Sarvam Sign-In</p>
       <ol className="va-steps-list">
         <li>Approve SalesMars in the Sarvam window that opened.</li>
         <li>That window then shows "This site can't be reached". This is expected.</li>

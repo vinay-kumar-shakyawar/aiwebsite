@@ -106,7 +106,7 @@ export default function Projects() {
       ) : projects.length === 0 ? (
         <div className="border border-dashed border-border rounded-md p-10 text-center bg-card/40">
           <Code2 className="w-10 h-10 mx-auto text-muted-foreground mb-4" />
-          <h3 className="font-display text-xl font-bold">No coding projects yet</h3>
+          <h3 className="font-display text-xl font-bold">No Coding Projects Yet</h3>
           <p className="text-muted-foreground mt-1 mb-6">Create a project to open the editor, terminal, and live preview.</p>
           <button onClick={() => setProjectOpen(true)} className="inline-flex items-center gap-2 px-5 h-11 rounded-full bg-primary text-primary-foreground font-semibold hover:-translate-y-0.5 transition-transform">
             <Plus className="w-4 h-4" /> New project

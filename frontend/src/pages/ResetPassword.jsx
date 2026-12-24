@@ -32,12 +32,12 @@ export default function ResetPassword() {
     }
   };
 
-  return <AuthCard title="Set a new password">
+  return <AuthCard title="Set a New Password">
     {done ? <>
       <span className="ac-success"><Check size={22} strokeWidth={3} aria-hidden="true" /></span>
-      <div><h1>Password updated</h1><p className="au-sub">Taking you to sign in.</p></div>
+      <div><h1>Password Updated</h1><p className="au-sub">Taking you to sign in.</p></div>
     </> : <form onSubmit={submit} data-testid="reset-password-form" style={{ display: "contents" }}>
-      <div><h1>Set a new password</h1><p className="au-sub">Choose a new password for your SalesMars account.</p></div>
+      <div><h1>Set a New Password</h1><p className="au-sub">Choose a new password for your SalesMars account.</p></div>
       {!token && <p role="alert" className="sm-alert">This reset link is missing a token. Request a new link from the reset password page.</p>}
       <div className="sm-field"><label htmlFor="password">New password</label><PasswordField autoComplete="new-password" data-testid="reset-password-new" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} placeholder="At least 6 characters" /></div>
       <div className="sm-field"><label htmlFor="confirmPassword">Confirm password</label><PasswordField id="confirmPassword" autoComplete="new-password" data-testid="reset-password-confirm" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={6} placeholder="Repeat password" />{confirmPassword && password !== confirmPassword && <span className="sm-alert">Passwords do not match.</span>}</div>

@@ -21,7 +21,7 @@ import "../pages/sections/LeadDetail.css";
 import "./LeadTabs.css";
 
 /** The lead's tabs, in the order the lead panel has always had them. */
-export const LEAD_TABS = ["AI Insights", "Details", "Qualification", "Follow-up", "Payments", "Receipts", "Invoice", "Notes"];
+export const LEAD_TABS = ["AI Insights", "Details", "Qualification", "Follow-Up", "Payments", "Receipts", "Invoice", "Notes"];
 const TAB_KEY = "salesmars:lead-tab";
 /** The tab last chosen in this browser session, so it stays open while moving between leads. */
 export function rememberedTab() {
@@ -67,7 +67,7 @@ export function LeadStory({ wsId, leadId }) {
   useEffect(() => { liveRef.current = true; setStory(null); setFailed(false); load(); return () => { liveRef.current = false; }; }, [load]);
   useLiveRefresh(load, { idleMs: 300000, staleMs: 300000, events: ["arevei:follow-up-changed", "arevei:lead-metrics-changed"] });
   const emails = story?.emails || {};
-  return <section className="lx-card lt-story" aria-label="What happened so far"><div className="lx-card-head"><h2>What happened so far</h2>
+  return <section className="lx-card lt-story" aria-label="What happened so far"><div className="lx-card-head"><h2>What Happened So Far</h2>
     {story?.last_call_at && <span className="lt-sub">Last call {stamp(story.last_call_at)}</span>}</div>
     {failed ? <p className="ld-muted">The call history could not be read just now.</p> : !story ? <p className="ld-muted">Reading the calls…</p> : <>
       <p className="lt-story-head">{story.headline}</p>
@@ -94,12 +94,12 @@ function Insights({ wsId, leadId, url }) {
   // Insights change after a call, a follow-up or an AI Manager save: refresh then, and otherwise every 5 minutes at most.
   useLiveRefresh(load, { idleMs: 300000, staleMs: 300000, events: ["arevei:follow-up-changed", "arevei:manager-changed", "arevei:lead-metrics-changed"] });
   const customer = insight?.customer;
-  return <section className="ld-box" data-tone="hot" aria-label="AI Manager lead insights"><div className="lx-card-head"><h2>AI Manager insights</h2></div>
+  return <section className="ld-box" data-tone="hot" aria-label="AI Manager lead insights"><div className="lx-card-head"><h2>AI Manager Insights</h2></div>
     {error ? <p role="status" className="ld-muted">{error}</p> : !insight ? <p className="ld-muted">Reviewing recorded activity…</p> : <>
       <p><b>{insight.next_action || "Nothing to add yet. Insights appear after the first call or reply."}</b></p>
       {(insight.signals || []).map((signal) => <p key={signal.code || signal.reason} className="ld-muted">{signal.reason}</p>)}
       {insight.basis && <p className="lt-sub">{insight.basis}</p>}
-      {customer && <div className="lt-stack lt-rule"><h4>Customer lifecycle</h4>
+      {customer && <div className="lt-stack lt-rule"><h4>Customer Lifecycle</h4>
         <p>{customer.name} · Collected LTV: {customer.currency} {Number(customer.ltv || 0).toLocaleString()}</p>
         <p className="lt-sub">{(customer.deals || []).length} linked deals · {customer.open_opportunities} open opportunities · Outstanding {customer.currency} {customer.outstanding}</p>
         {insight.request && <p>Current request: {insight.request}</p>}
@@ -127,7 +127,7 @@ const ReadOnly = ({ label, value }) => <div className="lt-ro"><span>{label}</spa
 function FormAnswers({ lead }) {
   const answers = lead.form_answers || [];
   if (!answers.length) return null;
-  return <section className="lx-card" aria-label="Form answers"><div className="lx-card-head"><h2>Form answers</h2><span className="lt-sub">As the lead filled them in</span></div>
+  return <section className="lx-card" aria-label="Form answers"><div className="lx-card-head"><h2>Form Answers</h2><span className="lt-sub">As the lead filled them in</span></div>
     <dl className="lt-dl lt-answers">{answers.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl></section>;
 }
 
@@ -270,7 +270,7 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
       {tab === "Details" && <>
         {!member && (lead.customer_id || customer || lead.status === "won") && <section className="ld-box"><p><Link className="sm-link" to={`/app/w/${wsId}/customers`}>View customer lifecycle &amp; LTV</Link></p>
           {lead.customer_id && <p className="ld-muted">Linked {lead.opportunity_kind || "repeat"} opportunity · {lead.repeat_request}</p>}</section>}
-        {!customer && <section className="lx-card" aria-label="Convert to customer"><div className="lx-card-head"><h2>Convert to customer</h2></div>
+        {!customer && <section className="lx-card" aria-label="Convert to customer"><div className="lx-card-head"><h2>Convert to Customer</h2></div>
           <LeadPayments base={base} lead={lead} currency={currency} disabled={trashed} onUpdated={(updated) => { onLead(updated); onChanged(); }} part="convert" /></section>}
         <section className="lx-card" aria-label="Lead details"><div className="lx-card-head"><h2>Details</h2></div>
           <div className="lt-grid">
@@ -313,7 +313,7 @@ export default function LeadTabs({ wsId, base, lead, settings = {}, currency = "
         {!member && <QualificationReview lead={lead} wsId={wsId} />}
       </>}
 
-      {tab === "Follow-up" && (trashed ? <p className="ld-muted">Restore this lead to plan follow-ups.</p> : <CrmReminders key={lead.id} wsId={wsId} leadId={lead.id} apiBase={base} notifications={!member} />)}
+      {tab === "Follow-Up" && (trashed ? <p className="ld-muted">Restore this lead to plan follow-ups.</p> : <CrmReminders key={lead.id} wsId={wsId} leadId={lead.id} apiBase={base} notifications={!member} />)}
       {tab === "Payments" && payments("payments")}
       {tab === "Receipts" && payments("receipts")}
       {tab === "Invoice" && payments("invoice")}

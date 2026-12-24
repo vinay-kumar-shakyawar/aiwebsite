@@ -434,7 +434,7 @@ test("a box's side panel shows its links, its real yes/no rule (pass mark saves)
   const tab = (name) => [...panel().querySelectorAll('[role="tab"]')].find((node) => node.textContent === name);
   expect([...panel().querySelectorAll('[role="tab"]')].map((node) => node.textContent)).toEqual(["Overview", "Connections", "Decision", "Runs"]);
   await act(async () => tab("Connections").click());
-  expect(panel().textContent).toContain("Comes from");
+  expect(panel().textContent).toContain("Comes From");
   expect([...panel().querySelectorAll(".cf-links .cf-link")].map((node) => node.textContent)).toEqual(expect.arrayContaining(["Rova calls within 2 min", "Book a meeting"]));
   expect(panel().textContent).toContain("Voice agent");
   await act(async () => tab("Decision").click());

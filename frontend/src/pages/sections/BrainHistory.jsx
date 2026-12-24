@@ -6,7 +6,7 @@ import "../../styles/salesmars.css";
 import "./Brain.css";
 import { Rows } from "../../components/Skeleton";
 
-const SECTIONS = { business_profile: "Organisation", organization: "Company details", brand_identity: "Brand", audience: "Audience", goals_constraints: "Goals", evidence: "Evidence", decision_memory: "Rules and lessons" };
+const SECTIONS = { business_profile: "Organisation", organization: "Company Details", brand_identity: "Brand", audience: "Audience", goals_constraints: "Goals", evidence: "Evidence", decision_memory: "Rules and Lessons" };
 const TRIALS = [7, 15, 30];
 const JUDGES = [["won", "Proposal → won rate"], ["qualified", "Qualified rate"]];
 const MODES = [["suggest", "Suggest a switch, I decide"], ["auto", "Switch to the best version automatically"]];
@@ -109,7 +109,7 @@ export default function BrainHistory() {
 
   return <div className="sm bn">
     <header className="bn-head"><div><p>Every update is saved as a version. Compare, restore, or let the AI keep the best one.</p></div>
-      <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Business brain</Link></div></header>
+      <div className="bn-actions"><Link className="bn-btn" to={`/app/w/${ws.id}/brain`}>← Business Brain</Link></div></header>
     {error ? <p role="alert" className="sm-alert">{error}</p> : !data ? <div role="status" aria-label="Loading versions"><Rows count={5} rowHeight={60} avatar={false} /></div>
       : versions.length === 0 ? <section className="bn-card"><p className="bn-muted">No versions yet. The first one is saved the next time the brain changes: an edit, a website re-train, the brain conversation or a pipeline update.</p></section>
       : <div className="bn-hgrid">
@@ -135,7 +135,7 @@ export default function BrainHistory() {
               <button type="button" className="bn-btn" onClick={() => download(selected)}>Download as JSON</button></div></>}
         </section>
 
-        <section className="bn-card" data-kind="feature" aria-label="Keep the best version"><h2>Keep the best version</h2>
+        <section className="bn-card" data-kind="feature" aria-label="Keep the best version"><h2>Keep the Best Version</h2>
           <p className="bn-muted">After every update the AI Manager watches results for a trial period. If the new version does worse, it suggests going back to the best one.</p>
           {idea && ideaBest && <div className="bn-suggest" data-testid="best-suggestion"><p className="bn-suggest-tag">SUGGESTION</p>
             <p>v{idea.best_number} qualified {percent(idea.best.qualified_rate)} of leads and won {percent(idea.best.won_rate)} of proposals. v{idea.current_number} is at {percent(idea.current.qualified_rate)} and {percent(idea.current.won_rate)} after {idea.days} day{idea.days === 1 ? "" : "s"}. Restore v{idea.best_number} and keep v{idea.current_number}’s new objections?</p>

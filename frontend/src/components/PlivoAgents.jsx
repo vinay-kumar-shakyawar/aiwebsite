@@ -48,7 +48,7 @@ export default function PlivoAgents({ base }) {
           <button type="button" className="st-btn" onClick={() => edit(agent)}>Edit</button>
           <button type="button" className="st-btn" disabled={busy} onClick={() => run(() => api.patch(`${base}/plivo/agents/${agent.id}`, { ...agent, enabled: agent.enabled === false }), agent.enabled === false ? "Agent switched on" : "Agent switched off")}>{agent.enabled === false ? "Switch on" : "Switch off"}</button></span>}</li>; })}</ul>}
     <button type="button" className="st-btn" style={{ marginTop: 14 }} aria-haspopup="dialog" onClick={() => setDraft({ ...NEW_AGENT })}>+ New agent</button>
-    {draft && <Modal as="form" size="lg" bodyClassName="st" title={stored ? "Edit Plivo agent" : "New Plivo agent"} subtitle="One Plivo AI Studio flow: its trigger URL, calling number and variable mappings." onClose={() => setDraft(null)} locked={busy} onSubmit={submit}
+    {draft && <Modal as="form" size="lg" bodyClassName="st" title={stored ? "Edit Plivo Agent" : "New Plivo Agent"} subtitle="One Plivo AI Studio flow: its trigger URL, calling number and variable mappings." onClose={() => setDraft(null)} locked={busy} onSubmit={submit}
       footer={<><button type="button" className="st-btn" onClick={() => setDraft(null)}>Cancel</button>
         <button type="submit" className="st-btn" data-kind="primary" disabled={busy || !draft.display_name.trim() || !draft.trigger_url.trim() || !draft.from_number.trim()}>{stored ? "Save agent" : "Connect agent"}</button></>}>
       <div className="st-formgrid" style={{ marginTop: 0 }}>

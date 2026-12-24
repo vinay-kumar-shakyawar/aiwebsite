@@ -25,7 +25,7 @@ function SectionEdit({ section, busy, onSave, onClose }) {
 function QuestionsEdit({ questions, busy, onSave, onClose }) {
   const [rows, setRows] = useState(questions.length ? questions : [""]);
   const set = (index) => (event) => setRows((current) => current.map((row, at) => (at === index ? event.target.value : row)));
-  return <Modal size="lg" title="Questions it asks on a call" subtitle="Asked one at a time on a first call; any the form already answered are skipped." onClose={onClose} locked={busy}
+  return <Modal size="lg" title="Questions It Asks on a Call" subtitle="Asked one at a time on a first call; any the form already answered are skipped." onClose={onClose} locked={busy}
     footer={<><button type="button" className="cw-btn" onClick={onClose} disabled={busy}>Cancel</button><button type="button" className="cw-btn" data-kind="primary" onClick={() => onSave(rows.filter((row) => row.trim()))} disabled={busy}>{busy ? "Saving…" : "Save"}</button></>}>
     <div className="ap-questions">
       {rows.map((row, index) => <div key={index} className="ap-q"><span>{index + 1}</span><input id={`question-${index}`} className="cw-input" value={row} onChange={set(index)} maxLength={200} aria-label={`Question ${index + 1}`} placeholder="What is your budget?" />
@@ -68,14 +68,14 @@ function Playbook({ page, base, onEdit, onQuestions, onReset, onKnows, onInstruc
 function Work({ page, base, onChange }) {
   return <div className="ap-work">
     <section aria-label="Its jobs">
-      <h2>Its jobs in your flows</h2>
+      <h2>Its Jobs in Your Flows</h2>
       {page.jobs.length ? <ul className="ap-jobs">{page.jobs.map((job) => <li key={job.key}>
         <div><b>{job.title}</b><small>{job.detail}{job.enabled === false ? " · switched off" : ""}</small></div>
         <span className="ap-job-n">{job.waiting ? `${job.waiting} waiting${job.next_at ? ` · next ${clock(job.next_at)}` : ""}` : "Nothing waiting"}</span>
         {job.automation_id ? <Link className="cw-text" to={`${base}/agents/automations/${job.automation_id}`}>Open</Link> : <Link className="cw-text" to={`${base}/agents`}>See in flow</Link>}
       </li>)}</ul> : <p className="cf-note">No job in a flow yet. Tell it in the chat what it should do, or add it to a flow.</p>}
     </section>
-    <section aria-label="Its work"><h2>Its work</h2>
+    <section aria-label="Its work"><h2>Its Work</h2>
       <Feed feed={page.work} agents={[]} onChange={onChange} label="Its work" empty="Nothing done or waiting yet for this agent." /></section>
   </div>;
 }
@@ -83,7 +83,7 @@ function Work({ page, base, onChange }) {
 function Voice({ page, base }) {
   const voice = page.voice || {};
   return <div className="ap-voice">
-    <div className="ap-section"><header><h3>Voice on calls</h3><span className="ap-chip" data-tone={voice.ready ? "you" : "missing"}>{voice.ready ? "Ready to call" : "Not set up"}</span></header>
+    <div className="ap-section"><header><h3>Voice on Calls</h3><span className="ap-chip" data-tone={voice.ready ? "you" : "missing"}>{voice.ready ? "Ready to call" : "Not set up"}</span></header>
       <ul><li>{voice.agent_name ? `Speaks as ${voice.agent_name}` : "No voice agent yet"}{voice.type === "master" ? " (free trial voice)" : voice.type === "dedicated" ? " (your own voice agent)" : ""}</li>
         {voice.trial_calls_left != null && voice.type === "master" && <li>{voice.trial_calls_left} trial calls left</li>}
         <li>Every call uses this playbook and what you taught in the chat.</li></ul>
@@ -143,7 +143,7 @@ export default function AgentPage() {
 
   return <div className="sm cw ap-page" data-tab={tab}>
     <header className="ap-head">
-      <Link className="ap-back" to={`${base}/agents`} aria-label="Back to AI crew">←</Link>
+      <Link className="ap-back" to={`${base}/agents`} aria-label="Back to AI Crew">←</Link>
       <Face agent={agent} size={48} />
       <div className="ap-who"><h1>{agent.name}{!agent.enabled && <span className="cr-off"> · switched off</span>}</h1>
         <p>{agent.setup_needed ? "New agent: tell it in the chat what it should do." : agent.builtin ? `${agent.title} · ${agent.description}` : agent.description || agent.title}</p></div>

@@ -121,7 +121,7 @@ export default function DailyPlan() {
 
   if (!settings.enabled) {
     return <div className="sm dp">{header}
-      <section className="dp-card dp-setup"><h2>Switch on your daily plan</h2><p>Choose a time. Every day your AI Manager reads the CRM, decides which leads need attention, gives each to the right agent and emails you the plan to approve.</p>
+      <section className="dp-card dp-setup"><h2>Switch on Your Daily Plan</h2><p>Choose a time. Every day your AI Manager reads the CRM, decides which leads need attention, gives each to the right agent and emails you the plan to approve.</p>
         <DailyAiSettings wsId={wsId} submitLabel="Switch on the daily AI run" onSaved={load} /></section>
     </div>;
   }
@@ -193,7 +193,7 @@ export default function DailyPlan() {
           : groups.rows.length ? "Your agents are working through it." : "No calls or emails are planned for today."}</p></div>
       <div className="dp-banner-actions">{addButton}</div>
     </section>}
-    {adding && <Modal title="Add to the plan" onClose={() => setAdding(false)}><AddLead wsId={wsId} agents={agents} act={act} onDone={() => setAdding(false)} /></Modal>}
+    {adding && <Modal title="Add to the Plan" onClose={() => setAdding(false)}><AddLead wsId={wsId} agents={agents} act={act} onDone={() => setAdding(false)} /></Modal>}
 
     <div className="dp-split">
       <div className="dp-col">
@@ -211,7 +211,7 @@ export default function DailyPlan() {
         </section>)}
 
         <section aria-label="Today’s actions" className="dp-card dp-actions">
-          <div className="dp-actions-head"><h2>For you and your team</h2><span>Edit an action to change it, give it to another agent, or mark it done</span></div>
+          <div className="dp-actions-head"><h2>For You and Your Team</h2><span>Edit an action to change it, give it to another agent, or mark it done</span></div>
           {groups.rows.length === 0 ? <p className="dp-empty">{preparing ? "Actions appear here once the strategy is written." : run ? "No calls, emails or reminders in this plan." : "Nothing is planned yet."}</p> : <ol>
             {display.map((entry) => (entry.items ? <li key={entry.key} data-off={entry.items.every((item) => left.has(item.id)) || undefined}>
               <div className="dp-item">
@@ -239,7 +239,7 @@ export default function DailyPlan() {
             : <ul className="dp-meetings">{groups.meetings.map((meeting) => <MeetingRow key={meeting.id} meeting={meeting} wsId={wsId} zone={zone} when={when} act={act} busy={busy} leadLink={leadLink} />)}</ul>}
         </section>
         <section className="dp-card">
-          <div className="dp-card-head"><h2>How today’s plan was made</h2></div>
+          <div className="dp-card-head"><h2>How Today’s Plan Was Made</h2></div>
           {!run ? <p className="dp-muted">Every day at {settings.run_time} your AI Manager reads the CRM — yesterday’s calls, replies and follow-ups — writes the day’s strategy and emails you the plan to approve.</p> : <>
             <p className="dp-muted">{planner} read your CRM at {clock(run.created_at)}{run.trigger === "manual" ? " (run by you)" : ""} — yesterday’s calls, replies and follow-ups — and {run.strategy ? "wrote today’s strategy." : "is writing today’s strategy."}{" "}
               {run.report?.sent ? `The plan was also emailed to ${run.report.to}; you can approve it from the email.` : run.status === "completed" && run.report?.error ? `The email could not be sent: ${run.report.error}` : ""}
@@ -249,7 +249,7 @@ export default function DailyPlan() {
               {run.strategy.risks?.length > 0 && <ul data-tone="warn">{run.strategy.risks.map((text) => <li key={text}>{text}</li>)}</ul>}</div>}
             {(run.stats?.resting > 0 || run.deferred > 0) && <p className="dp-muted dp-small">{run.stats?.resting > 0 && `${plural(run.stats.resting, "lead")} left alone today. `}{run.deferred > 0 && `${plural(run.deferred, "lead")} moved to tomorrow because of today’s limits or calling hours.`}</p>}
           </>}
-          <p className="dp-small"><Link to={`${base}/agents/autonomy`}>Change the run time</Link> · <Link to={`${base}/agents`}>AI crew</Link></p>
+          <p className="dp-small"><Link to={`${base}/agents/autonomy`}>Change the run time</Link> · <Link to={`${base}/agents`}>AI Crew</Link></p>
         </section>
       </div>
     </div>

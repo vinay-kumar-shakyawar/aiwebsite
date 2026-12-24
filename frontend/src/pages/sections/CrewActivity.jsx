@@ -61,7 +61,7 @@ function PlanCard({ run, latest, ws, feed, onDone }) {
       {(strategy.focus || []).length > 0 && <><h4>Focus</h4><ul>{strategy.focus.map((line, index) => <li key={index}>{line}</li>)}</ul></>}
       {strategy.pipeline_strategy && <><h4>Leads</h4><p>{strategy.pipeline_strategy}</p></>}
       {strategy.customer_strategy && <><h4>Customers</h4><p>{strategy.customer_strategy}</p></>}
-      {(strategy.risks || []).length > 0 && <><h4>Watch out</h4><ul>{strategy.risks.map((line, index) => <li key={index}>{line}</li>)}</ul></>}
+      {(strategy.risks || []).length > 0 && <><h4>Watch Out</h4><ul>{strategy.risks.map((line, index) => <li key={index}>{line}</li>)}</ul></>}
       {counts.awaiting_approval ? <p className="cf-note">{counts.awaiting_approval} steps wait for your yes: open Flow → Review, or change them below under “Needs you”.</p> : null}
     </div>}
   </li>;

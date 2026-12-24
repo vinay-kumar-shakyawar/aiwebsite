@@ -92,7 +92,6 @@ export default function Brain() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState("");
   const [section, setSection] = useState("org");
-  const [json, setJson] = useState(null);
   const [memo, setMemo] = useState({ kind: "notes", text: "" });
   const [versions, setVersions] = useState(null);
   const [learning, setLearning] = useState(null);
@@ -123,12 +122,6 @@ export default function Brain() {
     finally { setBusy(""); }
   };
   const save = () => put(stripEmpty(draft), "Business brain saved");
-  const saveJson = async () => {
-    let parsed;
-    try { parsed = JSON.parse(json); } catch { toast.error("This is not valid JSON. Fix it and save again."); return; }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { toast.error("The brain must be a JSON object."); return; }
-    if (await put(parsed, "Business brain saved")) setJson(null);
-  };
   const retrain = async () => {
     setBusy("train");
     try { await api.post(`/workspaces/${ws.id}/rebrain`); await refresh(); toast.success("Reading the website. The business brain updates in about a minute."); }
@@ -186,8 +179,7 @@ export default function Brain() {
       {ws.brain_status === "ready" && source && pages === 0 && <p className="bn-note">This brain was saved without reading any website page. Fill it in here, or re-train from the website.</p>}
       <div className="bn-grid">
         <nav aria-label="Brain sections" className="bn-nav">{NAV.map(([id, label, [state, text]]) => <a key={id} href={`#bn-${id}`} aria-current={section === id ? "true" : undefined} onClick={(event) => { event.preventDefault(); setSection(id); }}>{label}<span data-state={state || undefined}>{text}</span></a>)}
-          <button type="button" aria-current={coach ? "true" : undefined} onClick={() => setSection("coach")}>Teach by conversation</button>
-          <button type="button" data-testid="edit-brain-btn" onClick={() => setJson(JSON.stringify(stripEmpty(draft), null, 2))}>Advanced editor (JSON)</button></nav>
+          <button type="button" aria-current={coach ? "true" : undefined} onClick={() => setSection("coach")}>Teach by conversation</button></nav>
 
         <div className="bn-col">
           {coach && <BrainConversation />}
@@ -265,12 +257,6 @@ export default function Brain() {
                 <input aria-label="Add a rule or lesson" placeholder="e.g. Never offer a discount on the first call" value={memo.text} onChange={(event) => setMemo({ ...memo, text: event.target.value })} /><button type="submit" className="bn-btn" disabled={!memo.text.trim()}>Add</button></form></details></section>}
         </div>
       </div>
-      {json != null && <div className="bn-veil" onMouseDown={(event) => { if (event.target === event.currentTarget) setJson(null); }}>
-        <div className="bn-dialog" role="dialog" aria-modal="true" aria-labelledby="bn-json-title"><h2 id="bn-json-title">Advanced Editor (JSON)</h2>
-          <p className="bn-muted">The whole brain as data, including fields that have no box on this page. Unsaved edits on the page are included.</p>
-          <textarea className="bn-json" data-testid="brain-json-editor" aria-label="Brain JSON" value={json} onChange={(event) => setJson(event.target.value)} />
-          <div className="bn-actions"><button type="button" className="bn-btn" data-kind="primary" data-testid="save-brain-btn" disabled={busy === "save" || building} onClick={saveJson}>{busy === "save" ? "Saving…" : "Save JSON"}</button>
-            <button type="button" className="bn-btn" onClick={() => setJson(null)}>Cancel</button></div></div></div>}
     </div>
   </>;
 }

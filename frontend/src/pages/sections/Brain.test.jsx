@@ -100,15 +100,10 @@ test("the brain shows every section with its status, and saves edits without los
   expect(mockRefresh).toHaveBeenCalled();
 });
 
-test("the JSON editor, the brain coach, re-training and the old sales tab still work", async () => {
+test("the brain coach, re-training and the old sales tab still work", async () => {
   await act(async () => root.render(<Brain />));
   await flush();
-  await act(async () => button("Advanced editor (JSON)").click());
-  await type(container.querySelector('[data-testid="brain-json-editor"]'), '{"business_profile":{"company_name":"New name"}}');
-  await act(async () => button("Save JSON").click());
-  await flush();
-  expect(api.put).toHaveBeenCalledWith("/workspaces/w1/brain", { brain: { business_profile: { company_name: "New name" }, _source_url: BRAIN._source_url, _pages_crawled: BRAIN._pages_crawled } });
-  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(button("Advanced editor (JSON)")).toBeUndefined();   // removed: the sections and the chat cover everything
 
   await act(async () => button("Teach by conversation").click());
   expect(container.textContent).toContain("Brain coach conversation");

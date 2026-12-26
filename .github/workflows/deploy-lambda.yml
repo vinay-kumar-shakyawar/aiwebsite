@@ -2,7 +2,7 @@ name: Deploy backend to Lambda
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
     paths:
       - "backend/**"
       - ".github/workflows/deploy-lambda.yml"
@@ -12,18 +12,21 @@ permissions:
   contents: read
   id-token: write
 
+# main -> production Lambda (arevei-backend, live database)
+# staging -> staging Lambda (arevei-backend-staging, database aiwebsite_staging)
 concurrency:
-  group: arevei-backend-production
+  group: arevei-backend-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
   AWS_REGION: ap-south-1
   AWS_ACCOUNT_ID: "437441168264"
   ECR_REPOSITORY: arevei-backend
-  LAMBDA_FUNCTION_NAME: arevei-backend
+  LAMBDA_FUNCTION_NAME: ${{ github.ref_name == 'main' && 'arevei-backend' || 'arevei-backend-staging' }}
 
 jobs:
   deploy:
+    if: github.ref_name == 'main' || github.ref_name == 'staging'
     runs-on: ubuntu-latest
 
     steps:

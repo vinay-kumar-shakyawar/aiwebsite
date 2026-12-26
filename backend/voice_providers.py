@@ -162,7 +162,20 @@ class SarvamVoiceProvider(VoiceProvider):
     def build_payload(self, base, config, session_id):
         # Per-session capability is passed as metadata, never in a URL/access log.
         proof = callback_proof(config["credentials"]["callback_token"], base["workspace_id"], session_id)
-        if config.get("payload_mode") in ("lead_context_v1", "managed_v1"):
+        if config.get("payload_mode") == "memory_v2":
+            from voice_inputs import OUTBOUND_MARKER
+            agent_variables = {
+                "lead_name": str(base.get("lead_name") or base.get("customer_name") or ""),
+                "lead_phone": str(base.get("lead_phone") or base.get("to_number") or ""),
+                "lead_memory": str(base.get("lead_memory") or ""),
+                "instructions": str(base.get("instructions") or ""),
+                # Kept for calls the lead makes to the business (inbound fills it); outbound only marks itself.
+                "lead_context": OUTBOUND_MARKER,
+            }
+            if config.get("opening_line_ready"):
+                name = agent_variables["lead_name"].strip()
+                agent_variables["opening_line"] = f"Hi, am I speaking with {name}?" if name else "Hello! Do you have a moment to talk?"
+        elif config.get("payload_mode") in ("lead_context_v1", "managed_v1"):
             agent_variables = {
                 "lead_name": str(base.get("lead_name") or base.get("customer_name") or ""),
                 "lead_phone": str(base.get("lead_phone") or base.get("to_number") or ""),

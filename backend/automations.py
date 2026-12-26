@@ -749,7 +749,7 @@ async def do_call(db, ws, lead, run, row, rules, values, now):
     if (not last_call and not int(lead.get("call_attempt_count") or 0) and workflow.get("enabled", True)
             and workflow.get("call_mode") != "manual" and lead.get("auto_qualification_enabled") is not False):
         return "skipped", "New lead calling already places the first call.", {}
-    brief = render(row.get("message"), values)[:600]
+    step_text = brief = render(row.get("message"), values)[:600]
     # What the owner said may be shared and when they want to take over goes to the voice agent with every call.
     notes = " ".join(text for text in (f"You may share: {rules['send_notes']}." if rules.get("send_notes") else "",
                                        f"Offer to have the owner call back when: {rules['handover']}." if rules.get("handover") else "") if text)
@@ -757,7 +757,8 @@ async def do_call(db, ws, lead, run, row, rules, values, now):
     try:  # the voice agent is told, for this call only, why it is calling
         result = await start_qualification_call(db, ws_id, lead_id, None, auto=False, raise_on_error=False,
                                                 call_brief={"text": brief, "purpose": row.get("label") or "Follow-up", "agent_name": run.get("agent_name") or "Automation", "first_call": not last_call} if brief else None,
-                                                crew_agent={field: run.get(field) or "" for field in ("agent_id", "agent_name", "agent_role")} if run.get("agent_id") else None)
+                                                crew_agent={field: run.get(field) or "" for field in ("agent_id", "agent_name", "agent_role")} if run.get("agent_id") else None,
+                                                step_instruction=step_text)
     except HTTPException as exc:
         return "failed", str(exc.detail)[:300], {}
     status = (result or {}).get("status")

@@ -2268,7 +2268,8 @@ async def save_qualification_result(db, ws_id, lead_id, payload):
     return result
 
 
-async def start_qualification_call(db, ws_id, lead_id, request: Request, auto=False, raise_on_error=True, agent_config_id=None, call_brief=None, crew_agent=None):
+async def start_qualification_call(db, ws_id, lead_id, request: Request, auto=False, raise_on_error=True, agent_config_id=None, call_brief=None, crew_agent=None,
+                                   step_instruction=""):
     """``call_brief`` ({"text", "purpose", "agent_name", "first_call"}) says why this call is made; the voice agent is told it for this call only.
 
     ``crew_agent`` ({"agent_id", "agent_name", "agent_role"}) is the AI crew agent on whose behalf the call is placed; it is
@@ -2277,10 +2278,13 @@ async def start_qualification_call(db, ws_id, lead_id, request: Request, auto=Fa
     options = {"call_brief": call_brief} if call_brief else {}
     if crew_agent:
         options["crew_agent"] = crew_agent
+    if step_instruction:
+        options["step_instruction"] = step_instruction   # the automation step's text: its own line in a memory_v2 call's instructions
     return await PlivoCallTriggerService.trigger(db, ws_id, lead_id, request, auto=auto, raise_on_error=raise_on_error, agent_config_id=agent_config_id, **options)
 
 
-async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=False, raise_on_error=True, agent_config_id=None, call_brief=None, crew_agent=None):
+async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=False, raise_on_error=True, agent_config_id=None, call_brief=None, crew_agent=None,
+                                    step_instruction=""):
     lead = await db.crm_leads.find_one({"workspace_id": ws_id, "_id": ObjectId(lead_id)})
     if not lead:
         raise HTTPException(status_code=404, detail="Lead not found")
@@ -2404,7 +2408,27 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         if brief:
             base_payload["pending_discussion"] = [brief, *(base_payload.get("pending_discussion") or [])]
             base_payload["call_brief"] = brief
-    if provider.name == "sarvam" and agent_config.get("payload_mode") in ("lead_context_v1", "managed_v1"):
+    if provider.name == "sarvam" and agent_config.get("payload_mode") == "memory_v2":
+        # The lead's whole story and what this call is for travel with the call; the agent itself never changes.
+        from voice_inputs import INSTRUCTIONS_LIMIT, MANAGED_INSTRUCTIONS_LIMIT, memory_inputs
+        settings = await ensure_crm_settings(db, ws_id)
+        from connectors import meetings_ready
+        meetings = await meetings_ready(db, ws_id)
+        business = ""
+        if agent_config.get("voice_agent_type"):
+            # A SalesMars-run agent (trial master or dedicated) holds no business of its own: it travels in the instructions.
+            values = call_variables(voice_agent or {}, None, None, workspace, meetings=meetings)
+            business = f"YOU ARE {values['agent_name'] or 'the assistant'}, CALLING FOR {values['business_name']}.\n{values['agent_brief']}"
+        inputs = await memory_inputs(db, ws_id, lead, crew, call_brief, questions, step_instruction, settings,
+                                     await ensure_calling_workflow_config(db, ws_id), business,
+                                     MANAGED_INSTRUCTIONS_LIMIT if business else INSTRUCTIONS_LIMIT, meetings, session_id)
+        base_payload.update({"lead_name": base_payload["customer_name"], "lead_memory": inputs["lead_memory"], "instructions": inputs["instructions"]})
+        await update_call_session(db, ws_id, session_id, {
+            "payload_mode": "memory_v2", "instructions": inputs["instructions"], "lead_memory_chars": len(inputs["lead_memory"]),
+            "lead_context_source": "lead_memory", "lead_context_version": "v2",
+            "lead_context_note": f"Lead memory prepared by the Lead Memory agent ({inputs['calls']} calls, {inputs['notes']} notes)",
+        })
+    elif provider.name == "sarvam" and agent_config.get("payload_mode") in ("lead_context_v1", "managed_v1"):
         from lead_context import prepare_lead_context
         from lead_memory import lead_memory_text
         settings = await ensure_crm_settings(db, ws_id)

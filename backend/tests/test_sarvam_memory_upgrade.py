@@ -168,3 +168,20 @@ def test_versions_report_the_call_format(world):
     db, ws_id = world
     db.sarvam_account_connections.docs.clear()
     assert run(builder.list_versions(db, ws_id))["payload_mode"] == "lead_context_v1"
+
+
+def test_versions_from_before_the_upgrade_cannot_take_calls(world):
+    db, ws_id = world
+    result = run(builder.upgrade_agent(db, ws_id))
+    config = db.workspace_voice_provider_configs.docs[0]["config"]
+    assert config["memory_since_version"] == result["current"] == 5
+    with pytest.raises(builder.SarvamBuilderError) as error:
+        run(builder.use_version(db, ws_id, 4))
+    assert error.value.status_code == 422 and config["app_version"] == 5
+    assert run(builder.use_version(db, ws_id, 5))["current"] == 5
+
+
+def test_manual_upgrade_remembers_the_version_it_started_from(world):
+    db, ws_id = world
+    run(builder.mark_manual_upgraded(db, ws_id))
+    assert db.workspace_voice_provider_configs.docs[0]["config"]["memory_since_version"] == 4

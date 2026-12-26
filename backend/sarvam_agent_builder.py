@@ -966,6 +966,10 @@ async def use_version(db, ws_id, version):
         listing = await mcp.tool("agents", {"operation": "get", "id": config["app_id"], "params": {"include": ["versions"]}})
     if version not in {row["app_version"] for row in committed_versions(listing)}:
         raise SarvamBuilderError(404, "version_not_found", "Sarvam has no published version with that number")
+    since = config.get("memory_since_version")
+    if config.get("payload_mode") == NEW_AGENT_MODE and since and int(version) < int(since):
+        # Calls send lead_memory and instructions; a version from before the update does not read them.
+        raise SarvamBuilderError(422, "old_call_format", "That version uses the old call format. Pick a version from after the update.")
     await set_calling_version(db, ws_id, version)
     logger.info(json.dumps({"event": "sarvam_agent_version_selected", "workspace_id": ws_id, "app_id": config["app_id"], "app_version": version}))
     return {"current": version, "versions": committed_versions(listing), "needs_sign_in": False}
@@ -1060,7 +1064,7 @@ async def upgrade_agent(db, ws_id):
     if not versions:
         raise SarvamBuilderError(502, "provider_unavailable", "Sarvam did not report a published version")
     version = versions[0]["app_version"]
-    await db.workspace_voice_provider_configs.update_one({"workspace_id": ws_id, "provider": "sarvam"}, {"$set": {"config.payload_mode": NEW_AGENT_MODE}})
+    await db.workspace_voice_provider_configs.update_one({"workspace_id": ws_id, "provider": "sarvam"}, {"$set": {"config.payload_mode": NEW_AGENT_MODE, "config.memory_since_version": version}})
     await set_calling_version(db, ws_id, version)
     logger.info(json.dumps({"event": "sarvam_agent_upgraded", "workspace_id": ws_id, "app_id": app_id, "app_version": version}))
     return {"current": version, "payload_mode": NEW_AGENT_MODE}
@@ -1072,7 +1076,8 @@ async def mark_manual_upgraded(db, ws_id):
     if config.get("payload_mode") != "lead_context_v1":
         raise SarvamBuilderError(422, "not_upgradable", "Only an agent on the current call format can be switched")
     await db.workspace_voice_provider_configs.update_one({"workspace_id": ws_id, "provider": "sarvam"},
-                                                         {"$set": {"config.payload_mode": NEW_AGENT_MODE, "updated_at": now_iso()}, "$inc": {"revision": 1}})
+                                                         {"$set": {"config.payload_mode": NEW_AGENT_MODE, "config.memory_since_version": config.get("app_version"),
+                                                                   "updated_at": now_iso()}, "$inc": {"revision": 1}})
     logger.info(json.dumps({"event": "sarvam_agent_manual_upgrade", "workspace_id": ws_id}))
     return {"payload_mode": NEW_AGENT_MODE}
 

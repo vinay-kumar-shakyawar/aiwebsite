@@ -147,3 +147,48 @@ def test_frozen_updates_unit():
     kept = service.frozen_updates(dict(updates), lead, QualificationData(), Result())
     assert "qualification_data" not in kept and "qualification_score" not in kept and "lead_status" not in kept and "status" not in kept
     assert kept["communication_summary"] == {"answers": ANSWERS, "latest_summary": "new"} and kept["do_not_call"] is True
+
+
+def test_frozen_lead_in_contacted_does_not_move_to_qualified_or_change_its_tab(world):
+    db, ws_id, _ = world
+    old_q = {"qualification_status": "qualified", "qualification_category": "warm", "qualification_score": 61,
+             "engine_result": {"lead_status": "QUALIFIED", "lead_temperature": "WARM", "qualification_score": 61}}
+    lead = frozen_lead(db, ws_id, qualification_call=old_q, tags=["Warm Lead"], ai_tags=["Warm Lead"])
+    lead["communication_summary"].update({"qualification_score": 61, "qualification_category": "warm"})
+    lead["status"] = "contacted"
+    after = result_of(db, ws_id, lead, {"CallUUID": "c3", "CallStatus": "completed", "qualification_data": full_data()})
+    assert after["status"] == "contacted"
+    assert "Hot Lead" not in after["tags"] and "Warm Lead" in after["tags"]
+    q = after["qualification_call"]
+    assert q["qualification_score"] == 61 and q["qualification_category"] == "warm"
+    assert q["engine_result"]["lead_temperature"] == "WARM" and q["latest_engine_result"]
+    assert after["communication_summary"]["qualification_score"] == 61
+    assert after["communication_summary"]["qualification_category"] == "warm"
+
+
+def test_frozen_lead_never_moves_to_ai_qualified(world, monkeypatch):
+    import lead_progress
+    db, ws_id, _ = world
+    monkeypatch.setattr(lead_progress, "call_stage", lambda result, keys=None: "ai_qualified")
+    monkeypatch.setattr(lead_progress, "call_tags", lambda result: ["Hot Lead", "Qualified", "Callback Requested"])
+    lead = frozen_lead(db, ws_id)
+    lead["status"] = "contacted"
+    after = result_of(db, ws_id, lead, {"CallUUID": "c4", "CallStatus": "completed", "qualification_data": full_data()})
+    assert after["status"] == "contacted"
+    assert "Hot Lead" not in after["tags"] and "Callback Requested" in after["tags"]
+
+
+def test_stop_calling_is_heard_even_when_extraction_finds_nothing():
+    said = "agent: Hello, is this Vinay?\nuser: Yes. Please stop calling me, I am not looking anymore."
+    assert service.asked_not_to_be_called(said) is True
+    assert service.asked_not_to_be_called("agent: I will not call you again.\nuser: okay call me tomorrow evening") is False
+
+
+def test_memory_v2_stop_calling_sets_do_not_call_without_the_llm(world):
+    db, ws_id, _ = world
+    lead = frozen_lead(db, ws_id)
+    add_session(db, ws_id, lead, "c7", payload_mode="memory_v2")
+    after = result_of(db, ws_id, lead, {"CallUUID": "c7", "CallStatus": "completed",
+                                        "transcript": "agent: Hello Vinay.\nuser: Don't call me again please."})
+    assert after["do_not_call"] is True
+    assert after["qualification_data"] == {"budget": {"value": 500000, "currency": "INR"}, "requirement": "2BHK flat"}

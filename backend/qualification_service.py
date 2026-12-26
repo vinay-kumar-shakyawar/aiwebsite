@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import time
+import re
 from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
@@ -94,6 +95,17 @@ def apply_callback(call, output, transcript, workflow):
     call.callback_at = call.callback_at or parse_local(found.get("at_local"), workflow)
 
 
+STOP_CALLING = re.compile(r"\b(stop calling|(do not|don'?t|never) (call|ring|phone) (me|us|this number)( again| anymore)?\b(?! (later|tomorrow|after|in |at |next))|"
+                          r"remove (my|this) number|take me off (your|the) list|do not disturb)", re.I)
+
+
+def asked_not_to_be_called(transcript):
+    """The lead's own words ask not to be called again. Read without the AI, so a failed extraction never misses it."""
+    lines = [line.split(":", 1)[1] for line in str(transcript or "").splitlines()
+             if ":" in line and line.split(":", 1)[0].strip().lower() in {"user", "lead", "customer", "caller"}]
+    return any(STOP_CALLING.search(line) for line in lines)
+
+
 async def extract_facts(call, profile, model_id, business=None, workflow=None):
     """LLM extracts evidence only. It cannot return a final status, score or next action.
 
@@ -115,7 +127,9 @@ async def extract_facts(call, profile, model_id, business=None, workflow=None):
         "evidence: {field_name: exact transcript quote}}. Every non-null scalar extracted field must have a quote. "
         "Budget uses evidence key budget; custom facts use attributes.<name>. When the product profile is empty, judge product_fit "
         "against the business description instead (what it sells and where it serves); leave it null if that does not settle it. "
-        "Record attributes.visit_requested or attributes.meeting_requested as true when the lead asks for a site visit or a meeting."
+        "Record attributes.visit_requested or attributes.meeting_requested as true when the lead asks for a site visit or a meeting. "
+        "Set dnd_requested true when the lead asks not to be called again, and not_interested true when the lead clearly says they are "
+        "not interested; give the exact quote as evidence for either."
         + CALLBACK_RULE
     )
     from qualification_engine import knows_product
@@ -163,6 +177,10 @@ async def extract_facts(call, profile, model_id, business=None, workflow=None):
 FROZEN_FIELDS = ("qualification_data", "qualification_score", "lead_temperature", "confidence_score", "qualification_reason",
                  "disqualification_reason", "qualification_status", "lead_status")
 NOT_FACTS = {"dnd_requested", "not_interested", "attributes"}
+FROZEN_SUMMARY_KEYS = ("qualification_score", "qualification_category", "qualification_status")
+FROZEN_CALL_KEYS = ("qualification_status", "qualification_category", "qualification_score", "qualification_processing_status", "engine_result")
+# Tags that state the qualification; a later call on a qualified lead neither adds nor removes them.
+QUALIFICATION_TAGS = {"Hot Lead", "Warm Lead", "Cold Lead", "Qualified", "Needs More Info"}
 
 
 def _flag(data, key):
@@ -190,7 +208,21 @@ def frozen_updates(updates, lead, data, result):
             summary.pop("answers", None)
         else:
             summary["answers"] = answers
+        for key in FROZEN_SUMMARY_KEYS:   # the Qualification tab's score, category and status stay as qualified
+            if key in ((lead or {}).get("communication_summary") or {}):
+                summary[key] = lead["communication_summary"][key]
+            else:
+                summary.pop(key, None)
         updates["communication_summary"] = summary
+    if isinstance(updates.get("qualification_call"), dict):
+        q, before = dict(updates["qualification_call"]), (lead or {}).get("qualification_call") or {}
+        q["latest_engine_result"] = q.get("engine_result")   # this call's reading, kept apart from the qualification
+        for key in FROZEN_CALL_KEYS:
+            if key in before:
+                q[key] = before[key]
+            else:
+                q.pop(key, None)
+        updates["qualification_call"] = q
     if updates.get("status") == "ai_qualified":
         updates.pop("status")
     elif updates.get("status") == "lost" and not (_flag(data, "not_interested") or _flag(data, "dnd_requested") or result.lead_status == LeadStatus.JUNK):
@@ -274,8 +306,12 @@ class CRMLeadUpdateService:
             updates["do_not_call"] = True
         # Tags that say what the call found, and a reached lead moves on from New.
         from lead_progress import CALL_TAGS, call_stage, call_tags, progress_updates
+        tags, stage = call_tags(model), call_stage(model)
+        if frozen:   # already qualified: keep its qualification tags, and a later call moves it no further than contacted
+            tags = [t for t in tags if t not in QUALIFICATION_TAGS] + [t for t in lead.get("ai_tags") or [] if t in QUALIFICATION_TAGS]
+            stage = "contacted" if stage == "ai_qualified" else stage
         progress = await progress_updates(self.db, ws_id, {**lead, **({"status": updates["status"]} if "status" in updates else {})},
-                                          CALL_TAGS, call_tags(model), None if "status" in updates else call_stage(model))
+                                          CALL_TAGS, tags, None if "status" in updates else stage)
         updates.update(progress)
         from lead_progress import split_stage_change
         stage_push = split_stage_change(updates, lead, "ai_call")  # "Stage changed · AI" in the lead's history
@@ -450,7 +486,7 @@ class QualificationWebhookController:
                     workflow = await ensure_calling_workflow_config(self.db, ws_id)
                     data, confidence, summary = await extract_facts(call, profile, workspace.get("model_id"), (workspace.get("brain") or {}).get("business_profile"), workflow)
             if not saved.get("decision"):
-                if lead.get("do_not_call"):
+                if lead.get("do_not_call") or ((session or {}).get("payload_mode") == "memory_v2" and asked_not_to_be_called(call.transcript)):
                     data.dnd_requested = True
                 call.summary = summary
                 result = LeadQualificationEngine().process(call, profile, data, attempts, confidence)

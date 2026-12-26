@@ -146,6 +146,8 @@ def build_registry(agent, mode, servers=()):
     registry = {key: relabel(entry, name) for key, entry in REGISTRY.items()}
     for key in ("read_knowledge", "read_daily_plan", "read_lead_plan", "ask_owner"):
         registry[key] = relabel(EXTRA[key], name)
+    if agent.get("locked"):
+        registry.pop("ask_owner", None)   # a built-in agent has no memory for the owner's answer to go into
     if agent.get("role") == "lead_memory":
         # The Lead Memory agent reads and answers; it never changes a lead or itself.
         registry = {key: entry for key, entry in registry.items() if not entry.get("writes") and key != "ask_owner"}

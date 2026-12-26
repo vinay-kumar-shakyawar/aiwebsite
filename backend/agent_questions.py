@@ -121,7 +121,7 @@ async def answer(db, ws_id, question_id, text):
         return {"ok": True, "learned": "", "lead_id": row["lead_id"]}
     agent = await db.ai_agents.find_one({"_id": ObjectId(row["agent_id"]), "workspace_id": ws_id}) if ObjectId.is_valid(row.get("agent_id") or "") else None
     learned = None
-    if agent:
+    if agent and not agent.get("locked"):   # a built-in agent's question just closes: its memory never changes
         try:
             learned, _ = await add_memory(db, agent, f"When asked \"{row['question'][:120]}\": {reply}"[:300], "owner_answer")
         except ValueError as error:

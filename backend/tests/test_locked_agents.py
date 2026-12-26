@@ -63,3 +63,24 @@ def test_lead_memory_registry_is_read_only():
     assert not [key for key, entry in registry.items() if entry.get("writes")]
     assert "set_instructions" not in registry and "remember" not in registry
     assert "read_lead_memory" in registry
+
+
+def test_locked_qualification_agent_cannot_ask_the_owner():
+    from agent_chat import build_registry
+    registry = build_registry({"role": "first_call", "locked": True, "name": "Rova"}, "work")
+    assert "ask_owner" not in registry
+
+
+def test_answering_a_locked_agents_old_question_closes_it():
+    import agent_questions
+    db = FakeDb()
+    ws_id = str(ObjectId())
+    agent_id = ObjectId()
+    db.ai_agents.docs.append({"_id": agent_id, "workspace_id": ws_id, "role": "first_call", "locked": True, "name": "Rova", "memory": []})
+    qid = ObjectId()
+    db.agent_questions.docs.append({"_id": qid, "workspace_id": ws_id, "agent_id": str(agent_id), "question": "Which areas do you serve?",
+                                    "status": "open"})
+    result = run(agent_questions.answer(db, ws_id, str(qid), "Only Pune"))
+    assert result["ok"] is True and result["learned"] == ""
+    assert db.agent_questions.docs[0]["status"] == "answered"
+    assert db.ai_agents.docs[0]["memory"] == []

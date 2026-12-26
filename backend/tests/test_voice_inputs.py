@@ -74,3 +74,22 @@ def test_memory_inputs_records_lead_memory_agent():
     assert "Automation step: Second try" in inputs["instructions"]
     row = db.crew_activity.docs[0]
     assert row["agent_role"] == "lead_memory" and row["kind"] == "memory_prepared" and "Vinay" in row["text"] and row["ref"] == "s1"
+
+
+def test_long_business_block_never_pushes_out_the_purpose():
+    agent = {"name": "Ping", "role": "follow_up", "instructions": "Be brief."}
+    text = voice_inputs.call_instructions(agent, {"text": "Send the proposal", "first_call": False}, "Ask about the proposal",
+                                          business="B" * 6000, limit=4500)
+    assert len(text) <= 4500
+    assert "This call is placed by Ping" in text and "Automation step: Ask about the proposal" in text
+    assert "Send the proposal" in text and "Be brief." in text
+
+
+def test_only_the_master_agent_gets_a_business_block():
+    profile = {"agent_name": "Asha", "business_name": "Acme", "behaviour": "FIRST CALL SCRIPT: ask budget, timeline"}
+    workspace = {"name": "Acme"}
+    assert voice_inputs.master_business({"voice_agent_type": "dedicated"}, profile, workspace) == ""
+    assert voice_inputs.master_business({}, profile, workspace) == ""
+    block = voice_inputs.master_business({"voice_agent_type": "master"}, profile, workspace)
+    assert block.startswith("YOU ARE Asha, CALLING FOR Acme.")
+    assert "FIRST CALL SCRIPT" not in block and "meeting" not in block.lower()

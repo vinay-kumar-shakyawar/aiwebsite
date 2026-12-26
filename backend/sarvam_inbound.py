@@ -873,6 +873,21 @@ def captured_facts(variables):
     return any(str(variables.get(name) or "").strip() not in ("", "false", "False", "null", "None") for name in names)
 
 
+ENQUIRY_WORDS = 8  # memory_v2: an unknown caller who said at least this much gets a lead; qualification reads the transcript
+
+
+def is_enquiry(variables, mode, words):
+    """Should an unknown caller become a lead? memory_v2 agents return no facts, so the conversation itself decides."""
+    if captured_facts(variables) or str(variables.get("not_interested") or "").lower() == "true":
+        return True
+    return mode == "memory_v2" and words >= ENQUIRY_WORDS
+
+
+async def payload_mode(db, ws_id):
+    doc = await db.workspace_voice_provider_configs.find_one({"workspace_id": ws_id, "provider": "sarvam"}, {"config.payload_mode": 1})
+    return ((doc or {}).get("config") or {}).get("payload_mode") or "legacy"
+
+
 def fact_text(value):
     if isinstance(value, dict):
         if value.get("value") is not None:
@@ -1000,7 +1015,7 @@ async def handle_call(db, ws_id, payload):
         return {"status": "ignored", "reason": "short_or_silent", "lead_id": str(lead["_id"]) if lead else None}
     created = False
     if not lead:
-        if not captured_facts(variables) and str(variables.get("not_interested") or "").lower() != "true":
+        if not is_enquiry(variables, await payload_mode(db, ws_id), words):
             return {"status": "ignored", "reason": "no_enquiry"}  # wrong number, spam or a pitch: no lead
         lead_id, created = await create_caller_lead(db, ws_id, phone, str(variables.get("caller_name") or "").strip()) if phone else (None, False)
         if not lead_id:

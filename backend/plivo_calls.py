@@ -2414,11 +2414,9 @@ async def _start_qualification_call(db, ws_id, lead_id, request: Request, auto=F
         settings = await ensure_crm_settings(db, ws_id)
         from connectors import meetings_ready
         meetings = await meetings_ready(db, ws_id)
-        business = ""
-        if agent_config.get("voice_agent_type"):
-            # A SalesMars-run agent (trial master or dedicated) holds no business of its own: it travels in the instructions.
-            values = call_variables(voice_agent or {}, None, None, workspace, meetings=meetings)
-            business = f"YOU ARE {values['agent_name'] or 'the assistant'}, CALLING FOR {values['business_name']}.\n{values['agent_brief']}"
+        from voice_inputs import master_business
+        # Only the shared master agent holds no business of its own; a workspace's own agent already has it.
+        business = master_business(agent_config, voice_agent or {}, workspace)
         inputs = await memory_inputs(db, ws_id, lead, crew, call_brief, questions, step_instruction, settings,
                                      await ensure_calling_workflow_config(db, ws_id), business,
                                      MANAGED_INSTRUCTIONS_LIMIT if business else INSTRUCTIONS_LIMIT, meetings, session_id)

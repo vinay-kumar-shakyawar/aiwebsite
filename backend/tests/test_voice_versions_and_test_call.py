@@ -116,7 +116,7 @@ def body(**fields):
 
 def test_without_a_sign_in_only_the_version_in_use_is_listed(db):
     result = asyncio.run(builder.list_versions(db, WS))
-    assert result == {"current": 2, "versions": [{"app_version": 2, "description": "", "created_at": None}], "needs_sign_in": True}
+    assert result == {"current": 2, "versions": [{"app_version": 2, "description": "", "created_at": None}], "needs_sign_in": True, "payload_mode": "legacy"}
     assert FakeMcp.calls == []
 
 

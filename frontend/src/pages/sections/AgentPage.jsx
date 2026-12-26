@@ -37,15 +37,16 @@ function QuestionsEdit({ questions, busy, onSave, onClose }) {
 
 function Playbook({ page, base, onEdit, onQuestions, onReset, onKnows, onInstructions }) {
   const { playbook, agent } = page;
+  const locked = Boolean(agent.locked);   // a built-in agent SalesMars runs: only the owner's own questions change
   const fix = (item) => item.fix === "brain" ? <Link className="cw-btn" to={`${base}/brain`}>Add in Brain</Link>
     : item.fix === "questions" ? <button type="button" className="cw-btn" onClick={onQuestions}>Add questions</button>
-    : <button type="button" className="cw-btn" onClick={onInstructions}>Describe the job</button>;
+    : locked ? null : <button type="button" className="cw-btn" onClick={onInstructions}>Describe the job</button>;
   return <div className="ap-play">
     <section className="ap-ready" aria-label="How ready this agent is">
       <div><h2>{playbook.ready}% ready</h2><p>{agent.name} starts from a ready-made playbook for its job and your business details. {playbook.missing.length ? "Add what is missing to make it sharper:" : "It has everything it needs. Teach it more in the chat."}</p>
         <div className="ap-meter" role="progressbar" aria-valuenow={playbook.ready} aria-valuemin={0} aria-valuemax={100}><s style={{ width: `${playbook.ready}%` }} /></div></div>
       {playbook.missing.length > 0 && <ul className="ap-missing">{playbook.missing.map((item) => <li key={item.key}><span>{item.label}</span>{fix(item)}</li>)}</ul>}
-      <p className="ap-taught">{playbook.taught ? `${playbook.taught} thing${playbook.taught === 1 ? "" : "s"} you taught in the chat` : "Nothing taught in the chat yet"} · <button type="button" className="cw-add" onClick={onKnows}>See what it knows</button></p>
+      <p className="ap-taught">{playbook.taught ? `${playbook.taught} thing${playbook.taught === 1 ? "" : "s"} you taught in the chat` : "Nothing taught in the chat yet"}{!locked && <> · <button type="button" className="cw-add" onClick={onKnows}>See what it knows</button></>}</p>
     </section>
     <div className="ap-sections">
       {playbook.sections.map((section) => {
@@ -54,8 +55,8 @@ function Playbook({ page, base, onEdit, onQuestions, onReset, onKnows, onInstruc
           <header><h3>{section.title}</h3><span className="ap-chip" data-tone={tone}>{label}</span></header>
           {section.lines.length ? <ul>{section.lines.map((line, index) => <li key={index}>{line}</li>)}</ul> : <p className="cf-note">Not added yet.</p>}
           <footer>
-            {section.editable && <button type="button" className="cw-text" onClick={() => onEdit(section)}>Edit</button>}
-            {section.source === "you" && <button type="button" className="cw-text" onClick={() => onReset(section)}>Use the ready-made text</button>}
+            {section.editable && !locked && <button type="button" className="cw-text" onClick={() => onEdit(section)}>Edit</button>}
+            {section.source === "you" && !locked && <button type="button" className="cw-text" onClick={() => onReset(section)}>Use the ready-made text</button>}
             {(section.key === "business" || section.key === "customers") && <Link className="cw-text" to={`${base}/brain`}>Change in Brain</Link>}
             {section.key === "questions" && <button type="button" className="cw-text" onClick={onQuestions}>Edit questions</button>}
           </footer>
@@ -146,13 +147,14 @@ export default function AgentPage() {
       <Link className="ap-back" to={`${base}/agents`} aria-label="Back to AI Crew">←</Link>
       <Face agent={agent} size={48} />
       <div className="ap-who"><h1>{agent.name}{!agent.enabled && <span className="cr-off"> · switched off</span>}</h1>
-        <p>{agent.setup_needed ? "New agent: tell it in the chat what it should do." : agent.builtin ? `${agent.title} · ${agent.description}` : agent.description || agent.title}</p></div>
+        <p>{agent.setup_needed ? "New agent: tell it in the chat what it should do." : agent.builtin ? `${agent.title} · ${agent.description}` : agent.description || agent.title}</p>
+        {agent.locked && <span className="ap-locked" title="SalesMars runs this agent. You can switch it off and chat with it.">Built-in · can't be changed</span>}</div>
       <button type="button" className="ap-ready-chip" onClick={() => setParams({ tab: "playbook" }, { replace: true })}>Playbook {page.playbook.ready}% ready</button>
       <div className="cr-more">
         <button type="button" className="cr-round" aria-label={`${agent.name} options`} aria-expanded={more} onClick={() => setMore((open) => !open)}>⋯</button>
         {more && <ul className="cr-menu" data-side="right" role="menu">
-          <li><button type="button" role="menuitem" onClick={() => { setMore(false); setDialog({ kind: "instructions" }); }}>Name, face and instructions</button></li>
-          <li><button type="button" role="menuitem" onClick={() => { setMore(false); setDialog({ kind: "knows" }); }}>What it knows</button></li>
+          {!agent.locked && <li><button type="button" role="menuitem" onClick={() => { setMore(false); setDialog({ kind: "instructions" }); }}>Name, face and instructions</button></li>}
+          {!agent.locked && <li><button type="button" role="menuitem" onClick={() => { setMore(false); setDialog({ kind: "knows" }); }}>What it knows</button></li>}
           {agent.kind === "website_chat" && <li><Link role="menuitem" to={`${base}/settings?source=chat`}>Install on website</Link></li>}
           <li><button type="button" role="menuitem" onClick={() => { setMore(false); patch({ enabled: !agent.enabled }, `${agent.name} switched ${agent.enabled ? "off" : "on"}`); }}>{agent.enabled ? "Switch off" : "Switch on"}</button></li>
           {!agent.builtin && <li><button type="button" role="menuitem" data-tone="danger" onClick={() => { setMore(false); remove(); }}>Delete agent</button></li>}

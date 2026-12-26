@@ -942,12 +942,13 @@ async def list_versions(db, ws_id):
     doc, config = await dedicated_config(db, ws_id)
     current = int(config.get("app_version") or 0) or None
     account = await db.sarvam_account_connections.find_one({"workspace_id": ws_id})
+    mode = config.get("payload_mode") or "legacy"   # the call format: memory_v2 is the new one
     if not account or account.get("status") != "connected":
         rows = [{"app_version": current, "description": "", "created_at": None}] if current else []
-        return {"current": current, "versions": rows, "needs_sign_in": True}
+        return {"current": current, "versions": rows, "needs_sign_in": True, "payload_mode": mode}
     async with SarvamMcpClient(db, ws_id, account) as mcp:
         listing = await mcp.tool("agents", {"operation": "get", "id": config["app_id"], "params": {"include": ["versions"]}})
-    return {"current": current, "versions": committed_versions(listing), "needs_sign_in": False}
+    return {"current": current, "versions": committed_versions(listing), "needs_sign_in": False, "payload_mode": mode}
 
 
 async def set_calling_version(db, ws_id, version):

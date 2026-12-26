@@ -226,7 +226,7 @@ export default function Home() {
           </div>
           <div className="hm-agent">
             <span className="hm-avatar" aria-hidden="true">{(view.caller?.name || "C")[0].toUpperCase()}</span>
-            <div><p><b>{view.caller?.name ? `${view.caller.name} · Calling agent` : "Calling agent"}</b></p>
+            <div><p><b>{view.caller?.name ? `${view.caller.name} · Qualification agent` : "Qualification agent"}</b></p>
               <p>{calls ? `Today: ${plural(calls.placed, "call")} placed · ${calls.answered} answered · ${calls.placed - calls.answered} not answered` : "…"}</p>
               <p className="hm-sub">{calls?.last_at ? `Last call at ${time(calls.last_at)}` : calls ? "No calls yet today" : ""}{calls?.to_place > 0 ? ` · ${calls.to_place} still to place today` : ""}</p></div>
           </div>

@@ -253,7 +253,7 @@ export function AgentChat({ ws, agent, google, onGoogle, onChanged }) {
     <form className="cr-compose" onSubmit={(event) => { event.preventDefault(); send(text); }}>
       {adding.length > 0 && <div className="cr-chips" role="status">{adding.map((name) => <span key={name} className="cr-chip">Adding {name}…</span>)}</div>}
       <div className="cr-box">
-        <div className="cr-plus">
+        {!agent.locked && <div className="cr-plus">
           <button type="button" className="cr-round" aria-label="Add files, links or apps" aria-expanded={menu} onClick={() => setMenu((open) => !open)} disabled={working}>+</button>
           {menu && <ul className="cr-menu" role="menu">
             <li><button type="button" role="menuitem" onClick={() => { setMenu(false); fileInput.current?.click(); }}>Upload files</button></li>
@@ -262,7 +262,7 @@ export function AgentChat({ ws, agent, google, onGoogle, onChanged }) {
             <li><button type="button" role="menuitem" onClick={fromDrive}>{google.picker_ready ? "From Google Drive" : "Connect Google Drive"}</button></li>
             <li><button type="button" role="menuitem" onClick={() => { setMenu(false); setDialog("app"); }}>Connect an app</button></li>
           </ul>}
-        </div>
+        </div>}
         <textarea rows={1} maxLength={8000} value={text} placeholder={agent.setup_needed ? "What should this agent do?" : `Message ${agent.name}`} aria-label={`Message ${agent.name}`}
           onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(text); } }} disabled={busy} />
         <button type="submit" className="cr-round" data-kind="send" aria-label="Send" disabled={busy || !text.trim()}>↑</button>

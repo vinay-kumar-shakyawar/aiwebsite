@@ -376,3 +376,6 @@
 .sm .cr-qa-pair p { white-space: pre-wrap; color: var(--sm-warm-ivory); }
 .sm .cr-qa-more { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--sm-text-secondary); font: 500 13px/18px var(--sm-font); cursor: pointer; }
 .sm .cr-qa-more:hover { color: var(--sm-warm-ivory); }
+
+/* A built-in agent SalesMars runs: a quiet label under its name (agent page and crew cards). */
+.ap-locked { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; color: var(--sm-text-secondary); background: var(--sm-surface); border: 1px solid var(--sm-border); }

@@ -614,3 +614,68 @@ test("Flow: stage badges show who reached each stage and who was lost; WhatsApp 
   expect(body.steps.map((step) => step.kind)).toEqual(["email", "call", "email"]);
   expect(body.steps[2].subject).toBe("day 2");
 });
+
+test("a locked built-in agent shows the built-in label: no editing, no delete, no files, but its switch and its chat stay", async () => {
+  mockParams = { agentId: "a1" };
+  const locked = { ...TEAM.agents[1], name: "Qualification agent", locked: true };
+  api.get.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/ai-crew/agents/a1") ? pageOf(1, { agent: locked }) : url.endsWith("/chat") ? { log: [] }
+    : url.endsWith("/google/workspaces/w1") ? { connected: false } : {} }));
+  await act(async () => root.render(<AgentPage />));
+  await flush();
+  expect(container.querySelector(".ap-locked").textContent).toBe("Built-in · can't be changed");
+  await act(async () => container.querySelector('[aria-label="Qualification agent options"]').click());
+  const items = [...container.querySelectorAll('.cr-menu [role="menuitem"]')].map((node) => node.textContent);
+  expect(items).toEqual(["Switch off"]);
+  expect(container.querySelector('[aria-label="Add files, links or apps"]')).toBeNull();
+  expect(container.querySelector('textarea[aria-label="Message Qualification agent"]')).not.toBeNull();   // the chat stays
+  mockSearch = "tab=playbook";
+  await act(async () => root.render(<AgentPage />));
+  await flush();
+  const playbook = container.querySelector(".ap-play").textContent;
+  expect(playbook).not.toContain("Use the ready-made text");
+  expect([...container.querySelectorAll(".ap-section footer button")].map((node) => node.textContent)).toEqual(["Edit questions"]);
+  expect(playbook).not.toContain("See what it knows");
+});
+
+const VOICE_DETAILS = { available: true, name: "Priya", business: "Northlight", settings: [], greeting: ["Hi"], note: "" };
+const ownAgent = (versions, account = { status: "connected" }) => (url) => Promise.resolve({ data: url.endsWith("/voice-agent") ? { ...VOICE, active_type: "dedicated" }
+  : url.endsWith("/voice-details") ? VOICE_DETAILS : url.endsWith("/versions") ? versions : url.endsWith("/sarvam/account") ? account : {} });
+
+test("own Sarvam agent on the old call format: signed in, one button moves it to the new format", async () => {
+  api.get.mockImplementation(ownAgent({ current: 3, needs_sign_in: false, payload_mode: "lead_context_v1", versions: [{ app_version: 3 }] }));
+  api.post.mockResolvedValue({ data: { current: 4, payload_mode: "memory_v2" } });
+  await act(async () => root.render(<VoiceAgent />));
+  await flush();
+  const card = container.querySelector('[aria-label="Call format"]');
+  expect(card.textContent).toContain("lead's whole story");
+  expect(api.post).not.toHaveBeenCalled();
+  await act(async () => button("Update to the new call format").click());
+  await flush();
+  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/voice-providers/sarvam/upgrade", {});
+  expect(container.querySelector('[aria-label="Call format"]').textContent).toContain("Using the new call format");
+});
+
+test("own Sarvam agent in manual mode: the prompt to paste, with Copy, and the switch once it is done", async () => {
+  api.get.mockImplementation(ownAgent({ current: 3, needs_sign_in: true, payload_mode: "lead_context_v1", versions: [{ app_version: 3 }] }, { status: "not_connected" }));
+  api.post.mockImplementation((url) => Promise.resolve({ data: url.endsWith("/setup-guide") ? { memory_prompt: "Update this Sarvam voice agent to SalesMars's new call format." } : { payload_mode: "memory_v2" } }));
+  await act(async () => root.render(<VoiceAgent />));
+  await flush();
+  await act(async () => button("Show the prompt to paste").click());
+  await flush();
+  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/voice-providers/sarvam/setup-guide", {});
+  expect(container.querySelector('[aria-label="Call format"] textarea').value).toContain("new call format");
+  expect(button("Copy")).toBeTruthy();
+  await act(async () => button("I've updated it in Sarvam").click());
+  await flush();
+  expect(api.post).toHaveBeenCalledWith("/workspaces/w1/voice-providers/sarvam/manual-upgraded", {});
+  expect(container.querySelector('[aria-label="Call format"]').textContent).toContain("Using the new call format");
+});
+
+test("own Sarvam agent already on the new call format says so, with no buttons", async () => {
+  api.get.mockImplementation(ownAgent({ current: 4, needs_sign_in: false, payload_mode: "memory_v2", versions: [{ app_version: 4 }] }));
+  await act(async () => root.render(<VoiceAgent />));
+  await flush();
+  const card = container.querySelector('[aria-label="Call format"]');
+  expect(card.textContent).toContain("Using the new call format");
+  expect(card.querySelector("button")).toBeNull();
+});

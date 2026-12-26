@@ -16,16 +16,19 @@ const ACTION_TEXT = { call: ["Calls", Phone], email: ["Emails", Mail], meeting: 
 const SPECIALIST_ABILITIES = {
   strategist: ["Daily plan", "Plan per lead", "12-month strategy", "Gives each agent its work"],
   website_chat: ["Answers visitors", "Saves contacts as leads", "Books meetings", "Asks a call back"],
+  lead_memory: ["Keeps every lead's story", "Gives it to each call", "Answers questions about any lead"],
 };
 // The job of each standard agent, step by step (what the code really does for that role).
 const ROLE_FLOW = {
-  first_call: ["A new lead comes in", "Calls it at the time you set", "No answer? Calls again on the retry ladder", "Answered: scores the lead and books a meeting if they want one", "Contacted and qualified leads go on to the follow-up agent"],
+  first_call: ["A new lead comes in", "Calls it at the time you set", "No answer? Calls again on the retry ladder", "Answered: reads the call and fills in the Qualification section, once", "Later calls only add notes; the lead goes on to the follow-up agent"],
   follow_up: ["Picks up contacted and qualified leads, and customers", "Uses what it may do: a call, an email or a meeting link", "Runs the automations for its stages", "Customers get a check-in", "Stops when the lead answers, asks not to be contacted or moves on"],
   proposal: ["Picks up qualified leads that need a price", "Proposal call or proposal email", "Books a meeting to decide", "Hands the result back to the sales strategist"],
+  lead_memory: ["Keeps each lead's whole story: where they came from, calls with transcripts, notes and emails", "Hands that story to every call, newest first", "Answers when you ask about a lead", "Never changes a lead"],
   strategist: ["Every morning reads all leads, calls, answers you gave and results", "Writes the daily plan and gives each agent its work", "After a call writes the plan for that lead", "Asks you when facts are missing"],
-  website_chat: ["A visitor writes on your website", "Answers from your business details", "Saves their contact as a lead (the calling agent calls them)", "Books a meeting or asks you when it does not know"],
+  website_chat: ["A visitor writes on your website", "Answers from your business details", "Saves their contact as a lead (the qualification agent calls them)", "Books a meeting or asks you when it does not know"],
 };
-const FEED_KIND = { call: "Calls", email: "Emails", whatsapp: "WhatsApp", meeting: "Meetings", task: "Tasks for you", notify: "Notes for you", lead_request: "Lead questions" };
+const FEED_KIND = { call: "Calls", email: "Emails", whatsapp: "WhatsApp", meeting: "Meetings", task: "Tasks for you", notify: "Notes for you", lead_request: "Lead questions",
+  memory_prepared: "Lead memory", qualified: "Qualified", call_result: "Calls", call_note: "Calls" };
 
 export function agentStatus(agent, feed) {
   if (!agent.enabled) return { text: "Switched off", tone: "off" };
@@ -70,7 +73,8 @@ function AgentCard({ agent, team, feed, asks, onOpen, onChat, onAbout, onQuestio
   const next = mine[0];
   return <article className="ct-card" data-off={!agent.enabled || undefined} data-tone={status.tone} data-testid={`agent-${agent.role}`}>
     <button type="button" className="ct-card-hit" onClick={() => onAbout(agent)} aria-label={`What ${agent.name} does`} />
-    <header><Face agent={agent} size={48} /><div><b className="cr-name">{agent.name}</b><small>{agent.setup_needed ? "New agent" : agent.description || agent.title}</small></div>
+    <header><Face agent={agent} size={48} /><div><b className="cr-name">{agent.name}</b><small>{agent.setup_needed ? "New agent" : agent.description || agent.title}</small>
+      {agent.locked && <small className="ap-locked">Built-in · can't be changed</small>}</div>
       <span className="ct-state" data-tone={status.tone}>{status.tone === "live" ? "Working" : !agent.enabled ? "Off" : status.tone === "warn" ? "Set up" : mine.length ? "Planned" : "Ready"}</span></header>
     {asks > 0 && <button type="button" className="ct-asks" onClick={() => onQuestions(agent.id)}>{asks} question{asks === 1 ? "" : "s"} for you</button>}
     <p className="ct-now">{feed ? status.text : <Bone w="70%" h={12} />}</p>
@@ -96,7 +100,7 @@ function AboutAgent({ ws, agent, feed, onClose, onOpen, onChat, onSaved }) {
     if (row.state === "done") byKind[key].done += 1;
     else if (["upcoming", "needs_you", "running"].includes(row.state)) byKind[key].planned += 1;
   });
-  const worksLeads = !SPECIALIST_ABILITIES[agent.role];
+  const worksLeads = !SPECIALIST_ABILITIES[agent.role] && !agent.locked;   // a locked agent's abilities are set by SalesMars
   const changed = worksLeads && [...actions].sort().join() !== [...(agent.actions || [])].sort().join();
   const save = async () => {
     setBusy(true);
@@ -106,7 +110,7 @@ function AboutAgent({ ws, agent, feed, onClose, onOpen, onChat, onSaved }) {
   const toggle = (key) => setActions((current) => (current.includes(key) ? current.filter((value) => value !== key) : [...current, key]));
   return <Modal size="lg" title={agent.name} subtitle={agent.description} onClose={onClose} locked={busy}
     footer={<><button type="button" className="cw-text" onClick={() => onOpen(agent.id)}>Open its page</button><span className="cf-grow" />
-      <button type="button" className="cw-btn" onClick={() => onChat(agent.id)}><MessageSquare size={14} aria-hidden="true" /> Teach it</button>
+      <button type="button" className="cw-btn" onClick={() => onChat(agent.id)}><MessageSquare size={14} aria-hidden="true" /> {agent.locked ? "Chat" : "Teach it"}</button>
       {worksLeads && <button type="button" className="cw-btn" data-kind="primary" disabled={!changed || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>}</>}>
     <section className="ct-about">
       <h3>How It Works</h3>

@@ -137,7 +137,7 @@ export function buildGraph(flow, open) {
   const nodes = [];
   const edges = [];
   const agentById = Object.fromEntries((flow.agents || []).map((agent) => [agent.id, agent]));
-  const rova = agentById[flow.calling?.agent?.agent_id] || { name: flow.calling?.agent?.agent_name || "Calling agent", character: "rova" };
+  const rova = agentById[flow.calling?.agent?.agent_id] || { name: flow.calling?.agent?.agent_name || "Qualification agent", character: "rova" };
   const edge = (source, target, data = {}, extra = {}) => edges.push({ id: `${source}->${target}`, source, target, type: "plus", data, ...extra });
 
   // 1. Where leads come from.
@@ -151,7 +151,7 @@ export function buildGraph(flow, open) {
   // 2. The calling agent.
   const calling = flow.calling || {};
   nodes.push({ id: "calling", type: "box", position: { x: COL, y: 0 }, data: {
-    testid: "calling", nodeKey: "calling", live: { running: calling.running || 0, waiting: calling.waiting || 0 }, agent: rova, kicker: "Calling agent", title: `${rova.name} ${delayText(calling)}`, label: `${rova.name}, calling agent`,
+    testid: "calling", nodeKey: "calling", live: { running: calling.running || 0, waiting: calling.waiting || 0 }, agent: rova, kicker: "Qualification agent", title: `${rova.name} ${delayText(calling)}`, label: `${rova.name}, calling agent`,
     tone: calling.voice?.ready ? undefined : "warn", health: calling.voice?.ready ? "ok" : "setup", fix: calling.voice?.ready ? "" : "Set up the voice agent so calls can go out",
     lines: [
       `${plural(calling.today?.placed || 0, "call")} today · ${calling.today?.answered || 0} answered`,
@@ -290,7 +290,7 @@ function CallingModal({ ws, flow, onClose, onSaved }) {
       toast.success("Calling timing saved"); onSaved(); onClose();
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
-  return <Modal size="lg" title={`${agent?.name || "Calling agent"}, your calling agent`} subtitle="Calls every new lead, finds out what they need and tries again when nobody answers." onClose={onClose} locked={busy}
+  return <Modal size="lg" title={`${agent?.name || "Qualification agent"}, your qualification agent`} subtitle="Calls every new lead, fills in what they need once, and tries again when nobody answers." onClose={onClose} locked={busy}
     footer={tab === "timing" ? <><button type="button" className="cw-btn" onClick={onClose} disabled={busy}>Cancel</button><button type="button" className="cw-btn" data-kind="primary" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button></> : null}>
     <Tabs value={tab} onChange={setTab} items={[["timing", "When it calls"], ["teach", `Teach ${agent?.name || "it"}`]]} />
     {tab === "timing" ? <div className="cf-form">

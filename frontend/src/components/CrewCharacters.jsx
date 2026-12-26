@@ -10,7 +10,7 @@ const customArt = (tint = "#817268") => <>{shadow(40)}<rect x="50" y="70" width=
   <rect x="66" y="96" width="68" height="32" rx="16" fill="#100806" />{eyes(112, tint)}</>;
 
 export const CHARACTERS = {
-  rova: { name: "Rova", role: "Calling agent", color: "#FF5A1F", label: "Rova, an orange round robot wearing a headset",
+  rova: { name: "Rova", role: "Qualification agent", color: "#FF5A1F", label: "Rova, an orange round robot wearing a headset",
     art: <>{shadow(44)}<line x1="100" y1="50" x2="100" y2="32" stroke="#FF9A30" strokeWidth="4" strokeLinecap="round" /><circle cx="100" cy="28" r="6" fill="#FF9A30" /><circle cx="100" cy="110" r="60" fill="#FF5A1F" />
       <rect x="62" y="88" width="76" height="40" rx="20" fill="#100806" />{eyes(106)}
       <path d="M92 118 Q100 124 108 118" fill="none" stroke="#F5F0E8" strokeWidth="3" strokeLinecap="round" /><rect x="32" y="94" width="14" height="30" rx="7" fill="#F5F0E8" />
@@ -43,7 +43,7 @@ export const CHARACTERS = {
     art: <>{shadow(42)}<path d="M50 70 a20 20 0 0 1 20 -20 h60 a20 20 0 0 1 20 20 v62 a20 20 0 0 1 -20 20 h-38 l-22 20 v-20 a20 20 0 0 1 -20 -20 z" fill="#3FC1B0" />
       <rect x="64" y="72" width="72" height="34" rx="17" fill="#100806" />{eyes(89)}
       <circle cx="84" cy="128" r="5" fill="#F5F0E8" /><circle cx="100" cy="128" r="5" fill="#F5F0E8" opacity="0.75" /><circle cx="116" cy="128" r="5" fill="#F5F0E8" opacity="0.5" /></> },
-  pulse: { name: "Pulse", role: "Sales analyst", color: "#47C78A", label: "Pulse, a dark hexagon robot with a chart line on its chest",
+  pulse: { name: "Pulse", role: "Lead Memory agent", color: "#47C78A", label: "Pulse, a dark hexagon robot with a chart line on its chest",
     art: <>{shadow(44)}<polygon points="100,38 154,68 154,142 100,172 46,142 46,68" fill="#2C1B15" stroke="#FF5A1F" strokeWidth="3" strokeLinejoin="round" /><rect x="66" y="72" width="68" height="32" rx="16" fill="#100806" />
       <rect x="80" y="82" width="12" height="12" rx="3" fill="#47C78A" /><rect x="108" y="82" width="12" height="12" rx="3" fill="#47C78A" />
       <polyline points="66,140 82,126 96,132 112,114 134,118" fill="none" stroke="#47C78A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></> },

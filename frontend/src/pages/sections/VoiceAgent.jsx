@@ -35,6 +35,39 @@ function Versions({ wsId, refreshKey }) {
   </section>;
 }
 
+/** The call format of the workspace's own agent. The new one (memory_v2) sends the lead's whole story and what each call
+ *  is for with every call, so nothing has to change in Sarvam again. Signed in: one button. Manual mode: a prompt to paste once. */
+function CallFormat({ wsId, refreshKey }) {
+  const [mode, setMode] = useState(null);
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [prompt, setPrompt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const base = `/workspaces/${wsId}/voice-providers/sarvam`;
+  useEffect(() => { let live = true; api.get(`${base}/versions`).then(({ data }) => { if (live) { setMode(data.payload_mode || "legacy"); setNeedsSignIn(Boolean(data.needs_sign_in)); } })
+    .catch(() => { if (live) setMode("unknown"); }); return () => { live = false; }; }, [base, refreshKey]);
+  const run = async (action, message) => {
+    setBusy(true);
+    try { await action(); toast.success(message); } catch (e) { toast.error(reason(e)); } finally { setBusy(false); }
+  };
+  const upgrade = () => run(async () => { const { data } = await api.post(`${base}/upgrade`, {}); setMode(data.payload_mode); }, "Your agent now uses the new call format");
+  const showPrompt = () => run(async () => { const { data } = await api.post(`${base}/setup-guide`, {}); setPrompt(data.memory_prompt || ""); }, "Paste this into Sarvam's agent builder");
+  const done = () => run(async () => { const { data } = await api.post(`${base}/manual-upgraded`, {}); setMode(data.payload_mode); setPrompt(""); }, "Calls now use the new call format");
+  const copy = () => { navigator.clipboard?.writeText(prompt).then(() => toast.success("Prompt copied"), () => toast.error("Copy did not work; select the text instead")); };
+  if (!mode || mode === "unknown") return null;
+  const current = mode === "memory_v2";
+  return <section className="cw-card" aria-label="Call format"><div className="cw-card-head"><h2>Call Format</h2></div>
+    {current ? <p className="cw-muted">Using the new call format. Every call carries the lead's whole story and what that call is for; SalesMars reads the transcript.</p> : <>
+      <p className="cw-muted">Move your agent to the new call format: every call then carries the lead's whole story and what that call is for, and SalesMars reads the transcript instead of the 12 answers. After this, changes are made in SalesMars only.</p>
+      {!needsSignIn ? <button type="button" className="cw-btn" data-kind="primary" style={{ marginTop: 10 }} disabled={busy} onClick={upgrade}>{busy ? "Updating…" : "Update to the new call format"}</button>
+        : !prompt ? <button type="button" className="cw-btn" style={{ marginTop: 10 }} disabled={busy} onClick={showPrompt}>Show the prompt to paste</button>
+        : <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          <p className="cw-small">Paste this into Sarvam's agent builder, review what it proposes and commit a new version. Then tell SalesMars.</p>
+          <textarea className="va-input" readOnly rows={8} value={prompt} aria-label="Prompt to paste into Sarvam" />
+          <div className="va-actions"><button type="button" className="cw-btn" onClick={copy}>Copy</button>
+            <button type="button" className="cw-btn" data-kind="primary" disabled={busy} onClick={done}>I've updated it in Sarvam</button></div></div>}</>}
+  </section>;
+}
+
 /** Places one normal call to the owner's own phone, so they hear the agent before leads do. */
 function TestCall({ wsId, ready }) {
   const [phone, setPhone] = useState("");
@@ -106,6 +139,7 @@ export default function VoiceAgent() {
             <p className="va-note" data-tone={expired ? "warn" : undefined}><b>{expired ? "Sign-in expired." : "When the sign-in expires"}</b> {expired ? "Creating and changing agents are paused until you sign in again; calls keep running." : "creating and changing agents pause until you sign in again; calls keep running. Sarvam ends every sign-in after 24 hours."}</p>
             <p className="cw-small" style={{ margin: "12px 0 0" }}>Sign in from “Connect your own agent” in the agent settings on this page. If the browser sign-in does not return on its own, you can paste the sign-in link there.</p></>}</div>
           {(signedIn || expired) && <button type="button" className="cw-btn" style={{ marginTop: 12 }} disabled={busy} onClick={disconnect}>Disconnect</button>}</section>
+        {own && <CallFormat wsId={ws.id} refreshKey={saves} />}
         {own && <Versions wsId={ws.id} refreshKey={saves} />}
         {kind && <TestCall wsId={ws.id} ready={canCall(state)} />}
         <section className="cw-card"><div className="cw-card-head"><h2>Agent in Use</h2></div>

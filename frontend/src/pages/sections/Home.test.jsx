@@ -117,7 +117,7 @@ test("every section is filled from the workspace's stored data", async () => {
   expect(ai).toContain("Sales strategistDaily run on");
   expect(ai).toContain("Today: 5 plans written · 3 approved · 1 waiting for you");
   expect(ai).toContain("Lead plans wait for your approval");
-  expect(ai).toContain("Rova · Calling agent");
+  expect(ai).toContain("Rova · Qualification agent");
   expect(ai).toContain("Today: 9 calls placed · 6 answered · 3 not answered");
   expect(ai).toContain("Follow-up2 placed · 1 answered · 1 planned · 1 failed · 1 not run");
   expect(ai).toContain("STOPPED TODAY · 1");

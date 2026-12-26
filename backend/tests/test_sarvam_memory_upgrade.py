@@ -162,3 +162,9 @@ def test_master_agent_memory_v2(monkeypatch):
     assert set(created) == {item["name"] for item in builder.MEMORY_INPUT_VARIABLES}
     prompt = next(arguments["prompt_append"] for name, arguments in FakeMcp.calls if "prompt_append" in arguments)
     assert "lead_memory" in prompt and ids["SARVAM_APP_ID"] == "Master-1"
+
+
+def test_versions_report_the_call_format(world):
+    db, ws_id = world
+    db.sarvam_account_connections.docs.clear()
+    assert run(builder.list_versions(db, ws_id))["payload_mode"] == "lead_context_v1"

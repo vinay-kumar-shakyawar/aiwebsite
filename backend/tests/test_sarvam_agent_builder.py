@@ -22,6 +22,9 @@ USER = {"_id": ObjectId(), "email": "owner@example.com"}
 ALL_VARIABLES = ["lead_name", "lead_phone", "lead_context", "requirement", "product_fit", "budget", "eligibility",
                  "purchase_timeline", "buying_intent", "decision_maker_status", "location", "preferences", "objections",
                  "not_interested", "dnd_requested"]
+# Agents created from SalesMars now use the new call format: these inputs and no output variables.
+MEMORY_VARIABLES = ["lead_name", "lead_phone", "lead_memory", "instructions", "lead_context"]
+INPUTS = ("lead_name", "lead_phone", "lead_context", "lead_memory", "instructions")
 
 
 @pytest.fixture(autouse=True)
@@ -97,8 +100,8 @@ class FakeSarvam:
             if operation == "get" and "versions" in arguments["params"]["include"]:
                 return {"versions": [{"app_version": 1, "status": "committed"}, {"app_version": 2, "status": "draft"}], "id": "App-1"}
             if operation == "get":
-                variables = {v: {"name": v, "update_post_interaction": v not in ("lead_name", "lead_phone", "lead_context")} for v in ALL_VARIABLES}
-                prompt = {"initial_state_name": "start", "states": {"start": {"instructions": "# ROLE ... lead_context ..."}}}
+                variables = {v: {"name": v, "update_post_interaction": v not in INPUTS} for v in dict.fromkeys(ALL_VARIABLES + MEMORY_VARIABLES)}
+                prompt = {"initial_state_name": "start", "states": {"start": {"instructions": "# ROLE ... lead_context ... lead_memory ..."}}}
                 return {"variables": variables, "prompt_text": prompt, "id": "App-1"}
             if operation == "commit":
                 return self.commit_result
@@ -148,7 +151,7 @@ def test_create_agent_end_to_end_connects_calling_configuration(sarvam):
         assert result["creation"]["status"] == "connected" and result["creation"]["app_id"] == "App-1" and result["creation"]["app_version"] == 1
         doc, secrets = await load_config(db, ws, "sarvam")
         assert doc["config"] == {"organization_id": "org-sarvam", "workspace_id": "ws-sarvam", "app_id": "App-1", "app_version": 1,
-                                 "connection_id": "conn-1", "agent_phone_number": "+917971413693", "payload_mode": "lead_context_v1"}
+                                 "connection_id": "conn-1", "agent_phone_number": "+917971413693", "payload_mode": "memory_v2"}
         assert secrets["api_key"] == "rest-key" and len(secrets["callback_token"]) >= 32
         assert doc["enabled"] and doc["status"] == "connected"
         assert (await db.workspaces.find_one({"_id": ObjectId(ws)}))["qualification_voice_provider"] == "sarvam"
@@ -156,9 +159,8 @@ def test_create_agent_end_to_end_connects_calling_configuration(sarvam):
         assert names.index("configure_agent:config") < names.index("configure_agent:prompt") < names.index("agents:get") < names.index("agents:commit")
         create = sarvam.creates()[0]["arguments"]
         variables = create["config"]["llm_config"]["agent_config"]["agent_variables"]
-        assert set(variables) == set(ALL_VARIABLES)
-        assert all(not variables[v]["update_post_interaction"] for v in ("lead_name", "lead_phone", "lead_context"))
-        assert all(variables[v]["update_post_interaction"] and variables[v]["post_interaction_prompt"] for v in ALL_VARIABLES[3:])
+        assert set(variables) == set(MEMORY_VARIABLES)   # no output variables: SalesMars reads the transcript
+        assert all(not variables[v]["update_post_interaction"] for v in MEMORY_VARIABLES)
         assert create["config"]["language_config"] == {"initial_language_name": "English", "supported_languages": ["English", "Hindi"]}
         prompt = next(c for c in sarvam.tool_calls if "prompt_append" in c["arguments"])["arguments"]
         assert prompt["prompt_scope"] == "state" and "Never quote prices." in prompt["prompt_append"] and "Acme" in prompt["prompt_append"]

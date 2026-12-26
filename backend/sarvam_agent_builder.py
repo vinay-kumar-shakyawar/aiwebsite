@@ -62,6 +62,15 @@ INPUT_VARIABLES = [
     {"name": "lead_phone", "description": "Lead phone number"},
     {"name": "lead_context", "description": "Dynamic campaign form and CRM context"},
 ]
+# The new call format: the lead's whole memory and this call's instructions travel with each call; the agent judges nothing.
+MEMORY_INPUT_VARIABLES = [
+    {"name": "lead_name", "description": "Lead name"},
+    {"name": "lead_phone", "description": "Lead phone number"},
+    {"name": "lead_memory", "description": "Everything that happened with the lead, newest first"},
+    {"name": "instructions", "description": "What this call is for and how to run it"},
+    {"name": "lead_context", "description": "Caller context for inbound calls; OUTBOUND CALL on outbound calls"},
+]
+NEW_AGENT_MODE = "memory_v2"   # agents created from SalesMars from now on
 
 
 class SarvamBuilderError(HTTPException):
@@ -471,13 +480,17 @@ def creation_public(doc):
     return {key: doc.get(key) for key in keys}
 
 
-def agent_variables(inputs=None):
+def input_variable(item):
+    return {"name": item["name"], "value": "", "description": item["description"], "type": "string",
+            "needs_initial_value": True, "update_post_interaction": False}
+
+
+def agent_variables(inputs=None, outputs=True):
     from voice_api import SARVAM_QUALIFICATION_OUTPUTS
     variables = {}
     for item in inputs or INPUT_VARIABLES:
-        variables[item["name"]] = {"name": item["name"], "value": "", "description": item["description"], "type": "string",
-                                   "needs_initial_value": True, "update_post_interaction": False}
-    for item in SARVAM_QUALIFICATION_OUTPUTS:
+        variables[item["name"]] = input_variable(item)
+    for item in SARVAM_QUALIFICATION_OUTPUTS if outputs else ():
         variables[item["name"]] = {
             "name": item["name"], "value": "", "description": item["description"], "type": "string",
             "needs_initial_value": False, "update_post_interaction": True,
@@ -486,11 +499,11 @@ def agent_variables(inputs=None):
     return variables
 
 
-def build_agent_config(body: AgentCreateRequest, inputs=None):
+def build_agent_config(body: AgentCreateRequest, inputs=None, outputs=True):
     languages = list(dict.fromkeys([body.initial_language, *body.supported_languages]))
     config = {
         "channel_type": "v2v",
-        "llm_config": {"agent_config": {"agent_variables": agent_variables(inputs)}},
+        "llm_config": {"agent_config": {"agent_variables": agent_variables(inputs, outputs)}},
         "language_config": {"initial_language_name": body.initial_language, "supported_languages": languages},
         "intro_message_config": {"audio": body.intro_message},
     }
@@ -539,7 +552,7 @@ async def list_voices(db, ws_id, language):
 
 
 async def create_agent(db, ws_id, user, body: AgentCreateRequest):
-    from voice_api import sarvam_runtime_prompt
+    from voice_api import memory_runtime_prompt
     connection = await sarvam_connection(db, ws_id)
     # Calls still use the REST API key, so require it before anything is created in Sarvam.
     supplied_key = body.api_key.get_secret_value().strip() if body.api_key else ""
@@ -597,10 +610,10 @@ async def create_agent(db, ws_id, user, body: AgentCreateRequest):
         logger.warning(json.dumps({"event": "sarvam_agent_creation_failed", "workspace_id": ws_id, "creation_key": body.creation_key,
                                    "status": status, "error_code": detail.get("code")}))
 
-    runtime_prompt = sarvam_runtime_prompt(body.business_name or await workspace_business_name(db, ws_id), body.offer, body.objective, body.instructions)
+    runtime_prompt = memory_runtime_prompt(body.business_name or await workspace_business_name(db, ws_id), body.offer, body.objective, body.instructions)
     try:
         async with SarvamMcpClient(db, ws_id, connection) as mcp:
-            created = await mcp.tool("configure_agent", {"name": body.agent_name, "config": build_agent_config(body)})
+            created = await mcp.tool("configure_agent", {"name": body.agent_name, "config": build_agent_config(body, MEMORY_INPUT_VARIABLES, outputs=False)})
             app_id = created.get("id") or (created.get("details") or {}).get("app_id")
             if not app_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", str(app_id)):
                 raise SarvamBuilderError(502, "provider_unavailable", "Sarvam did not return an agent id")
@@ -613,7 +626,7 @@ async def create_agent(db, ws_id, user, body: AgentCreateRequest):
             except SarvamBuilderError:
                 pass
             check = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}})
-            verify_agent(check)
+            verify_agent(check, MEMORY_INPUT_VARIABLES, NEW_AGENT_MODE)
             await progress("verified")
             commit = await mcp.tool("agents", {"operation": "commit", "id": app_id, "params": {"app_version_description": "Created by SalesMars AI Manager"}})
             versions = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["versions"]}})
@@ -635,29 +648,30 @@ async def create_agent(db, ws_id, user, body: AgentCreateRequest):
     return await connect_created_agent(db, ws_id, record, supplied_key, body.revision)
 
 
-async def create_master_agent(db, agent_name, initial_language="English", voice_id=None):
+async def create_master_agent(db, agent_name, initial_language="English", voice_id=None, memory=False):
     """Create and commit AREVEI's single master agent in the platform Sarvam account.
 
-    Used once by scripts/setup_sarvam_master_agent.py. Returns the values for backend/.env.
+    Used once by scripts/setup_sarvam_master_agent.py. Returns the values for backend/.env. ``memory`` creates it in
+    the new call format (memory_v2): then set SARVAM_MASTER_PAYLOAD_MODE=memory_v2 with the new ids.
     """
-    from managed_voice import MASTER_INTRO, PROFILE_VARIABLES, master_prompt
-    inputs = INPUT_VARIABLES + PROFILE_VARIABLES
+    from managed_voice import MASTER_INTRO, MASTER_INTRO_V2, PROFILE_VARIABLES, master_prompt, master_prompt_v2
+    inputs = MEMORY_INPUT_VARIABLES if memory else INPUT_VARIABLES + PROFILE_VARIABLES
     body = AgentCreateRequest(creation_key="master-agent", agent_name=agent_name, connection_id="unused",
                               agent_phone_number="+10000000000", initial_language=initial_language,
-                              supported_languages=list(SUPPORTED_LANGUAGES), voice_id=voice_id, intro_message=MASTER_INTRO)
+                              supported_languages=list(SUPPORTED_LANGUAGES), voice_id=voice_id, intro_message=MASTER_INTRO_V2 if memory else MASTER_INTRO)
     connection = await sarvam_connection(db, PLATFORM_ACCOUNT)
     async with SarvamMcpClient(db, PLATFORM_ACCOUNT, connection) as mcp:
-        created = await mcp.tool("configure_agent", {"name": body.agent_name, "config": build_agent_config(body, inputs)})
+        created = await mcp.tool("configure_agent", {"name": body.agent_name, "config": build_agent_config(body, inputs, outputs=not memory)})
         app_id = created.get("id") or (created.get("details") or {}).get("app_id")
         if not app_id or not re.fullmatch(r"[A-Za-z0-9_-]{1,160}", str(app_id)):
             raise SarvamBuilderError(502, "provider_unavailable", "Sarvam did not return an agent id")
-        await mcp.tool("configure_agent", {"agent_id": app_id, "prompt_append": master_prompt(), "prompt_scope": "state"})
+        await mcp.tool("configure_agent", {"agent_id": app_id, "prompt_append": master_prompt_v2() if memory else master_prompt(), "prompt_scope": "state"})
         try:
             await mcp.tool("configure_agent", {"agent_id": app_id, "config": {"llm_config": {"agent_config": {"agent_variables": {"user_name": None}}}}})
         except SarvamBuilderError:
             pass
         check = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}})
-        verify_agent(check, inputs)
+        verify_agent(check, inputs, "memory_v2" if memory else "lead_context_v1")
         commit = await mcp.tool("agents", {"operation": "commit", "id": app_id, "params": {"app_version_description": "SalesMars master voice agent"}})
         versions = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["versions"]}})
     committed = [int(v["app_version"]) for v in versions.get("versions") or [] if v.get("status") == "committed" and isinstance(v.get("app_version"), int)]
@@ -674,12 +688,14 @@ async def workspace_business_name(db, ws_id):
     return (brain.get("business_profile") or {}).get("company_name") or (workspace or {}).get("name") or ""
 
 
-def verify_agent(check, inputs=None):
-    inputs = inputs or INPUT_VARIABLES
+def verify_agent(check, inputs=None, mode="lead_context_v1"):
+    memory = mode == "memory_v2"
+    inputs = inputs or (MEMORY_INPUT_VARIABLES if memory else INPUT_VARIABLES)
     variables = check.get("variables") or {}
     required = [v["name"] for v in inputs]
     from voice_api import SARVAM_QUALIFICATION_OUTPUTS
-    required += [item["name"] for item in SARVAM_QUALIFICATION_OUTPUTS]
+    if not memory:   # memory_v2 agents have no outputs: SalesMars reads the transcript
+        required += [item["name"] for item in SARVAM_QUALIFICATION_OUTPUTS]
     missing = [name for name in required if name not in variables]
     if missing:
         raise SarvamBuilderError(502, "configuration_error", "Sarvam agent is missing variables: " + ", ".join(missing))
@@ -688,7 +704,7 @@ def verify_agent(check, inputs=None):
             raise SarvamBuilderError(502, "configuration_error", f"{name} must be a call-start input")
     states = ((check.get("prompt_text") or {}).get("states") or {})
     instructions = " ".join(str((state or {}).get("instructions") or "") for state in states.values())
-    if "lead_context" not in instructions:
+    if ("lead_memory" if memory else "lead_context") not in instructions:
         raise SarvamBuilderError(502, "configuration_error", "Sarvam agent prompt was not written")
 
 
@@ -719,7 +735,7 @@ async def connect_created_agent(db, ws_id, record, supplied_key="", revision=Non
                                                                      "error": message, "updated_at": now_iso()}})
         raise SarvamBuilderError(422, "created_unsaved", message)
     config ={"organization_id": org_id, "workspace_id": sarvam_ws, "app_id": record["app_id"], "app_version": int(record["app_version"]),
-              "connection_id": record["connection_id"], "agent_phone_number": record["agent_phone_number"], "payload_mode": "lead_context_v1"}
+              "connection_id": record["connection_id"], "agent_phone_number": record["agent_phone_number"], "payload_mode": NEW_AGENT_MODE}
     credentials = {"api_key": supplied_key} if supplied_key else {}
     try:
         saved = await save_config(db, ws_id, "sarvam", True, config, credentials, revision)
@@ -990,8 +1006,9 @@ async def republish_agent(db, ws_id, body: AgentUpdateRequest):
                         raise
             if not written:
                 await mcp.tool("configure_agent", {"agent_id": app_id, "prompt_append": section, "prompt_scope": "state"})
-        if config.get("payload_mode") == "lead_context_v1":
-            verify_agent(await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}}))
+        if config.get("payload_mode") in ("lead_context_v1", "memory_v2"):
+            verify_agent(await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}}),
+                         mode=config["payload_mode"])
         await mcp.tool("agents", {"operation": "commit", "id": app_id, "params": {"app_version_description": "Published from SalesMars"}})
         listing = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["versions"]}})
     versions = committed_versions(listing)
@@ -1003,6 +1020,72 @@ async def republish_agent(db, ws_id, body: AgentUpdateRequest):
     await set_calling_version(db, ws_id, version)
     logger.info(json.dumps({"event": "sarvam_agent_republished", "workspace_id": ws_id, "app_id": app_id, "app_version": version}))
     return {"current": version, "versions": versions, "needs_sign_in": False, "intro_skipped": intro_skipped}
+
+
+async def upgrade_agent(db, ws_id):
+    """Move the workspace's own Sarvam agent to the new call format from SalesMars, and call with the new version.
+
+    Adds the lead_memory and instructions inputs, removes the 12 output variables, replaces the three fixed prompt
+    blocks SalesMars wrote at creation (falling back to appending the new runtime prompt when the owner edited them
+    in Sarvam), commits a version and switches calls to it. Needs the Sarvam sign-in.
+    """
+    from voice_api import MEMORY_PROMPT_EDITS, SARVAM_QUALIFICATION_OUTPUTS, memory_runtime_prompt
+    doc, config = await dedicated_config(db, ws_id)
+    if config.get("payload_mode") == NEW_AGENT_MODE:
+        raise SarvamBuilderError(422, "already_upgraded", "This agent already uses the new call format")
+    account = await db.sarvam_account_connections.find_one({"workspace_id": ws_id})
+    if not account or account.get("status") != "connected":
+        raise SarvamBuilderError(409, "sign_in_required", "Sign in to Sarvam first, or paste the new prompt into Sarvam yourself")
+    app_id = config["app_id"]
+    variables = {item["name"]: input_variable(item) for item in MEMORY_INPUT_VARIABLES if item["name"] in ("lead_memory", "instructions")}
+    variables.update({item["name"]: None for item in SARVAM_QUALIFICATION_OUTPUTS})
+    async with SarvamMcpClient(db, ws_id, account) as mcp:
+        await mcp.tool("configure_agent", {"agent_id": app_id, "config": {"llm_config": {"agent_config": {"agent_variables": variables}}}})
+        try:
+            await mcp.tool("configure_agent", {"agent_id": app_id, "prompt_scope": "state",
+                                               "prompt_edits": [{"old_text": old, "new_text": new} for old, new in MEMORY_PROMPT_EDITS]})
+        except SarvamBuilderError as exc:
+            if exc.status_code != 422:
+                raise
+            # The owner changed those blocks in Sarvam: add the new runtime instructions; they say they win.
+            business = await workspace_business_name(db, ws_id)
+            await mcp.tool("configure_agent", {"agent_id": app_id, "prompt_scope": "state",
+                                               "prompt_append": memory_runtime_prompt(business, "", "", "")})
+        verify_agent(await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["variables", "prompt_text"]}}),
+                     MEMORY_INPUT_VARIABLES, NEW_AGENT_MODE)
+        await mcp.tool("agents", {"operation": "commit", "id": app_id, "params": {"app_version_description": "Updated to the new call format by SalesMars"}})
+        listing = await mcp.tool("agents", {"operation": "get", "id": app_id, "params": {"include": ["versions"]}})
+    versions = committed_versions(listing)
+    if not versions:
+        raise SarvamBuilderError(502, "provider_unavailable", "Sarvam did not report a published version")
+    version = versions[0]["app_version"]
+    await db.workspace_voice_provider_configs.update_one({"workspace_id": ws_id, "provider": "sarvam"}, {"$set": {"config.payload_mode": NEW_AGENT_MODE}})
+    await set_calling_version(db, ws_id, version)
+    logger.info(json.dumps({"event": "sarvam_agent_upgraded", "workspace_id": ws_id, "app_id": app_id, "app_version": version}))
+    return {"current": version, "payload_mode": NEW_AGENT_MODE}
+
+
+async def mark_manual_upgraded(db, ws_id):
+    """The owner pasted the new prompt into Sarvam and committed it: calls use the new call format from now on."""
+    _, config = await dedicated_config(db, ws_id)
+    if config.get("payload_mode") != "lead_context_v1":
+        raise SarvamBuilderError(422, "not_upgradable", "Only an agent on the current call format can be switched")
+    await db.workspace_voice_provider_configs.update_one({"workspace_id": ws_id, "provider": "sarvam"},
+                                                         {"$set": {"config.payload_mode": NEW_AGENT_MODE, "updated_at": now_iso()}, "$inc": {"revision": 1}})
+    logger.info(json.dumps({"event": "sarvam_agent_manual_upgrade", "workspace_id": ws_id}))
+    return {"payload_mode": NEW_AGENT_MODE}
+
+
+@router.post("/workspaces/{ws_id}/voice-providers/sarvam/upgrade")
+async def upgrade_route(ws_id: str, request: Request):
+    await require_workspace_access(request, ws_id)
+    return await upgrade_agent(db_from(request), ws_id)
+
+
+@router.post("/workspaces/{ws_id}/voice-providers/sarvam/manual-upgraded")
+async def manual_upgraded_route(ws_id: str, request: Request):
+    await require_workspace_access(request, ws_id)
+    return await mark_manual_upgraded(db_from(request), ws_id)
 
 
 @router.get("/workspaces/{ws_id}/voice-providers/sarvam/versions")

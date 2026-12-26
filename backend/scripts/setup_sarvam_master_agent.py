@@ -68,7 +68,9 @@ async def main(args):
         sys.exit(f"{phone} is not onboarded on connection {chosen['connection_id']}")
 
     print(f"\nCreating the master agent '{args.name}' ({args.language})...")
-    ids = await builder.create_master_agent(db, args.name, args.language, args.voice_id)
+    ids = await builder.create_master_agent(db, args.name, args.language, args.voice_id, memory=args.memory_v2)
+    if args.memory_v2:
+        ids["SARVAM_MASTER_PAYLOAD_MODE"] = "memory_v2"
     ids.update({"SARVAM_CONNECTION_ID": chosen["connection_id"], "SARVAM_AGENT_PHONE_NUMBER": phone})
     print("\nDone. Add these lines to backend/.env (next to SARVAM_API_KEY) and restart the backend:\n")
     for key, value in ids.items():
@@ -82,4 +84,5 @@ if __name__ == "__main__":
     parser.add_argument("--voice-id", default=None, help="Optional Sarvam voice id")
     parser.add_argument("--connection-id", default=None, help="Telephony connection to call from (default: first with a number)")
     parser.add_argument("--phone", default=None, help="Calling number on that connection (default: its first number)")
+    parser.add_argument("--memory-v2", action="store_true", help="Create the agent in the new call format (lead_memory + instructions, no output variables)")
     asyncio.run(main(parser.parse_args()))

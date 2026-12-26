@@ -37,7 +37,7 @@ def test_each_stage_goes_to_the_agent_responsible_for_it():
     quoting = lead("ai_qualified", last_call_at=iso(days=4), last_call_outcome="CONNECTED", next_action="SEND_QUOTATION")
     customer = lead("won", customer_status="customer", converted_at=iso(days=5))
     by_lead = {a["lead_id"]: (a["agent_name"], a["purpose"]) for a in plan([fresh, contacted, qualified, quoting, customer])}
-    assert by_lead[str(fresh["_id"])] == ("Calling agent", "first_call")
+    assert by_lead[str(fresh["_id"])] == ("Qualification agent", "first_call")
     assert by_lead[str(contacted["_id"])] == ("Follow-up agent", "follow_up_call")
     assert by_lead[str(qualified["_id"])] == ("Follow-up agent", "follow_up_call")
     assert by_lead[str(quoting["_id"])] == ("Proposal agent", "proposal_call")
@@ -102,15 +102,15 @@ def test_team_view_and_agent_editing(world, monkeypatch):
         return listed, edited, created, bad_stage.value.status_code, builtin.value.status_code, removed
 
     listed, edited, created, bad_stage, builtin, removed = asyncio.run(scenario())
-    assert [a["name"] for a in listed["agents"]] == ["Sales strategist", "Calling agent", "Follow-up agent", "Proposal agent", "Website chat agent"]
+    assert [a["name"] for a in listed["agents"]] == ["Sales strategist", "Qualification agent", "Follow-up agent", "Proposal agent", "Website chat agent", "Lead Memory agent"]
     assert listed["channels"]["voice"]["connected"] and listed["channels"]["voice"]["provider"] == "Plivo voice provider"
     assert listed["channels"]["email"] == {"connected": True, "mode": "platform", "sending_from": "hello@platform.test"}
     assert listed["unassigned_stages"] == [] and all(a["status"] == "ready" for a in listed["agents"])
     changed = next(a for a in edited["agents"] if a["role"] == "follow_up")
     assert [stage["key"] for stage in changed["stages"]] == ["contacted"] and changed["instructions"] == "Always offer a site visit."
-    assert len(created["agents"]) == 6 and (bad_stage, builtin) == (422, 409) and len(removed["agents"]) == 5
-    assert [a["character"] for a in listed["agents"]] == ["orbit", "rova", "ping", "pitch", "echo"]
-    assert next(a for a in listed["agents"] if a["role"] == "first_call")["title"] == "Calling agent"
+    assert len(created["agents"]) == 7 and (bad_stage, builtin) == (422, 409) and len(removed["agents"]) == 6
+    assert [a["character"] for a in listed["agents"]] == ["orbit", "rova", "ping", "pitch", "echo", "pulse"]
+    assert next(a for a in listed["agents"] if a["role"] == "first_call")["title"] == "Qualification agent"
 
 
 # ------------------------------------------------------------ context: a run does not start from zero
@@ -156,7 +156,7 @@ def test_each_plan_builds_on_the_previous_ones(world):
     ws, first_prompt, second_prompt, after = asyncio.run(scenario())
     memory = ws["ai_ops"]["memory"]
     assert [day["day"] for day in memory] == ["2026-11-17"] and memory[0]["planned"] == {"calls": 2, "emails": 1, "for_people": 0}
-    assert '"previous_days": []' in first_prompt and "Calling agent" in first_prompt and '"can_do_now": ["call", "email", "meeting"]' in first_prompt
+    assert '"previous_days": []' in first_prompt and "Qualification agent" in first_prompt and '"can_do_now": ["call", "email", "meeting"]' in first_prompt
     assert '"headline": "Day plan"' in second_prompt and "already_done_by_ai" in second_prompt  # yesterday's plan and each lead's history
     assert [day["day"] for day in after["ai_ops"]["memory"]] == ["2026-11-17", "2026-11-18", "2026-11-21"]
 
@@ -194,7 +194,7 @@ def test_nothing_runs_until_the_owner_approves_the_plan(world):
     assert idle["actions"] == 0 and idle["calls_placed"] == 0  # thirty minutes on, nothing has gone out
     brief = world.sent[0]
     assert brief["subject"].startswith("Approve today’s plan") and "Review and approve the plan" in brief["html"]
-    assert "Calling agent" in brief["html"] and "Follow-up agent" in brief["html"]  # the plan is laid out by agent
+    assert "Qualification agent" in brief["html"] and "Follow-up agent" in brief["html"]  # the plan is laid out by agent
     assert shown["approval"] == "pending" and len(shown["actions"]) == 3 and not shown["replaced"] and forged == 410
     assert result == {"approved": 2, "removed": 1} and again == {"approved": 0, "removed": 0}
     assert sorted((a["kind"], a["status"]) for a in released) == [("call", "scheduled"), ("call", "scheduled"), ("email", "cancelled")]
@@ -228,7 +228,7 @@ def test_owner_can_change_and_add_actions_before_approving(world, monkeypatch):
 
     as_email, timed, wrong_agent, added, twice = asyncio.run(scenario())
     assert as_email["kind"] == "email" and as_email["status"] == "awaiting_approval" and as_email["purpose"] == "intro_email"
-    assert as_email["agent_name"] == "Calling agent" and "Thanks for your interest" in as_email["payload"]["subject"]
+    assert as_email["agent_name"] == "Qualification agent" and "Thanks for your interest" in as_email["payload"]["subject"]
     assert timed["payload"]["subject"] == "A quick hello" and ai_ops.parse(timed["scheduled_for"]) == NOW + timedelta(hours=3)
     assert added["status"] == "awaiting_approval" and added["agent_name"] == "Follow-up agent" and added["reason"] == "Met at the expo."
     assert (wrong_agent, twice) == (409, 409)

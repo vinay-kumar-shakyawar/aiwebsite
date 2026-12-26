@@ -13,8 +13,9 @@ def test_new_crew_gets_its_characters():
     db, ws_id = FakeDb(), str(ObjectId())
     agents = {agent["role"]: agent for agent in asyncio.run(ai_agents.ensure_agents(db, ws_id))}
     assert {role: (agent["name"], agent["character"]) for role, agent in agents.items()} == {
-        "first_call": ("Calling agent", "rova"), "strategist": ("Sales strategist", "orbit"), "follow_up": ("Follow-up agent", "ping"),
-        "proposal": ("Proposal agent", "pitch"), "website_chat": ("Website chat agent", "echo")}   # plain job names; customer care and the automation builder are retired
+        "first_call": ("Qualification agent", "rova"), "strategist": ("Sales strategist", "orbit"), "follow_up": ("Follow-up agent", "ping"),
+        "proposal": ("Proposal agent", "pitch"), "website_chat": ("Website chat agent", "echo"),
+        "lead_memory": ("Lead Memory agent", "pulse")}   # plain job names; customer care and the automation builder are retired
 
 
 def test_existing_crew_takes_character_names_only_where_the_owner_never_renamed():
@@ -30,8 +31,8 @@ def test_existing_crew_takes_character_names_only_where_the_owner_never_renamed(
     agents = {agent["name"]: agent for agent in asyncio.run(ai_agents.ensure_agents(db, ws_id))}
     assert agents["Follow-up agent"]["character"] == "ping"           # default name: plain job name, face added
     assert agents["Deal Closer"]["character"] == "pitch"              # renamed by the owner: name kept, face added
-    assert agents["Calling agent"]["role"] == "first_call"            # the oldest default name upgrades too
-    assert agents["Site Visit Agent"]["character"] == "pulse"         # an owner agent gets the spare face
+    assert agents["Qualification agent"]["role"] == "first_call"            # the oldest default name upgrades too
+    assert agents["Site Visit Agent"]["character"] == "custom"        # Pulse is the Lead Memory agent now: an owner agent gets the tinted face
     assert "Website chat agent" in agents and "Sales strategist" in agents   # missing standard agents are added
 
 
@@ -39,7 +40,7 @@ def test_new_agents_get_unused_friendly_names_and_faces():
     assert ai_agents.spare_name(["Rova", "Nova", "juno"]) == "Kiro"
     assert ai_agents.spare_name(list(ai_agents.NAME_POOL)) == "Agent 2"
     assert ai_agents.spare_name(list(ai_agents.NAME_POOL) + ["Agent 2"]) == "Agent 3"
-    assert ai_agents.spare_character({"rova", "orbit"}) == "pulse"
+    assert ai_agents.spare_character({"rova", "orbit"}) == "custom"
     assert ai_agents.spare_character({"pulse"}) == "custom"
 
 

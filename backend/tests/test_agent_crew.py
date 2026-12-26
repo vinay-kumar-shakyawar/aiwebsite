@@ -59,9 +59,9 @@ def test_standard_crew_has_specialists_and_older_agents_get_their_kind(monkeypat
     asyncio.run(db.ai_agents.insert_one(old))
     agents = asyncio.run(ai_agents.ensure_agents(db, ws_id))
     by_role = {agent["role"]: agent for agent in agents}
-    assert set(by_role) == {"first_call", "follow_up", "proposal", "strategist", "website_chat"}
-    assert by_role["first_call"]["kind"] == "calling" and by_role["first_call"]["name"] == "Calling agent"
-    assert by_role["first_call"]["instructions"] == "Be brief."      # the owner's words survive the upgrade
+    assert set(by_role) == {"first_call", "follow_up", "proposal", "strategist", "website_chat", "lead_memory"}
+    assert by_role["first_call"]["kind"] == "calling" and by_role["first_call"]["name"] == "Qualification agent"
+    assert by_role["first_call"]["instructions"] == "" and by_role["first_call"]["previous_instructions"] == "Be brief."   # locked: kept aside, not used
     assert agents[0]["role"] == "strategist"                         # specialists are listed, but never picked for a lead
     assert ai_agents.pick_agent(agents, "new", "new", "call")["role"] == "first_call"
     assert "tools" not in by_role["proposal"] and by_role["website_chat"]["knowledge"] == []   # no per-agent tool lists any more

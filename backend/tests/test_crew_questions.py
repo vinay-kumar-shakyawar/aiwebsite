@@ -68,7 +68,7 @@ def test_crew_uses_plain_names_and_retires_the_automation_builder_and_customer_c
     db.ai_agents.docs.extend(old)
     agents = run(ai_agents.ensure_agents(db, ws_id))
     by_role = {agent["role"]: agent for agent in agents}
-    assert by_role["first_call"]["name"] == "Calling agent" and by_role["strategist"]["name"] == "Sales strategist" and by_role["website_chat"]["name"] == "Website chat agent"
+    assert by_role["first_call"]["name"] == "Qualification agent" and by_role["strategist"]["name"] == "Sales strategist" and by_role["website_chat"]["name"] == "Website chat agent"
     assert by_role["proposal"]["name"] == "Closer Kim"                       # a name the owner chose stays
     assert by_role["customer_care"]["retired"] and not by_role["customer_care"]["enabled"]
     assert by_role["automation"]["retired"] and not by_role["automation"]["enabled"]
@@ -77,8 +77,8 @@ def test_crew_uses_plain_names_and_retires_the_automation_builder_and_customer_c
     assert picked["role"] == "follow_up"
     # A new workspace gets the lean crew only.
     fresh = run(ai_agents.ensure_agents(db, str(ObjectId())))
-    assert [agent["role"] for agent in fresh] == ["strategist", "first_call", "follow_up", "proposal", "website_chat"]
-    assert [agent["name"] for agent in fresh] == ["Sales strategist", "Calling agent", "Follow-up agent", "Proposal agent", "Website chat agent"]
+    assert [agent["role"] for agent in fresh] == ["strategist", "first_call", "follow_up", "proposal", "website_chat", "lead_memory"]
+    assert [agent["name"] for agent in fresh] == ["Sales strategist", "Qualification agent", "Follow-up agent", "Proposal agent", "Website chat agent", "Lead Memory agent"]
 
 
 def test_flow_shows_each_stage_with_its_count_and_rule(world):

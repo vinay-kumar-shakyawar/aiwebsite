@@ -66,7 +66,7 @@ def lead(db, ws_id, name, **extra):
 def test_calling_agent_is_rova_and_never_raises(world):
     db, _, ws_id = world
     agent = run(crew_feed.calling_agent(db, ws_id))
-    assert agent["agent_name"] == "Calling agent" and agent["agent_role"] == "first_call" and agent["agent_id"]
+    assert agent["agent_name"] == "Qualification agent" and agent["agent_role"] == "first_call" and agent["agent_id"]
 
     class Broken:
         def __getattr__(self, name):
@@ -127,12 +127,12 @@ def test_feed_merges_every_source_with_its_agent(world):
     assert items[0]["state"] == "running" and items[0]["lead_name"] == "Meera" and items[0]["agent"]["name"] == "Rova"
     by_id = {row["id"]: row for row in items}
     retry = by_id[f"first_call:{arjun['_id']}"]
-    assert retry["title"] == "Call again" and retry["detail"] == "Try 2 of 5 · did not answer" and retry["agent"]["name"] == "Calling agent" and retry["editable"]
+    assert retry["title"] == "Call again" and retry["detail"] == "Try 2 of 5 · did not answer" and retry["agent"]["name"] == "Qualification agent" and retry["editable"]
     assert by_id["automation:run-up"]["agent"]["name"] == "Ping" and by_id["automation:run-up"]["state"] == "upcoming"
     assert "automation:run-far" not in by_id   # beyond the 7-day horizon
     assert by_id["automation:run-wa"]["state"] == "needs_you"
     old = [row for row in items if row["source"] == "call" and row["lead_name"] == "Arjun"]
-    assert len(old) == 1 and old[0]["detail"] == "No answer" and old[0]["agent"]["name"] == "Calling agent"   # the session two days ago is not today's
+    assert len(old) == 1 and old[0]["detail"] == "No answer" and old[0]["agent"]["name"] == "Qualification agent"   # the session two days ago is not today's
     assert any(row["source"] == "action" and row["detail"] == "Follow-up call · Talked" for row in items)
     assert any(row["source"] == "meeting" and row["state"] == "needs_you" for row in items)
     assert result["counts"]["running"] == 1 and result["counts"]["needs_you"] == 2
@@ -171,7 +171,7 @@ def test_flow_is_built_from_real_data(world):
     assert not sources["booking"]["connected"] and "inbound" not in sources
     assert sources["manual"]["leads_today"] == 3   # the waiting and qualified leads were added by hand
     calling = result["calling"]
-    assert calling["agent"]["agent_name"] == "Calling agent" and calling["delay_seconds"] == 120 and calling["voice"]["ready"]
+    assert calling["agent"]["agent_name"] == "Qualification agent" and calling["delay_seconds"] == 120 and calling["voice"]["ready"]
     assert calling["today"] == {"placed": 2, "answered": 1} and calling["running"] == 1 and calling["waiting"] == 1
     assert calling["next"]["lead_name"] == "Waiting"
     assert result["qualify"]["today"] == {"qualified": 1, "not_qualified": 1, "other": 0}
@@ -261,37 +261,33 @@ def test_agent_page_shows_its_jobs_and_work_and_owner_edits_reach_prompts_and_ca
     mp.setattr(ai_agents, "channel_status", channels)
     try:
         page = run(crew_feed.agent_page(db, ws_id, ws, rova_id))
-        assert page["agent"]["name"] == "Calling agent"
+        assert page["agent"]["name"] == "Qualification agent"
         assert [job["key"] for job in page["jobs"]][:2] == ["first_call", "retries"]
         assert page["jobs"][0]["detail"].startswith("Within 2 min") and page["jobs"][0]["waiting"] == 1
         assert [entry["lead_id"] for entry in page["work"]["items"]] == [str(lead_id["_id"])]
         assert page["voice"]["ready"] is True
 
-        # The owner rewrites "How it works" and the call questions.
+        # The Qualification agent is locked: its playbook text can't be rewritten, but the owner's own call questions can.
         body = crew_feed.PlaybookEdit(section="how", text="Ask about their deadline first.\nNever push someone who is just exploring.")
-        page = run(crew_feed.save_playbook(db, ws_id, ws, rova_id, body))
-        how = next(section for section in page["playbook"]["sections"] if section["key"] == "how")
-        assert how["source"] == "you" and how["lines"] == ["Ask about their deadline first.", "Never push someone who is just exploring."]
+        with _pytest.raises(HTTPException) as locked:
+            run(crew_feed.save_playbook(db, ws_id, ws, rova_id, body))
+        assert locked.value.status_code == 409
         page = run(crew_feed.save_playbook(db, ws_id, ws, rova_id, crew_feed.PlaybookEdit(section="questions", questions=["Budget?", " "])))
         assert next(section for section in page["playbook"]["sections"] if section["key"] == "questions")["lines"] == ["Budget?"]
-        with _pytest.raises(HTTPException):
-            run(crew_feed.save_playbook(db, ws_id, ws, rova_id, crew_feed.PlaybookEdit(section="business", text="x")))
     finally:
         mp.undo()
 
     stored = next(doc for doc in db.ai_agents.docs if str(doc["_id"]) == rova_id)
-    assert "How it works (set by the owner, follow it)" in agent_prompt(ws, stored)
-    # A plain first call now carries the owner's playbook edits and lessons; with neither it stays empty as before.
-    brief = call_brief_for(stored, "first_call", "", {}, first_call=True)
+    assert not stored.get("playbook_edits")
+    # An agent's playbook edits and lessons still reach its calls (shown on an unlocked copy of the same agent).
+    edited = {**stored, "locked": False, "playbook_edits": {"how": "Ask about their deadline first.\nNever push someone who is just exploring."}}
+    assert "How it works (set by the owner, follow it)" in agent_prompt(ws, edited)
+    brief = call_brief_for(edited, "first_call", "", {}, first_call=True)
     assert brief["first_call"] and "Never push someone who is just exploring." in brief["text"]
     plain = call_brief_for({**stored, "playbook_edits": {}, "memory": []}, "first_call", "", {}, first_call=True)
     assert plain["text"] == ""
     taught = call_brief_for({**stored, "playbook_edits": {}, "memory": [{"id": "m", "text": "Offer the portfolio on WhatsApp"}]}, "first_call", "", {}, first_call=True)
     assert "Offer the portfolio on WhatsApp" in taught["text"]
-
-    # Putting a section back to the pre-built text.
-    run(crew_feed.save_playbook(db, ws_id, ws, rova_id, crew_feed.PlaybookEdit(section="how", text="")))
-    assert "how" not in (next(doc for doc in db.ai_agents.docs if str(doc["_id"]) == rova_id).get("playbook_edits") or {})
 
 
 def test_lead_journey_tells_the_whole_story_with_agents(world):
@@ -316,7 +312,7 @@ def test_lead_journey_tells_the_whole_story_with_agents(world):
     assert "AI call · Talked" in titles and "Qualified" in titles and "Moved to Qualified" in titles and "Email" in titles
     assert titles.count("AI call · Talked") == 1   # the call note is not counted twice
     callback = next(row for row in story["events"] if row["title"] == "Call back")
-    assert callback["state"] == "upcoming" and callback["editable"] and callback["source"] == "first_call" and callback["agent"] == "Calling agent"
+    assert callback["state"] == "upcoming" and callback["editable"] and callback["source"] == "first_call" and callback["agent"] == "Qualification agent"
     nudge = next(row for row in story["events"] if row["title"] == "Email · Nudge")
     assert nudge["agent"] == "Pitch" and nudge["node"] == f"step:{automation_id}:s1" and nudge["editable"]
     assert [row["at"] for row in story["events"]] == sorted(row["at"] for row in story["events"])

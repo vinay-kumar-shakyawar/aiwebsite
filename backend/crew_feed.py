@@ -788,6 +788,9 @@ async def save_playbook(db, ws_id, ws, agent_id, body):
     from ai_agents import one_agent
     from ai_ops import utcnow
     agent = await one_agent(db, ws_id, agent_id)
+    from ai_agents import refuse_locked
+    if body.section != "questions":
+        refuse_locked(agent)   # the owner's first-call questions stay theirs; the locked agent's playbook text does not
     if body.section == "questions":
         if agent.get("role") != "first_call":
             raise HTTPException(422, "Only the calling agent asks first-call questions")

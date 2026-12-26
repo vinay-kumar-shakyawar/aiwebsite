@@ -177,3 +177,7 @@ async def lead_memory_text(db, ws_id, lead, settings=None, workflow=None):
         import logging
         logging.getLogger("lead_memory").exception("Lead memory could not be built for lead %s", (lead or {}).get("_id"))
         return ""
+
+
+# Until the full journey builder lands, the whole-story reader serves the call memory.
+lead_journey_text = lead_memory_text

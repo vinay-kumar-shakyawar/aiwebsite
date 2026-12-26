@@ -292,6 +292,14 @@ async def listing(db, ws_id, agent_id, saved=None):
     return out
 
 
+async def writable_agent_for(request, ws_id, agent_id):
+    """agent_for, refusing a locked built-in agent: SalesMars owns what it knows."""
+    from ai_agents import refuse_locked
+    db, workspace, agent = await agent_for(request, ws_id, agent_id)
+    refuse_locked(agent)
+    return db, workspace, agent
+
+
 @router.get("/{agent_id}/knowledge")
 async def list_knowledge(ws_id: str, agent_id: str, request: Request):
     db, _, _ = await agent_for(request, ws_id, agent_id)
@@ -301,7 +309,7 @@ async def list_knowledge(ws_id: str, agent_id: str, request: Request):
 @router.post("/{agent_id}/knowledge/upload")
 async def upload_knowledge(ws_id: str, agent_id: str, request: Request, file: UploadFile = File(...)):
     from brain_context import MAX_UPLOAD, extract_text
-    db, workspace, agent = await agent_for(request, ws_id, agent_id)
+    db, workspace, agent = await writable_agent_for(request, ws_id, agent_id)
     data = await file.read(MAX_UPLOAD + 1)
     if len(data) > MAX_UPLOAD:
         raise HTTPException(413, "This file is larger than 10 MB. Upload a smaller file, or paste the important parts as a note.")
@@ -331,7 +339,7 @@ async def keep_for_email(db, ws_id, agent_id, filename, data):
 
 @router.post("/{agent_id}/knowledge/note")
 async def add_note(ws_id: str, agent_id: str, request: Request, body: NoteInput):
-    db, workspace, agent = await agent_for(request, ws_id, agent_id)
+    db, workspace, agent = await writable_agent_for(request, ws_id, agent_id)
     title = body.title.strip() or body.text.strip().split("\n", 1)[0][:60]
     doc = await save_item(db, workspace, agent, "note", title, body.text)
     return await listing(db, ws_id, agent_id, doc)
@@ -339,7 +347,7 @@ async def add_note(ws_id: str, agent_id: str, request: Request, body: NoteInput)
 
 @router.post("/{agent_id}/knowledge/link")
 async def add_link(ws_id: str, agent_id: str, request: Request, body: LinkInput):
-    db, workspace, agent = await agent_for(request, ws_id, agent_id)
+    db, workspace, agent = await writable_agent_for(request, ws_id, agent_id)
     title, text, url = await page_text(body.url)
     doc = await save_item(db, workspace, agent, "link", title, text, url)
     return await listing(db, ws_id, agent_id, doc)
@@ -347,7 +355,7 @@ async def add_link(ws_id: str, agent_id: str, request: Request, body: LinkInput)
 
 @router.post("/{agent_id}/knowledge/drive")
 async def add_drive_file(ws_id: str, agent_id: str, request: Request, body: DriveInput):
-    db, workspace, agent = await agent_for(request, ws_id, agent_id)
+    db, workspace, agent = await writable_agent_for(request, ws_id, agent_id)
     name, text = await drive_text(db, request, ws_id, body.file_id)
     doc = await save_item(db, workspace, agent, "drive", name, text, f"https://drive.google.com/file/d/{body.file_id}")
     return await listing(db, ws_id, agent_id, doc)
@@ -355,7 +363,7 @@ async def add_drive_file(ws_id: str, agent_id: str, request: Request, body: Driv
 
 @router.delete("/{agent_id}/knowledge/{item_id}")
 async def delete_knowledge(ws_id: str, agent_id: str, item_id: str, request: Request):
-    db, _, _ = await agent_for(request, ws_id, agent_id)
+    db, _, _ = await writable_agent_for(request, ws_id, agent_id)
     if not ObjectId.is_valid(item_id):
         raise HTTPException(404, "That item was already removed")
     removed = await db[COLLECTION].delete_one({"_id": ObjectId(item_id), "workspace_id": ws_id, "agent_id": agent_id})

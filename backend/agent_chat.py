@@ -79,6 +79,10 @@ EXTRA = {
                             "whether it was approved; plus how many lead plans wait for the owner.", page="agents/autonomy"),
     "read_lead_plan": tool("read_lead_plan", "Reading a lead's plan", "AI crew",
                            "Read the latest plan written for one lead: its status, goal, insight and steps.", {"lead_id": ID}, ["lead_id"], page="leads"),
+    "read_lead_memory": tool("read_lead_memory", "Reading a lead's story", "AI crew",
+                             "Read one lead's whole story, newest first: when and where they came from, what they need, stage changes, every call "
+                             "with its summary and transcript, notes and emails. Find the lead by name or phone number.",
+                             {"lead": {"type": "string", "minLength": 1, "maxLength": 120}}, ["lead"], page="leads"),
 }
 
 GUARD = """How you work:
@@ -142,7 +146,14 @@ def build_registry(agent, mode, servers=()):
     registry = {key: relabel(entry, name) for key, entry in REGISTRY.items()}
     for key in ("read_knowledge", "read_daily_plan", "read_lead_plan", "ask_owner"):
         registry[key] = relabel(EXTRA[key], name)
-    if mode in {"chat", "setup"}:
+    if agent.get("role") == "lead_memory":
+        # The Lead Memory agent reads and answers; it never changes a lead or itself.
+        registry = {key: entry for key, entry in registry.items() if not entry.get("writes") and key != "ask_owner"}
+        registry["read_lead_memory"] = relabel(EXTRA["read_lead_memory"], name)
+        for server in servers:
+            registry.update({key: entry for key, entry in tool_entries(server, name).items() if not entry.get("writes")})
+        return registry
+    if mode in {"chat", "setup"} and not agent.get("locked"):
         # Memory and instructions change only in the owner's own chat, never because a teammate said so.
         registry["remember"] = relabel(EXTRA["remember"], name)
         registry["set_instructions"] = relabel(EXTRA["set_instructions"], name)
@@ -215,6 +226,8 @@ class AgentTools(ManagerTools):
             return {"shown": bool(self.asked), "note": "The owner sees these as a form under your reply. Write one short line, then stop and wait for the answers."}
         if name == "read_daily_plan":
             return await self.daily_plan()
+        if name == "read_lead_memory":
+            return await self.lead_memory(args.get("lead") or "")
         if name == "read_lead_plan":
             plan = await self.db.lead_plans.find_one({"workspace_id": self.ws_id, "lead_id": args["lead_id"]}, sort=[("created_at", -1)])
             if not plan:
@@ -224,6 +237,31 @@ class AgentTools(ManagerTools):
         if name == "ask_agent":
             return await delegate(self, args["agent_id"], args["task"])
         return await super().dispatch(name, args)
+
+    async def lead_memory(self, wanted):
+        """One lead's whole story, found by name or phone."""
+        import re as _re
+        wanted = " ".join(str(wanted or "").split())[:120]
+        if not wanted:
+            return {"found": False, "note": "Say which lead: a name or a phone number."}
+        digits = _re.sub(r"\D", "", wanted)
+        pattern = {"$regex": _re.escape(wanted), "$options": "i"}
+        ors = [{"field_values.full_name": pattern}, {"full_name": pattern}, {"name": pattern}]
+        if len(digits) >= 6:
+            ors += [{"field_values.phone_number": {"$regex": digits[-10:]}}, {"phone": {"$regex": digits[-10:]}}]
+        leads = await self.db.crm_leads.find({"workspace_id": self.ws_id, "deleted_at": {"$in": [None, ""]}, "$or": ors}).to_list(5)
+        if not leads:
+            return {"found": False, "note": f"No lead matches {wanted!r}."}
+        from crm import ensure_crm_settings
+        from lead_memory import lead_journey_text
+        from plivo_calls import ensure_calling_workflow_config
+        settings, workflow = await ensure_crm_settings(self.db, self.ws_id), await ensure_calling_workflow_config(self.db, self.ws_id)
+        lead = leads[0]
+        name = (lead.get("field_values") or {}).get("full_name") or lead.get("full_name") or lead.get("name") or "Lead"
+        others = [((item.get("field_values") or {}).get("full_name") or item.get("full_name") or "Lead") for item in leads[1:]]
+        return {"found": True, "lead_id": str(lead["_id"]), "name": name,
+                "memory": data_block("lead_memory", name, await lead_journey_text(self.db, self.ws_id, lead, settings, workflow)),
+                **({"other_matches": others} if others else {})}
 
     async def daily_plan(self):
         run = await self.db.ai_ops_runs.find_one({"workspace_id": self.ws_id}, {"candidates": 0, "lease_until": 0}, sort=[("created_at", -1)])
@@ -240,6 +278,9 @@ class AgentTools(ManagerTools):
         """The agent updates its own job; never another agent's."""
         from ai_agents import AgentFields, cleaned
         from ai_ops import utcnow
+        if self.agent.get("locked"):
+            from ai_agents import LOCKED_MESSAGE
+            raise ValueError(LOCKED_MESSAGE)
         fields = {key: args[key] for key in SETUP_ONLY_FIELDS if args.get(key) is not None}
         if self.agent.get("builtin"):
             fields = {key: value for key, value in fields.items() if key in {"description", "instructions"}}

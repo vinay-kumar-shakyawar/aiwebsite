@@ -20,8 +20,8 @@ router = APIRouter(prefix="/workspaces/{ws_id}/ai-agents", tags=["AI agents"])
 
 ACTIONS = ("call", "email", "meeting")
 ROLES = {
-    "first_call": {"name": "Calling agent", "categories": ["new"], "actions": ["call", "email", "meeting"],
-                   "description": "The voice that phones leads: makes first contact with every new lead, finds out what they need and records it in the CRM."},
+    "first_call": {"name": "Qualification agent", "categories": ["new"], "actions": ["call", "email", "meeting"],
+                   "description": "Calls every new lead, reads the call and fills in the Qualification section once."},
     "follow_up": {"name": "Follow-up Agent", "categories": ["contacted", "qualified", "customer"], "actions": ["call", "email", "meeting"],
                   "description": "Keeps contacted leads moving with follow-up calls, callbacks and emails until there is a clear next step, and checks in with customers."},
     "proposal": {"name": "Proposal Agent", "categories": ["qualified"], "actions": ["call", "email", "meeting"],
@@ -37,44 +37,51 @@ SPECIALISTS = {
                    "description": "Builds and switches automations: which leads they follow, the steps, their timing and when they stop."},
     "website_chat": {"name": "Website chat", "categories": [], "actions": [], "order": 5,
                      "description": "Answers visitors in the chat on your website, using your business details and what you teach it."},
+    "lead_memory": {"name": "Lead Memory agent", "categories": [], "actions": [], "order": 6,
+                    "description": "Keeps every lead's story (where they came from, calls, transcripts and notes) and gives it to each call. Ask it about any lead."},
 }
+# Built-in agents whose settings SalesMars owns: the owner can switch them on or off and chat with them, nothing else.
+LOCKED_ROLES = {"first_call", "lead_memory"}
+LOCKED_MESSAGE = "This is a built-in agent; its settings can't be changed"
 OLD_NAMES = {"first_call": "First Call Agent"}
 # Roles no longer in the crew (19 Dec 2026): every agent can build automations, and the follow-up agent looks after customers.
 # Their stored agents are switched off and hidden; nothing is deleted.
 RETIRED = {"customer_care", "automation"}
 # Every agent is a character: a name and a face. The standard crew's characters; the role stays as the muted title.
 CHARACTERS = {"first_call": ("rova", "Rova"), "strategist": ("orbit", "Orbit"), "follow_up": ("ping", "Ping"), "proposal": ("pitch", "Pitch"),
-              "customer_care": ("halo", "Halo"), "automation": ("bolt", "Bolt"), "website_chat": ("echo", "Echo")}
+              "customer_care": ("halo", "Halo"), "automation": ("bolt", "Bolt"), "website_chat": ("echo", "Echo"),
+              "lead_memory": ("pulse", "Pulse")}
 # Faces the owner can choose. Pulse (an analyst) is a face only: there is no analyst agent.
 CHARACTER_KEYS = ("rova", "orbit", "ping", "pitch", "halo", "bolt", "echo", "pulse", "custom")
-SPARE_CHARACTERS = ("pulse",)
+SPARE_CHARACTERS = ()
 NAME_POOL = ("Nova", "Juno", "Kiro", "Lumo", "Vega", "Miko", "Zip", "Dash", "Taro", "Pixel")
 # Names the standard agents had before characters: an agent still carrying one was never renamed by the owner.
-LEGACY_NAMES = {"first_call": {"First Call Agent", "Calling agent", "Calling Agent"}, "follow_up": {"Follow-up Agent", "Follow-up agent"},
+LEGACY_NAMES = {"first_call": {"First Call Agent", "Calling agent", "Calling Agent", "Qualification agent"}, "follow_up": {"Follow-up Agent", "Follow-up agent"},
                 "proposal": {"Proposal Agent", "Proposal agent"}, "customer_care": {"Customer Care Agent", "Customer care agent"},
                 "strategist": {"Sales Strategist", "Sales strategist"}, "automation": {"Automation builder", "Automation Builder"},
                 "website_chat": {"Website chat", "Website Chat"}}
 KIND_OF_ROLE = {"first_call": "calling", "follow_up": "follow_up", "proposal": "proposal", "customer_care": "customer_care",
-                "strategist": "strategist", "automation": "automation", "website_chat": "website_chat", "custom": "custom"}
+                "strategist": "strategist", "automation": "automation", "website_chat": "website_chat", "lead_memory": "lead_memory", "custom": "custom"}
 KIND_LABELS = {"strategist": "Strategy", "calling": "Calls", "follow_up": "Follow-ups", "proposal": "Proposals", "customer_care": "Customers",
-               "automation": "Automations", "website_chat": "Website visitors", "custom": "Your agent"}
+               "automation": "Automations", "website_chat": "Website visitors", "lead_memory": "Lead memory", "custom": "Your agent"}
 KIND_COLOURS = {"strategist": "#8B5CF6", "calling": "#FF5A1F", "follow_up": "#0EA5E9", "proposal": "#F59E0B", "customer_care": "#10B981",
-                "automation": "#EC4899", "website_chat": "#14B8A6", "custom": "#94A3B8"}
+                "automation": "#EC4899", "website_chat": "#14B8A6", "lead_memory": "#6366F1", "custom": "#94A3B8"}
 # How each kind thinks; the first line of its prompt.
 KIND_BRIEFS = {
     "strategist": "the sales strategist. You look at the whole pipeline, decide where effort goes and write plans the rest of the crew follows.",
-    "calling": "the calling agent. You own the AI phone calls: who is called, when, with which qualification questions, and what a call should achieve.",
+    "calling": "the qualification agent. You call every new lead, read what they said and fill in their Qualification section once.",
     "follow_up": "the follow-up specialist. You decide how and when each contacted lead is chased until there is a clear next step.",
     "proposal": "the proposal specialist. You move qualified leads to a decision: what to offer, which products or properties fit, and the next step.",
     "customer_care": "the customer care specialist. You look after people who already bought: check-ins, dues and repeat opportunities.",
     "automation": "the automation builder. You know how SalesMars automations work and build them: trigger, which leads, steps, timing and stop rules.",
     "website_chat": "the website chat agent. You answer visitors on the business's website, help them, and collect a name and phone number when they are interested.",
+    "lead_memory": "the lead memory agent. You keep every lead's story and answer questions about any lead from it. You never change a lead.",
     "custom": "a specialist the owner created.",
 }
 MEMORY_LIMIT = 60
 INSTRUCTIONS_LIMIT = 6000
-ROLE_TITLES = {"first_call": "Calling agent", "follow_up": "Follow-up agent", "proposal": "Proposal agent", "customer_care": "Customer care agent",
-               "strategist": "Sales strategist", "automation": "Automation builder", "website_chat": "Website chat agent", "custom": "Custom agent"}
+ROLE_TITLES = {"first_call": "Qualification agent", "follow_up": "Follow-up agent", "proposal": "Proposal agent", "customer_care": "Customer care agent",
+               "strategist": "Sales strategist", "automation": "Automation builder", "website_chat": "Website chat agent", "lead_memory": "Lead Memory agent", "custom": "Custom agent"}
 ROLE_LABELS = {**{key: value["name"] for key, value in ROLES.items()}, **{key: value["name"] for key, value in SPECIALISTS.items()}, "custom": "Custom agent"}
 CONTEXT_SOURCES = [
     "Your business profile and offer (from the Brain and sales profile)",
@@ -98,8 +105,23 @@ def default_agents(ws_id, now):
     return [{"_id": stable_id("ai_agent", ws_id, role), "workspace_id": ws_id, "role": role, "kind": KIND_OF_ROLE[role], "builtin": True,
              "name": ROLE_TITLES[role], "character": CHARACTERS[role][0], "description": spec["description"], "categories": spec["categories"], "stages": [], "actions": spec["actions"],
              "instructions": "", "memory": [], "knowledge": [],
-             "enabled": True, "order": spec["order"], "created_at": now, "updated_at": now}
+             "enabled": True, "order": spec["order"], "created_at": now, "updated_at": now, **({"locked": True} if role in LOCKED_ROLES else {})}
             for role, spec in specs]
+
+
+def refuse_locked(agent, values=None):
+    """A locked agent takes only its on/off switch; any other write (values=None: any write at all) is refused."""
+    if not (agent or {}).get("locked"):
+        return None
+    if values is None or any(key != "enabled" for key in values):
+        raise HTTPException(409, LOCKED_MESSAGE)
+    return None
+
+
+def unlocked(doc):
+    """A built-in agent that should be locked and is not yet (or carries a name or instructions it no longer may)."""
+    return bool(doc.get("builtin") and doc.get("role") in LOCKED_ROLES and (
+        not doc.get("locked") or doc.get("name") != ROLE_TITLES[doc["role"]] or doc.get("instructions") or doc.get("playbook_edits") or doc.get("memory")))
 
 
 async def ensure_agents(db, ws_id):
@@ -115,7 +137,7 @@ async def ensure_agents(db, ws_id):
             return not doc.get("retired")
         # A character name the owner never changed becomes the plain job name; the follow-up agent also covers customers.
         return doc.get("name") == CHARACTERS.get(role, (None, None))[1] or (role == "follow_up" and "customer" not in (doc.get("categories") or []))
-    if sum(bool(doc.get("builtin")) and doc.get("role") not in RETIRED for doc in docs) < standard or any(not doc.get("kind") or not doc.get("character") or outdated(doc) for doc in docs):
+    if sum(bool(doc.get("builtin")) and doc.get("role") not in RETIRED for doc in docs) < standard or any(not doc.get("kind") or not doc.get("character") or outdated(doc) or unlocked(doc) for doc in docs):
         now = utcnow().isoformat()
         for agent in default_agents(ws_id, now):
             await db.ai_agents.update_one({"_id": agent["_id"]}, {"$setOnInsert": {k: v for k, v in agent.items() if k != "_id"}}, upsert=True)
@@ -143,6 +165,14 @@ async def ensure_agents(db, ws_id):
                 else:
                     fix["character"] = spare_character(taken)
                     taken.add(fix["character"])
+            if unlocked(doc):
+                # SalesMars owns a locked agent's job. The owner's old instructions are kept for reference, never used;
+                # the on/off switch stays as the owner left it.
+                fix.update({"locked": True, "name": ROLE_TITLES[role], "description": (ROLES.get(role) or SPECIALISTS.get(role))["description"]})
+                # Instructions, playbook edits and lessons all shaped how the agent called; all are kept aside, none used.
+                for key in ("instructions", "playbook_edits", "memory"):
+                    if doc.get(key):
+                        fix.update({key: "" if key == "instructions" else {} if key == "playbook_edits" else [], f"previous_{key}": doc[key]})
             if fix:
                 await db.ai_agents.update_one({"_id": doc["_id"]}, {"$set": {**fix, "updated_at": now}})
         docs = await db.ai_agents.find({"workspace_id": ws_id}).sort("order", 1).to_list(60)
@@ -338,7 +368,7 @@ def agent_view(agent, channels, stages, activity=None):
             "knowledge": [{key: item.get(key) for key in ("id", "name", "kind", "summary", "created_at")} for item in agent.get("knowledge") or [] if isinstance(item, dict)],
             # A new agent has no job yet: its chat first asks the owner what it should do.
             "setup_needed": not agent.get("builtin") and not str(agent.get("instructions") or "").strip(),
-            "builtin": bool(agent.get("builtin")), "description": agent.get("description") or "", "enabled": bool(agent.get("enabled")),
+            "builtin": bool(agent.get("builtin")), "locked": bool(agent.get("locked")), "description": agent.get("description") or "", "enabled": bool(agent.get("enabled")),
             "stages": [{"key": stage["key"], "label": stage["label"]} for stage in covered], "custom_stages": bool(agent.get("stages")),
             "actions": agent.get("actions") or [], "capabilities": abilities, "status": agent_status(agent, abilities),
             "instructions": agent.get("instructions") or "", "context": CONTEXT_SOURCES,
@@ -635,6 +665,7 @@ async def update_agent(ws_id: str, agent_id: str, request: Request, body: AgentF
     db, _, ws = await access(request, ws_id)
     agent = await one_agent(db, ws_id, agent_id)
     values = await cleaned(db, ws_id, body)
+    refuse_locked(agent, values)
     if values.get("stages") == [] and (values.get("actions", agent.get("actions")) or []) and not agent.get("builtin"):
         raise HTTPException(422, "Choose at least one pipeline stage for an agent that calls or emails leads")
     await db.ai_agents.update_one({"_id": agent["_id"]}, {"$set": {**values, "updated_at": utcnow().isoformat()}})
@@ -645,6 +676,7 @@ async def update_agent(ws_id: str, agent_id: str, request: Request, body: AgentF
 async def delete_agent(ws_id: str, agent_id: str, request: Request):
     db, _, ws = await access(request, ws_id)
     agent = await one_agent(db, ws_id, agent_id)
+    refuse_locked(agent)
     if agent.get("builtin"):
         raise HTTPException(409, "Standard agents can be switched off but not deleted")
     await db.ai_agents.delete_one({"_id": agent["_id"]})
@@ -699,6 +731,8 @@ def trimmed(memory):
 async def add_memory(db, agent, text, source="chat"):
     """Keep one thing the agent learned. Secrets are refused; a near-identical sentence replaces the older one."""
     from ai_ops import utcnow
+    if (agent or {}).get("locked"):
+        raise ValueError(LOCKED_MESSAGE)
     text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", " ".join(str(text or "").split()))[:300]
     if len(text) < 3:
         raise ValueError("There is nothing to remember in that.")
@@ -720,8 +754,10 @@ async def add_memory(db, agent, text, source="chat"):
 @router.post("/{agent_id}/memory")
 async def remember_for_agent(ws_id: str, agent_id: str, request: Request, body: MemoryInput):
     db, _, ws = await access(request, ws_id)
+    agent = await one_agent(db, ws_id, agent_id)
+    refuse_locked(agent)
     try:
-        await add_memory(db, await one_agent(db, ws_id, agent_id), body.text, "owner")
+        await add_memory(db, agent, body.text, "owner")
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
     return await team(db, ws_id, ws)
@@ -732,6 +768,7 @@ async def forget_for_agent(ws_id: str, agent_id: str, memory_id: str, request: R
     from ai_ops import utcnow
     db, _, ws = await access(request, ws_id)
     agent = await one_agent(db, ws_id, agent_id)
+    refuse_locked(agent)
     memory = [item for item in agent.get("memory") or [] if isinstance(item, dict)]
     kept = [item for item in memory if item.get("id") != memory_id]
     if len(kept) == len(memory):

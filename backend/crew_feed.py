@@ -159,7 +159,7 @@ async def feed(db, ws_id, ws, days_ahead=7):
     """Done, running and upcoming work of the whole crew: today's past steps plus everything waiting for the next days."""
     now, day_start, _ = await day_start_of(db, ws)
     start, horizon = iso(day_start), iso(now + timedelta(days=days_ahead))
-    sessions, scheduled_calls, runs, actions, meetings, automations, rova = await asyncio.gather(
+    sessions, scheduled_calls, runs, actions, meetings, automations, rova, activity = await asyncio.gather(
         db.plivo_call_sessions.find({"workspace_id": ws_id, "created_at": {"$gte": start}},
                                     {"lead_id": 1, "status": 1, "answered_at": 1, "created_at": 1, "updated_at": 1, "crew_agent": 1, "call_brief": 1,
                                      "auto_triggered": 1, "engine_result.call_outcome": 1, "duration": 1}).sort("created_at", -1).to_list(300),
@@ -177,7 +177,8 @@ async def feed(db, ws_id, ws, days_ahead=7):
         db.ai_ops_meetings.find({"workspace_id": ws_id, "status": {"$in": list(MEETING_OPEN)}, "$or": [{"start": {"$gte": start, "$lte": horizon}}, {"start": None}]},
                                 {"lead_id": 1, "lead_name": 1, "status": 1, "start": 1, "source": 1, "created_at": 1}).to_list(200),
         db.automations.find({"workspace_id": ws_id}, {"name": 1, "steps": 1}).to_list(100),
-        calling_agent(db, ws_id))
+        calling_agent(db, ws_id),
+        db.crew_activity.find({"workspace_id": ws_id, "at": {"$gte": start}}).sort("at", -1).to_list(300))
     names = await lead_names(db, ws_id, [row.get("lead_id") for row in (*sessions, *runs)])
     items = []
     for row in sessions:
@@ -230,6 +231,10 @@ async def feed(db, ws_id, ws, days_ahead=7):
         items.append(item("meeting", row["_id"], "meeting", "needs_you" if needs else "upcoming", row.get("start") or row.get("created_at"),
                           row.get("lead_id"), row.get("lead_name") or "Lead", None, "Meeting",
                           "Waiting for your yes" if row.get("status") == "proposed" else "Needs a time" if row.get("status") == "needs_time" else "Booked"))
+    # Who did what: memory prepared for a call, a lead qualified, a call's result and note.
+    for row in activity:
+        items.append(item("activity", row["_id"], row.get("kind") or "activity", "done", row.get("at"), row.get("lead_id"), row.get("lead_name") or "",
+                          row, row.get("text") or "", ""))
     # Questions the crew asked the owner (how a meeting went, what a visitor wanted to know) wait for them too.
     for row in await db.agent_questions.find({"workspace_id": ws_id, "status": "open"}).sort("created_at", -1).to_list(40):
         items.append(item("question", row["_id"], "lead_request", "needs_you", row.get("updated_at") or row.get("created_at"), row.get("lead_id") or "",

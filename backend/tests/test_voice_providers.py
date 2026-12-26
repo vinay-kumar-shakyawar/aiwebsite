@@ -379,7 +379,7 @@ def test_sarvam_end_to_end_workspace_isolation_and_replay(monkeypatch):
         assert lead["qualification_call"]["provider"] == "sarvam"
         assert lead["qualification_call"]["recording_url"] == "https://media.example/call.wav"
         assert lead["call_attempt_count"] == 1
-        assert len([n for n in lead["lead_notes"] if n["author"] == "Qualification Engine"]) == 1
+        assert len([n for n in lead["lead_notes"] if "qualification_score" in n]) == 1
         assert await db.crm_call_logs.count_documents({"kind": "qualification_engine"}) == 1
         events = await db.plivo_call_events.find({}).to_list(10)
         assert proof not in json.dumps(events, default=str)

@@ -158,11 +158,51 @@ async def extract_facts(call, profile, model_id, business=None, workflow=None):
         return validated_facts(known), 100 if known else 0, call.summary
 
 
+# Once a lead is qualified (qualified_once_at), no call result writes these again. DND, "not interested", callbacks,
+# retries, tasks and call counters still act on every call.
+FROZEN_FIELDS = ("qualification_data", "qualification_score", "lead_temperature", "confidence_score", "qualification_reason",
+                 "disqualification_reason", "qualification_status", "lead_status")
+NOT_FACTS = {"dnd_requested", "not_interested", "attributes"}
+
+
+def _flag(data, key):
+    return bool(data.get(key) if isinstance(data, dict) else getattr(data, key, False))
+
+
+def has_facts(data):
+    """True when a call found at least one real fact about the lead (DND and "not interested" are not facts)."""
+    def known(value):
+        if isinstance(value, dict):
+            return any(known(item) for key, item in value.items() if key != "currency")
+        return value not in (None, "", [], {}, False)
+    data = data if isinstance(data, dict) else (data.model_dump() if hasattr(data, "model_dump") else {})
+    return any(known(value) for key, value in data.items() if key not in NOT_FACTS) or known(data.get("attributes") or {})
+
+
+def frozen_updates(updates, lead, data, result):
+    """``updates`` for a lead that was already qualified: the Qualification answers stay as they are."""
+    for key in FROZEN_FIELDS:
+        updates.pop(key, None)
+    if "communication_summary" in updates:
+        answers = ((lead or {}).get("communication_summary") or {}).get("answers")
+        summary = dict(updates["communication_summary"])
+        if answers is None:
+            summary.pop("answers", None)
+        else:
+            summary["answers"] = answers
+        updates["communication_summary"] = summary
+    if updates.get("status") == "ai_qualified":
+        updates.pop("status")
+    elif updates.get("status") == "lost" and not (_flag(data, "not_interested") or _flag(data, "dnd_requested") or result.lead_status == LeadStatus.JUNK):
+        updates.pop("status")   # a later call alone does not undo the qualification; only a clear no does
+    return updates
+
+
 class CRMLeadUpdateService:
     def __init__(self, db):
         self.db = db
 
-    async def apply(self, ws_id, lead, call, result, profile, profile_id, event, history_id, attempts):
+    async def apply(self, ws_id, lead, call, result, profile, profile_id, event, history_id, attempts, session=None):
         from plivo_calls import ensure_calling_workflow_config, next_calling_window_start
         now = event["received_at"]
         model = result.model_dump(mode="json")
@@ -216,6 +256,13 @@ class CRMLeadUpdateService:
             updates["status"] = "lost"
         elif qualified:
             updates["status"] = "ai_qualified"
+        frozen = bool(lead.get("qualified_once_at"))
+        answered = result.call_outcome in {Outcome.CONNECTED, Outcome.CALLBACK_REQUESTED}
+        qualifies_now = not frozen and answered and has_facts(model.get("qualification_data") or {})
+        if frozen:
+            updates = frozen_updates(updates, lead, model.get("qualification_data") or {}, result)
+        elif qualifies_now:
+            updates["qualified_once_at"] = now
         # The last allowed try went unanswered: the lead moves to the stage the owner chose for unreachable leads.
         unreached_stage = workflow.get("unreached_stage")
         if (unreached_stage and result.call_outcome in RETRYABLE and attempts >= profile.retry.max_attempts and q.get("status") != "scheduled" and "status" not in updates
@@ -236,9 +283,11 @@ class CRMLeadUpdateService:
         updates.update(pending_sheet_sync(lead, updates.get("status", lead.get("status", "new"))))
         # The result rewrites the call's one note in place ("AI call · no answer · 2nd try · next try …").
         from call_notes import refs_for, upsert_call_note
+        from crew_activity import agent_by_role, agent_fields
+        caller = agent_fields((session or {}).get("crew_agent")) if (session or {}).get("crew_agent") else await agent_by_role(self.db, ws_id, "first_call")
         same_call = (lead.get("qualification_call") or {}).get("call_uuid") == call.provider_call_id
         await upsert_call_note(self.db, ws_id, str(lead["_id"]), refs_for(q.get("session_id") if same_call else "", call.provider_call_id), {
-            "author": "Qualification Engine", "call_provider": call.provider, "call_id": call.provider_call_id, "call_uuid": call.provider_call_id,
+            "author": caller["agent_name"] or "Qualification agent", "call_provider": call.provider, "call_id": call.provider_call_id, "call_uuid": call.provider_call_id,
             "status": q["status"], "outcome": result.call_outcome.value, "lead_status": result.lead_status.value, "error": "",
             "summary": result.conversation_summary or result.qualification_reason, "transcript": call.transcript,
             "recording_url": call.recording_url, "duration": str(call.duration_seconds or ""), "qualification_score": result.qualification_score,
@@ -246,6 +295,7 @@ class CRMLeadUpdateService:
         }, extra_set=updates)
         if stage_push:
             await self.db.crm_leads.update_one({"_id": lead["_id"], "workspace_id": ws_id}, stage_push)
+        await self.record_activity(ws_id, lead, call, result, model, caller, qualifies_now, next_try)
         if result.next_action in {"FOLLOW_UP", "SALES_CALL", "SITE_VISIT", "BOOK_DEMO", "SEND_QUOTATION"} or result.next_action == "CALLBACK" and q["status"] != "scheduled":
             task_id = stable_id("qualification_action", ws_id, history_id, result.next_action)
             await self.db.tasks.update_one({"_id": task_id}, {"$setOnInsert": {"workspace_id": ws_id, "lead_id": str(lead["_id"]), "source": "qualification_engine", "call_history_id": str(history_id), "title": result.next_action.replace("_", " ").title(), "objective": result.qualification_reason, "agent": "sales", "deliverable_type": "crm_follow_up", "requires_approval": True, "status": "pending", "scheduled_time": now, "action_type": result.next_action, "created_at": now}}, upsert=True)
@@ -257,6 +307,23 @@ class CRMLeadUpdateService:
         if q.get("session_id") and ObjectId.is_valid(q["session_id"]) and (lead.get("qualification_call") or {}).get("call_uuid") == call.provider_call_id:
             session_query = {"_id": ObjectId(q["session_id"]), "workspace_id": ws_id}
         await self.db.plivo_call_sessions.update_one(session_query, {"$set": {"status": call.call_status or "completed", "call_status": call.call_status, "duration": call.duration_seconds, "transcript": call.transcript, "recording_url": call.recording_url, "completed_at": now, "result_status": "received", "crm_sync_status": "synced", "engine_result": model, "updated_at": now}})
+
+
+    async def record_activity(self, ws_id, lead, call, result, model, caller, qualified_now, next_try):
+        """Who did what with this call: the Qualification agent qualified the lead, or the caller's result."""
+        from crew_activity import agent_by_role, lead_label, record
+        name = lead_label(lead)
+        ref = call.provider_call_id or ""
+        if qualified_now:
+            data = model.get("qualification_data") or {}
+            facts = [f"{key.replace('_', ' ')}: {value}" for key, value in data.items()
+                     if key not in NOT_FACTS and value not in (None, "", [], {}, False) and not isinstance(value, dict)][:3]
+            await record(self.db, ws_id, await agent_by_role(self.db, ws_id, "first_call"), lead, "qualified",
+                         f"Qualified {name}" + (f": {'; '.join(facts)}" if facts else ""), ref)
+            return
+        outcome = result.call_outcome.value.replace("_", " ").lower()
+        await record(self.db, ws_id, caller, lead, "call_result",
+                     f"Called {name}: {outcome}" + (f" · next try {next_try}" if next_try else ""), ref)
 
 
 class QualificationWebhookController:
@@ -345,6 +412,9 @@ class QualificationWebhookController:
                         call.outcome_hint = old.outcome_hint or Outcome.CONNECTED
                 call.callback_at = call.callback_at or old.callback_at
                 call.callback_requested = call.callback_requested or old.callback_requested
+            if (session or {}).get("payload_mode") == "memory_v2":
+                # memory_v2 agents judge nothing: whatever they put in output variables is ignored; facts come from the transcript.
+                call.extracted_data = {}
             history = {"workspace_id": ws_id, "lead_id": lead_id, "kind": "qualification_engine", "provider": call.provider, "provider_call_id": call.provider_call_id, "call_result": call.model_dump(mode="json"), "profile_snapshot": profile.model_dump(mode="json"), "profile_id": profile_id, "updated_at": now.isoformat()}
             await self.db.crm_call_logs.update_one({"_id": history_id}, {"$set": history, "$setOnInsert": {"created_at": event["received_at"]}, "$addToSet": {"event_ids": str(event_id)}}, upsert=True)
             from plivo_calls import count_lead_call_attempts
@@ -387,7 +457,7 @@ class QualificationWebhookController:
                 await self.db.plivo_call_events.update_one({"_id": event_id}, {"$set": {"decision": result.model_dump(mode="json"), "profile_snapshot": profile.model_dump(mode="json"), "profile_id": profile_id}})
             logger.info(json.dumps({"event": "qualification_result", "workspace_id": ws_id, "lead_id": lead_id, "qualification_profile_id": profile_id, "provider": provider, "provider_call_id": call.provider_call_id, "session_id": str(session["_id"]) if session else None, "normalized_status": call.call_status, "qualification_status": result.lead_status.value, "processing_duration_ms": round((time.monotonic() - processing_started) * 1000)}))
             if not stale or result.call_outcome == Outcome.DND_REQUESTED:
-                await CRMLeadUpdateService(self.db).apply(ws_id, lead, call, result, profile, profile_id, event, history_id, attempts)
+                await CRMLeadUpdateService(self.db).apply(ws_id, lead, call, result, profile, profile_id, event, history_id, attempts, session=session)
             await self.db.crm_call_logs.update_one({"_id": history_id}, {"$set": {"result": result.model_dump(mode="json"), "profile_id": profile_id, "profile_snapshot": profile.model_dump(mode="json"), "status": "processed", "call_result": call.model_dump(mode="json")}})
             await self.db.plivo_call_events.update_one({"_id": event_id}, {"$set": {"processing_status": "processed", "result": result.model_dump(mode="json"), "processed_at": datetime.now(timezone.utc).isoformat()}})
             await self.db.crm_leads.update_one({**query, "qualification_processing.event_id": str(event_id)}, {"$set": {"qualification_processing.status": "completed"}})

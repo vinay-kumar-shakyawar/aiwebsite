@@ -73,7 +73,7 @@ export function ProductVideo() {
         <div className="v3-inner relative aspect-video w-full bg-site-surface">
           {playing
             ? <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0&modestbranding=1`} title="SalesMars product video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-            : <button type="button" onClick={() => setPlaying(true)} aria-label="Play the SalesMars product video" className="group absolute inset-0 h-full w-full cursor-pointer">
+            : <button type="button" onClick={() => setPlaying(true)} aria-label="Play video: the SalesMars product video" className="group absolute inset-0 h-full w-full cursor-pointer">
                 <img src="/site/product-video.jpg" width="1280" height="720" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
                 <span aria-hidden="true" className="v3-play"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="#f5f0e8"><path d="M7 4v16l13-8z" /></svg></span>Play video</span>
               </button>}

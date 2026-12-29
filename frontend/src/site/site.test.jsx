@@ -45,7 +45,7 @@ test("the home page shows every section of the SalesMars site", async () => {
   expect(container.textContent).toContain("How much do slow replies cost you?");
   expect(container.textContent).toContain("Be the lead. Watch SalesMars close you.");
   expect(container.textContent).toContain("Start free. Grow when it works.");
-  expect(document.title).toBe("SalesMars: AI sales team that qualifies every lead in 5 minutes");
+  expect(document.title).toBe("SalesMars · AI sales team that calls every lead in 5 minutes");
   // Site images are served from /site/.
   expect([...container.querySelectorAll("img")].every((img) => img.getAttribute("src").startsWith("/site/"))).toBe(true);
 });
@@ -128,6 +128,19 @@ test("the build step writes valid structured data and the home page text from th
   expect(html).toContain("<h1>Qualify every lead in 5 minutes, while you focus on strategy.</h1>");
   expect(html).toContain('location.pathname!=="/"');
   expect(seo.jsonLd(false)).not.toContain("FAQPage");
+});
+
+test("app addresses (sign-in, sign-up) get their own shell: noindex and no canonical in the raw HTML", () => {
+  // eslint-disable-next-line global-require
+  const seo = require("../../scripts/seo-pages.js");
+  const base = '<html><head><meta name="robots" content="index, follow"/><link rel="canonical" href="https://salesmars.si/"/></head><body><div id="root"></div></body></html>';
+  const html = seo.appShellHtml(base);
+  expect(html).toContain('<meta name="robots" content="noindex, follow"');
+  expect(html).not.toContain("canonical");
+  expect(html).not.toContain("application/ld+json");
+  expect(seo.APP_ROUTES).toEqual(expect.arrayContaining(["login", "register", "forgot-password"]));
+  // None of them is a public page with its own pre-rendered file.
+  expect(seo.allPages().map(([r]) => r).filter((r) => seo.APP_ROUTES.includes(r))).toEqual([]);
 });
 
 test("unknown addresses show the 404 page with the Mars runner, not indexed", async () => {

@@ -8,8 +8,8 @@ export const GUIDES_CHECKED = "18 December 2026";
 export const GUIDES_AUTHOR = "Vinay Kumar Shakyawar";
 
 export const GUIDES_PAGE = {
-  title: "Guides: lead response, qualification and follow-up · SalesMars",
-  description: "Practical guides for founders and sales teams: why speed to lead matters, how to qualify leads with an AI voice agent, follow-up cadences, and what an AI SDR costs in India.",
+  title: "Guides: lead response and qualification · SalesMars",
+  description: "Practical guides for founders and sales teams: speed to lead, AI lead qualification, follow-up cadences and what an AI SDR costs in India.",
   h1: ["Guides.", "Answer every lead faster, and better."],
   lead: "Practical guides on lead response, qualification and follow-up, written by Vinay Kumar Shakyawar, founder of Arevei, the company behind SalesMars. Every figure links to its source.",
 };
@@ -18,8 +18,8 @@ export const GUIDES = [
   {
     slug: "speed-to-lead",
     nav: "Speed to lead",
-    title: "Speed to lead: why the first 5 minutes decide the sale · SalesMars",
-    description: "What the research says about lead response time, why most businesses reply too late, and how to reach every new lead within 5 minutes, day and night.",
+    title: "Speed to lead: why the first 5 minutes matter · SalesMars",
+    description: "What the research says about lead response time, why most businesses reply too late, and how to reach every new lead within 5 minutes.",
     h1: ["Speed to lead.", "Why the first 5 minutes decide the sale."],
     lead: "A new enquiry is the moment a buyer is most interested. Every minute after that, they compare, get distracted or talk to someone else. Here is what the research says, and how to answer every lead in 5 minutes.",
     minutes: 5,
@@ -70,7 +70,7 @@ export const GUIDES = [
     slug: "ai-lead-qualification",
     nav: "AI lead qualification",
     title: "How to qualify leads with an AI voice agent · SalesMars",
-    description: "A step-by-step guide to AI lead qualification: which questions to ask, how to write the call, how to score leads hot, warm, cold or junk, and what to check before going live.",
+    description: "Which questions to ask, how to write the call, how to score leads hot, warm, cold or junk, and what to check before going live.",
     h1: ["How to qualify leads", "with an AI voice agent."],
     lead: "An AI voice agent can call every new lead, ask your qualifying questions and sort the hot ones from the rest, so your team only talks to buyers. This guide shows how to set it up well.",
     minutes: 6,
@@ -124,7 +124,7 @@ export const GUIDES = [
   {
     slug: "ai-sdr-vs-sales-rep-india",
     nav: "AI SDR vs sales rep (India)",
-    title: "AI SDR vs hiring a sales rep in India: cost and what each does · SalesMars",
+    title: "AI SDR vs sales rep in India: cost compared · SalesMars",
     description: "What an inside sales executive costs in India, what an AI SDR costs per lead, and which work each does best. A plain comparison with sources.",
     h1: ["AI SDR vs hiring a sales rep in India.", "What each costs, and what each does best."],
     lead: "Founders often ask whether to hire an inside sales executive or use an AI SDR to call new leads. The honest answer is that they do different jobs. Here are the costs and where each fits.",
@@ -175,8 +175,8 @@ export const GUIDES = [
   {
     slug: "real-estate-lead-qualification",
     nav: "Real estate leads",
-    title: "How to qualify real estate leads from portals and ads · SalesMars",
-    description: "Questions to ask property buyers, how fast to call portal and ad enquiries, how to book site visits, and how to stop leads going cold. A guide for real estate teams in India.",
+    title: "Real estate lead qualification: questions to ask · SalesMars",
+    description: "Questions to ask property buyers, how fast to call portal and ad enquiries, how to book site visits and stop leads going cold. Written for India.",
     h1: ["How to qualify real estate leads", "from portals and ads."],
     lead: "Property enquiries from portals and ads go cold fast, because the same buyer often enquires with several brokers and builders in the same hour. The team that calls first, asks the right questions and books a site visit usually wins.",
     minutes: 5,
@@ -218,8 +218,8 @@ export const GUIDES = [
   {
     slug: "lead-follow-up-agencies-consultants",
     nav: "Follow-up for agencies",
-    title: "Lead follow-up for agencies and consultants: a cadence and templates · SalesMars",
-    description: "A simple follow-up cadence for agency and consulting enquiries, with call, email and WhatsApp templates you can copy, and how to keep it going while you deliver client work.",
+    title: "Lead follow-up for agencies: cadence, templates · SalesMars",
+    description: "A simple follow-up cadence for agency and consulting enquiries, with call, email and WhatsApp templates you can copy.",
     h1: ["Lead follow-up for agencies and consultants.", "A cadence and templates you can copy."],
     lead: "Agency founders and consultants lose most enquiries not to competitors but to silence: a busy week of client work, and the prospect goes quiet. A written cadence and a few templates fix most of it.",
     minutes: 6,
@@ -261,7 +261,7 @@ export const GUIDES = [
     slug: "ways-to-answer-new-leads",
     nav: "Ways to answer leads",
     title: "5 ways to answer new leads fast, compared · SalesMars",
-    description: "Founder calls, a sales hire, auto-replies, an outsourced call centre or an AI voice agent: how each handles speed, cost, nights and weekends, and qualification.",
+    description: "Founder calls, a sales hire, auto-replies, a call centre or an AI voice agent: how each handles speed, cost, nights and weekends.",
     h1: ["5 ways to answer new leads fast,", "compared honestly."],
     lead: "Every business with inbound leads has to decide who makes the first call, and how quickly. Here are the five common options, with what each is good and bad at.",
     minutes: 5,

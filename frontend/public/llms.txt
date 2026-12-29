@@ -1,6 +1,6 @@
 # SalesMars
 
-> SalesMars is an AI sales team for busy founders. It calls every new lead within minutes, qualifies them, follows up and moves deals through your pipeline, day and night.
+> SalesMars is an AI sales team for busy founders. It calls every new lead within minutes, qualifies it, follows up and moves deals through your pipeline.
 
 Qualify every lead in 5 minutes, while you focus on strategy. SalesMars (by Arevei) is built for founders, consultants, agencies, AI-native startups and real estate teams.
 

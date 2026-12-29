@@ -7,7 +7,7 @@ export const AUDIENCE_PAGES = [
     image: "agencies",
     imageAlt: "An agency founder in a helmet at a conference table with the team working around them",
     title: "AI lead qualification for agency founders · SalesMars",
-    description: "You’re on client calls all day. SalesMars calls every new enquiry from your site and ads within 5 minutes, qualifies it and books discovery calls only with prospects who fit.",
+    description: "On client calls all day? SalesMars calls every enquiry from your site and ads within 5 minutes and books discovery calls only with prospects who fit.",
     h1: ["You’re on client calls all day.", "SalesMars answers your enquiries in 5 minutes."],
     lead: "An AI sales team for agency founders. It calls every new enquiry from your website and ads, asks your qualifying questions, and books discovery calls only with prospects who have the budget and the need.",
     points: [
@@ -22,7 +22,7 @@ export const AUDIENCE_PAGES = [
     image: "real-estate",
     imageAlt: "A real estate agent in a helmet standing with arms crossed in front of a tower project model",
     title: "AI lead qualification for real estate teams · SalesMars",
-    description: "Reach buyers while they’re still deciding. SalesMars calls every portal and ad enquiry within 5 minutes, qualifies it on budget, location and timeline, and books site visits.",
+    description: "SalesMars calls every portal and ad enquiry within 5 minutes, qualifies it on budget, location and timeline, and books site visits.",
     h1: ["Reach buyers while they’re still deciding.", "Every enquiry called in 5 minutes."],
     lead: "Portal and ad enquiries go cold in minutes. SalesMars calls each one, asks about budget, location and timeline, and books site visits straight into your team’s calendar.",
     points: [
@@ -37,7 +37,7 @@ export const AUDIENCE_PAGES = [
     image: "consultants",
     imageAlt: "A consultant in a red jacket and helmet at a table, checking a qualified lead on a phone",
     title: "AI lead qualification for consultants · SalesMars",
-    description: "Spend your time with clients, not chasing enquiries. SalesMars calls every enquiry within 5 minutes and books discovery calls only with prospects who have the budget and the need.",
+    description: "Spend time with clients, not chasing enquiries. SalesMars calls every enquiry within 5 minutes and books calls only with prospects who fit.",
     h1: ["Spend your time with clients,", "not chasing enquiries."],
     lead: "SalesMars calls every new enquiry within minutes, even while you’re with a client, asks your questions and books discovery calls only with prospects who fit.",
     points: [
@@ -52,7 +52,7 @@ export const AUDIENCE_PAGES = [
     image: "ai-native",
     imageAlt: "A founder in a helmet at a desk with several monitors and laptops",
     title: "AI sales team for startups · SalesMars",
-    description: "Sell like a full sales team before you hire one. SalesMars calls demo requests within minutes, scores leads on fit and intent, and shows calls, meetings and conversion in one view.",
+    description: "Sell like a full sales team before you hire one. SalesMars calls demo requests within minutes, scores leads on fit and intent, and shows daily numbers.",
     h1: ["Sell like a full sales team", "before you hire one."],
     lead: "SalesMars calls every demo request within minutes, scores each lead on fit and intent, and gives founders the daily numbers in one view, so you only take the right calls.",
     points: [
@@ -67,8 +67,8 @@ export const AUDIENCE_PAGES = [
     country: "IN",
     image: "consultants",
     imageAlt: "A consultant in a red jacket and helmet at a table, checking a qualified lead on a phone",
-    title: "AI lead qualification for Indian founders and SMBs · SalesMars",
-    description: "SalesMars calls every new lead within 5 minutes, qualifies it and books meetings, day and night. Plans in rupees with GST, from ₹0. Live demo on your +91 number.",
+    title: "AI lead qualification for Indian SMBs · SalesMars",
+    description: "SalesMars calls every new lead within 5 minutes and books meetings. Plans in rupees with GST, from ₹0. Live demo on your +91 number.",
     h1: ["Every lead called in 5 minutes,", "priced in rupees for Indian businesses."],
     lead: "For founders and SMBs across India: SalesMars calls every new lead from your ads, website or sheet within minutes, asks your questions and books meetings, day and night.",
     points: [
@@ -80,8 +80,8 @@ export const AUDIENCE_PAGES = [
 ];
 
 export const PRICING_PAGE = {
-  title: "Pricing · SalesMars",
-  description: "Start free with 5 AI calls. Growth and Growth Pro plans for your own voice agent, more team members and leads. Prices shown in your currency.",
+  title: "Pricing: start free with 5 AI calls · SalesMars",
+  description: "Start free with 5 AI calls and keep your CRM and AI Manager. Growth and Growth Pro add your own voice agent, more team members and leads.",
   h1: ["Start free.", "Grow when it works."],
   lead: "Start with 5 AI calls on us, then keep your CRM and AI Manager free. Upgrade when you want SalesMars calling every lead.",
 };
@@ -100,15 +100,15 @@ export const CALL_COSTS = {
 
 // /about: who makes SalesMars (site audit, trust). Facts only, from company.js and the product itself.
 export const CONTACT_PAGE = {
-  title: "Contact SalesMars · sales, support and office",
+  title: "Contact SalesMars: sales, support and office",
   description: "Call SalesMars sales on +91 962 5440 855 or support on +91 120 4534 296, email the team, or visit the Arevei office in Greater Noida West.",
   h1: ["Contact SalesMars.", "Talk to a real person."],
   lead: "Questions about plans, a setup for your team or help with your account: call, email or book a meeting. SalesMars is made by Arevei, a brand of Shakyawar Mediatech LLP.",
 };
 
 export const ABOUT_PAGE = {
-  title: "About SalesMars · AI sales team by Arevei",
-  description: "SalesMars is an AI sales team that calls and qualifies every new lead within 5 minutes. Built by Arevei (Shakyawar Mediatech LLP) in Greater Noida, India.",
+  title: "About SalesMars, an AI sales team by Arevei",
+  description: "SalesMars calls and qualifies every new lead within 5 minutes. Built by Arevei (Shakyawar Mediatech LLP) in Greater Noida, India.",
   h1: ["About SalesMars.", "An AI sales team, built in India."],
   lead: "SalesMars calls every new lead within 5 minutes, asks your qualifying questions and hands you the ones ready to buy, with a call summary. It is made by Arevei, a brand of Shakyawar Mediatech LLP.",
   points: [

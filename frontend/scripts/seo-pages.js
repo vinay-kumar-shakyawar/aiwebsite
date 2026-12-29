@@ -10,7 +10,7 @@ const vm = require("vm");
 const SITE = (process.env.REACT_APP_SITE_URL || "https://salesmars.si").replace(/\/+$/, "");
 const BUILD = path.join(__dirname, "..", "build");
 const PAGES = [
-  ["calculator", "Lead loss calculator · SalesMars", "See how much revenue you lose each month when leads wait more than 5 minutes for a reply."],
+  ["calculator", "Lead loss calculator: what slow replies cost · SalesMars", "Enter your monthly leads, deal value, close rate and reply time to estimate the revenue lost when leads wait over 5 minutes."],
   ["privacy", "Privacy policy · SalesMars", "How SalesMars collects, uses and protects personal data on this website and in the live demo."],
   ["terms", "Terms of service · SalesMars", "The terms for using the SalesMars website, free trial and paid plans."],
   ["data-policy", "Data policy · SalesMars", "How SalesMars handles lead data, call recordings and AI processing for customers."],
@@ -48,7 +48,9 @@ function siteData(file) {
 
 /** One team member as a schema.org Person (arevei.com/team). */
 function person(m) {
-  return { "@type": "Person", name: m.name, jobTitle: m.role, description: m.about, image: `${SITE}${m.photo}`, url: `${SITE}/about#team`, worksFor: { "@id": `${SITE}/#org` }, ...(m.linkedin ? { sameAs: [m.linkedin] } : {}) };
+  // One @id per person, so the guides' author and the About page's team entry are the same entity for search engines.
+  const id = `${SITE}/about#${m.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+  return { "@type": "Person", "@id": id, name: m.name, jobTitle: m.role, description: m.about, image: `${SITE}${m.photo}`, url: `${SITE}/about#team`, worksFor: { "@id": `${SITE}/#org` }, ...(m.linkedin ? { sameAs: [m.linkedin] } : {}) };
 }
 
 /** The guides' named author as a Person. */
@@ -81,16 +83,21 @@ function jsonLd(home, page) {
     graph.push({
       "@type": "SoftwareApplication", name: COMPANY.brand, url: `${SITE}/`, description: DESCRIPTION,
       applicationCategory: "BusinessApplication", operatingSystem: "Web, Android, iOS", publisher: { "@id": `${SITE}/#org` },
-      offers: [["Free", us.free], ["Growth", us.growth], ["Growth Pro", us.growthPro]].map(([name, price]) => ({ "@type": "Offer", name, price: num(price), priceCurrency: "USD" })),
+      offers: [["Free", us.free], ["Growth", us.growth], ["Growth Pro", us.growthPro]].map(([name, price]) => ({ "@type": "Offer", name, price: num(price), priceCurrency: "USD", url: `${SITE}/pricing` })),
     });
     graph.push({ "@type": "FAQPage", mainEntity: FAQS.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
   }
   if (page) {
     const url = `${SITE}/${page.route}`;
-    graph.push({ "@type": "WebPage", "@id": `${url}#page`, url, name: page.title, description: page.description, isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#org` }, inLanguage: page.route === "india" ? "en-IN" : "en" });
     const guide = guideFor(page.route);
+    graph.push({
+      "@type": "WebPage", "@id": `${url}#page`, url, name: page.title, description: page.description, isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${SITE}/#org` },
+      inLanguage: page.route === "india" ? "en-IN" : "en", breadcrumb: { "@id": `${url}#breadcrumb` },
+      primaryImageOfPage: { "@type": "ImageObject", url: `${SITE}/site/og-image.png`, width: 1200, height: 630 },
+      ...(guide ? { mainEntity: { "@id": `${url}#article` } } : {}),
+    });
     const crumbs = [[COMPANY.brand, `${SITE}/`], ...(guide ? [["Guides", `${SITE}/guides`]] : []), [page.title.split(" · ")[0], url]];
-    graph.push({ "@type": "BreadcrumbList", itemListElement: crumbs.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
+    graph.push({ "@type": "BreadcrumbList", "@id": `${url}#breadcrumb`, itemListElement: crumbs.map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
     if (page.route === "about" || page.route === "contact") {
       const { TEAM } = siteData("company.js");
       TEAM.forEach((m) => graph.push(person(m)));
@@ -145,7 +152,7 @@ function homeText() {
 /** Links every pre-rendered page carries, so crawlers can reach all of them. */
 function pageLinks() {
   const { AUDIENCE_PAGES } = siteData("pages.js");
-  return `<nav><a href="/">Home</a> · ${AUDIENCE_PAGES.map((p) => `<a href="/${p.slug}">${escape(p.nav)}</a>`).join(" · ")} · <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/guides">Guides</a> · <a href="/calculator">Lead loss calculator</a></nav>`;
+  return `<nav><a href="/">Home</a> · ${AUDIENCE_PAGES.map((p) => `<a href="/${p.slug}">${escape(p.nav)}</a>`).join(" · ")} · <a href="/pricing">Pricing</a> · <a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/guides">Guides</a> · <a href="/calculator">Lead loss calculator</a> · <a href="/privacy">Privacy policy</a> · <a href="/terms">Terms of service</a> · <a href="/data-policy">Data policy</a></nav>`;
 }
 
 /** Pre-rendered text for the other site pages (same words the page shows), placed in #root and replaced by React on load. */
@@ -285,12 +292,29 @@ function subpageHtml(base, route, title, description) {
   return pageHtml(base, route, title, description).replace("</head>", `${extra}</head>`).replace('<div id="root"></div>', `<div id="root">${pageText(route)}</div>`);
 }
 
+/**
+ * App addresses people reach from the site (sign-in, sign-up, password reset, approvals). Without their own file Vercel
+ * served the home page here, whose raw HTML said "index" with a canonical to the home page until JavaScript fixed it,
+ * so crawlers that read only HTML (and Search Console, for /register?plan=...) treated them as copies of the home page.
+ */
+const APP_ROUTES = ["login", "register", "signup", "forgot-password", "reset-password", "check-demo", "welcome", "plan", "approve"];
+
+/** The bare app shell: same scripts and styles, no home text or structured data, noindex and no canonical in the HTML itself. */
+function appShellHtml(base) {
+  if (!/<meta name="robots" content="[^"]*"/.test(base)) throw new Error("seo-pages: robots meta not found in index.html");
+  return base.replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, follow"').replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, "");
+}
+
 function main() {
   const base = fs.readFileSync(path.join(BUILD, "index.html"), "utf8");
   const pages = allPages();
   for (const [route, title, description] of pages) {
     fs.mkdirSync(path.join(BUILD, route), { recursive: true });
     fs.writeFileSync(path.join(BUILD, route, "index.html"), subpageHtml(base, route, title, description));
+  }
+  for (const route of APP_ROUTES) {
+    fs.mkdirSync(path.join(BUILD, route), { recursive: true });
+    fs.writeFileSync(path.join(BUILD, route, "index.html"), appShellHtml(base));
   }
   fs.writeFileSync(path.join(BUILD, "index.html"), homeHtml(base));
   fs.writeFileSync(path.join(BUILD, "sitemap.xml"), sitemap(pages.map(([r]) => r)));
@@ -299,4 +323,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { pageHtml, homeHtml, subpageHtml, jsonLd, siteData, sitemap, allPages, llmsFull, PAGES };
+module.exports = { pageHtml, homeHtml, subpageHtml, appShellHtml, jsonLd, siteData, sitemap, allPages, llmsFull, PAGES, APP_ROUTES };

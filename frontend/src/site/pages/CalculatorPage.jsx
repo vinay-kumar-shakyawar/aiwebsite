@@ -6,7 +6,7 @@ import { Calculator } from "../components/Calculator";
 import { Footer } from "../components/Sections";
 
 export default function CalculatorPage() {
-  useMeta({ title: "Lead loss calculator · SalesMars", description: "See how much revenue you lose each month when leads wait more than 5 minutes for a reply.", path: "/calculator" });
+  useMeta({ title: "Lead loss calculator: what slow replies cost · SalesMars", description: "Enter your monthly leads, deal value, close rate and reply time to estimate the revenue lost when leads wait over 5 minutes.", path: "/calculator" });
   const country = useMemo(detectCountry, []);
   return (<>
       <Nav />

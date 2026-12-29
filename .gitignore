@@ -94,3 +94,18 @@ frontend/node_modules/.cache/default-development/0.pack
 
 # Local helper scripts (some touch the live database)
 .scratch/
+
+# Claude Code and other AI assistant files (local to each computer, not for GitHub)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# README files stay local (not shown on GitHub)
+/README.md
+/frontend/README.md
+/pwa/README.md
+
+# Local notes and reports (stay on this computer)
+/docs/seo-update-*/
+/docs/seo-progress-and-daily-plan.md
+/docs/launch-seo-trust-playbook.md
